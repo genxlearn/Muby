@@ -7,10 +7,12 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Cho phép Muby dùng Face ID để mở khóa ứng dụng."
-      }
+        "NSFaceIDUsageDescription": "Cho phép Muby dùng Face ID để mở khóa ứng dụng.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "com.muby.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +21,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.muby.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -29,6 +32,18 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "Cho phép Muby dùng Face ID để mở khóa ứng dụng."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFF9F4",
+          "dark": {
+            "backgroundColor": "#17120E"
+          }
         }
       ]
     ]

@@ -63,7 +63,10 @@ export function BottomNav({
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
       <LinearGradient
         pointerEvents="none"
-        colors={[fadeTop, fadeBottom]}
+        // matches the prototype's `to top, canvas 88% 30%, transparent`: flat
+        // under the pill, fading out only across the top 70%
+        colors={[fadeTop, fadeBottom, fadeBottom]}
+        locations={[0, 0.7, 1]}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
       />
       <View pointerEvents="box-none" style={{ paddingTop: 28, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 14) + 8 }}>
