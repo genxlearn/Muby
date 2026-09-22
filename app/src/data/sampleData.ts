@@ -47,6 +47,12 @@ export const LEAPS: Leap[] = [
       { title: 'Massage nhẹ nhàng', desc: 'Vuốt nhẹ từ vai xuống tay, từ hông xuống chân — bé khám phá xúc giác.' },
       { title: 'Nghe giọng mama', desc: 'Kề sát và nói chuyện nhỏ nhẹ — giọng mẹ là âm thanh an toàn nhất.' },
     ],
+    bloom: [
+      { sign: 'Bé bắt đầu nhìn theo khuôn mặt mẹ', game: 'Đưa mặt cách bé 20–30cm rồi di chuyển thật chậm sang trái, sang phải.', skill: 'nhìn theo khuôn mặt mẹ' },
+      { sign: 'Bé bắt đầu phản ứng với giọng quen', game: 'Gọi tên bé từ bên hông và chờ vài giây — xem con có quay về phía mẹ không.', skill: 'quay theo giọng mẹ' },
+      { sign: 'Bé bắt đầu thả lỏng khi được ôm', game: 'Da kề da 10 phút sau cữ bú — để con quen với nhịp thở của mẹ.', skill: 'thả lỏng trong vòng tay mẹ' },
+    ],
+    prepSigns: ['giật mình nhiều hơn hẳn', 'muốn bú liên tục'],
   },
   {
     n: 2, world: 'Hoa văn', fullName: 'Thế giới hoa văn', wk: 8, range: [7.5, 9.5],
@@ -63,6 +69,12 @@ export const LEAPS: Leap[] = [
       { title: 'Đen trắng tương phản', desc: 'Dùng thẻ đen-trắng hoặc sách tương phản. Bé đang yêu patterns.' },
       { title: 'Nhạc có nhịp', desc: 'Hát hoặc bật nhạc có nhịp rõ. Bé bắt đầu nhận ra sự lặp lại.' },
     ],
+    bloom: [
+      { sign: 'Bé bắt đầu nhận ra khuôn mặt quen', game: 'Ngồi đối diện bé, cười rồi ngừng — xem con có chờ mẹ cười lại không.', skill: 'nhận ra khuôn mặt mẹ' },
+      { sign: 'Bé bắt đầu cười đáp lại', game: 'Cười thật tươi rồi chờ 5 giây. Nhiều bé sẽ cười lại — đó là "hội thoại" đầu tiên.', skill: 'cười đáp lại mẹ' },
+      { sign: 'Bé bắt đầu ngắm nghía bàn tay mình', game: 'Đeo tất tay màu sáng cho bé — con sẽ ngắm mãi không chán.', skill: 'khám phá bàn tay mình' },
+    ],
+    prepSigns: ['ngắm hai bàn tay rất lâu', 'khóc đột ngột không rõ lý do'],
   },
   {
     n: 3, world: 'Chuyển tiếp', fullName: 'Thế giới chuyển tiếp mượt mà', wk: 12, range: [11.5, 12.5],
@@ -79,6 +91,12 @@ export const LEAPS: Leap[] = [
       { title: 'Tập lẫy sấp-ngửa', desc: 'Đặt đồ chơi bên cạnh, khuyến khích bé nghiêng người. Hỗ trợ nhẹ nếu cần.' },
       { title: 'Lắc lắc nghe nghe', desc: 'Lắc lục lạc chậm, đổi hướng — bé luyện quay đầu theo âm thanh.' },
     ],
+    bloom: [
+      { sign: 'Bé bắt đầu cử động mượt hơn', game: 'Treo đồ chơi vừa tầm với — để con tự vươn tay nhiều lần trong ngày.', skill: 'vươn tay mượt mà' },
+      { sign: 'Bé bắt đầu "trò chuyện" bằng âm thanh', game: 'Lặp lại đúng âm bé vừa phát ra rồi chờ. Con sẽ đáp lại mẹ.', skill: 'trò chuyện bằng âm thanh' },
+      { sign: 'Bé bắt đầu xoay đầu theo tiếng động', game: 'Lắc lục lạc bên trái, rồi bên phải — xem con dõi theo tới đâu.', skill: 'quay đầu theo âm thanh' },
+    ],
+    prepSigns: ['với tay nhưng chưa trúng', 'bi bô đổi giọng liên tục'],
   },
   {
     n: 4, world: 'Sự kiện', fullName: 'Bé bắt đầu hiểu "chuyện gì xảy ra tiếp theo"', wk: 19, range: [14.5, 19.5],
@@ -118,6 +136,11 @@ export const LEAPS: Leap[] = [
       { title: 'Đặt tên mọi thứ', desc: 'Chỉ vào đồ vật và nói tên. Bé đang gắn "từ" vào "vật" rất nhanh.' },
       { title: 'Bò tìm kho báu', desc: 'Giấu đồ chơi dưới chăn. Bé tập bò tới và lật tìm — phần thưởng!' },
     ],
+    bloom: [
+      { sign: 'Bé bắt đầu hiểu mẹ vẫn ở đó', game: 'Chơi ú òa sau khăn, tăng dần thời gian trốn từ 1 lên 3 giây.', skill: 'hiểu mẹ luôn quay lại' },
+      { sign: 'Bé bắt đầu ước lượng khoảng cách', game: 'Đặt đồ chơi xa hơn tầm với một chút — để con tự trườn tới lấy.', skill: 'ước lượng khoảng cách' },
+      { sign: 'Bé bắt đầu đòi bế bằng cử chỉ', game: 'Khi bé giơ tay, hỏi "Con muốn mẹ bế à?" rồi mới bế — con học được cử chỉ có nghĩa.', skill: 'đòi bế bằng cử chỉ' },
+    ],
   },
   {
     n: 6, world: 'Phân loại', fullName: 'Thế giới phân loại', wk: 37, range: [33.5, 37.5],
@@ -134,34 +157,100 @@ export const LEAPS: Leap[] = [
       { title: 'Sách có nắp lật', desc: 'Flap books cực phù hợp — lật nắp = bất ngờ thuộc cùng "loại" trang.' },
       { title: 'Đồ ăn cầm tay', desc: 'Xếp 2-3 loại finger food khác nhau. Bé tự chọn = luyện phân loại.' },
     ],
+    bloom: [
+      { sign: 'Bé bắt đầu chỉ vào đồ vật để hỏi', game: 'Khi bé chỉ, gọi tên thật rõ: "Con mèo!" — lặp lại y hệt mỗi ngày.', skill: 'chỉ vào đồ vật để hỏi' },
+      { sign: 'Bé bắt đầu bỏ đồ vào hộp', game: 'Đưa một chiếc rổ và vài khối gỗ — bé sẽ bỏ vào, đổ ra, lặp lại hàng chục lần.', skill: 'bỏ đồ vào hộp' },
+      { sign: 'Bé bắt đầu phân biệt quen – lạ rõ rệt', game: 'Cho bé xem ảnh người thân mỗi tối — con sẽ dần nhận ra từng người.', skill: 'nhận ra người thân' },
+    ],
+    prepSigns: ['ném đồ xuống đất liên tục', 'kén ăn hơn hẳn'],
   },
   {
     n: 7, world: 'Trình tự', fullName: 'Thế giới trình tự', wk: 46, range: [41.5, 46.5],
     skill: 'hiểu thứ tự trước-sau',
     desc: 'Bé hiểu: mặc giày TRƯỚC KHI ra ngoài. Rửa tay TRƯỚC KHI ăn. Trình tự bắt đầu có ý nghĩa.',
     symptoms: ['Chỉ ra ngoài đòi đi chơi', 'Bắt chước chuỗi hành động', 'Nổi nóng khi bị gián đoạn'],
-    actions: [], sunnyPlay: [],
+    actions: [
+      { emoji: '👟', title: 'Bé nổi nóng khi bị làm gián đoạn', why: 'Con đã có sẵn trình tự trong đầu — bị cắt ngang giống như mẹ đang xem phim thì mất điện vậy.', what: 'Báo trước: "Còn một lần nữa rồi mình cất nhé." Đếm 3-2-1 trước khi dừng.' },
+      { emoji: '🥄', title: 'Bé đòi tự xúc, tự làm', why: 'Bé hiểu thứ tự "cầm thìa → múc → đưa vào miệng" và muốn chạy trọn cả chuỗi đó.', what: 'Đưa bé một chiếc thìa riêng, mẹ cầm thìa thứ hai. Chấp nhận bừa bộn — đó là học.' },
+      { emoji: '😴', title: 'Giấc đêm lại lộn xộn', why: 'Não con đang ghép các mảnh rời trong ngày thành chuỗi — việc này diễn ra mạnh nhất lúc ngủ.', what: 'Giữ routine tối đúng thứ tự mỗi ngày: tắm → thay đồ → bú → truyện → tắt đèn.', hasSound: true },
+    ],
+    sunnyPlay: [
+      { title: 'Xếp rồi đổ', desc: 'Xếp 3 khối, để bé đẩy đổ, rồi xếp lại — con mê chuỗi "xây → đổ → xây".' },
+      { title: 'Bài hát có động tác', desc: 'Hát bài quen rồi dừng ngay trước động tác cuối — xem con có tự làm nốt không.' },
+      { title: 'Cùng dọn đồ chơi', desc: 'Đưa bé từng món và chỉ vào rổ — kết thúc giờ chơi bằng một trình tự cố định.' },
+    ],
+    bloom: [
+      { sign: 'Bé bắt đầu làm theo chuỗi 2 bước', game: 'Nói "Lấy quả bóng rồi đưa mẹ nhé" — xem con có làm trọn cả hai bước không.', skill: 'làm theo chuỗi hai bước' },
+      { sign: 'Bé bắt đầu đoán trước việc quen thuộc', game: 'Cầm áo khoác lên rồi chờ — nhiều bé sẽ tự đi ra phía cửa.', skill: 'đoán trước việc quen thuộc' },
+      { sign: 'Bé bắt đầu bắt chước việc nhà', game: 'Đưa bé một chiếc khăn nhỏ khi mẹ lau bàn — con sẽ lau theo rất nghiêm túc.', skill: 'bắt chước việc nhà' },
+    ],
+    prepSigns: ['bám mẹ trở lại sau một đoạn dễ chịu', 'nổi nóng khi bị gián đoạn'],
   },
   {
     n: 8, world: 'Kế hoạch', fullName: 'Thế giới kế hoạch', wk: 55, range: [50.5, 55.5],
     skill: 'bắt đầu có ý định & kế hoạch riêng',
     desc: 'Bé không chỉ phản ứng nữa — con bắt đầu LÊN KẾ HOẠCH. Muốn lấy bánh trên bàn → kéo ghế lại → trèo lên.',
     symptoms: ['Tự đi lấy đồ vật', 'Nói "không" nhiều hơn', 'Bắt đầu giận dữ khi bị can'],
-    actions: [], sunnyPlay: [],
+    actions: [
+      { emoji: '🪑', title: 'Bé trèo, kéo, với mọi thứ', why: 'Con đã biết lên kế hoạch: muốn lấy đồ trên cao thì phải kê ghế. Đây là bước nhảy lớn về tư duy.', what: 'Dọn đường an toàn thay vì cấm đoán, và cho bé một chỗ được phép trèo thoải mái.' },
+      { emoji: '🙅', title: 'Bé nói "không" với mọi thứ', why: '"Không" là công cụ đầu tiên giúp bé thể hiện ý định riêng — không phải chống đối mẹ.', what: 'Cho bé chọn giữa hai phương án mà mẹ đều đồng ý: "Áo xanh hay áo vàng?"' },
+      { emoji: '😫', title: 'Ăn vạ khi bị ngăn lại', why: 'Kế hoạch trong đầu bé bị chặn mà con chưa có từ để nói ra. Cơn giận đến từ bất lực, không phải hư.', what: 'Ngồi xuống ngang tầm mắt, gọi tên cảm xúc: "Con đang bực vì muốn lấy cái đó." Rồi chờ cùng con.', hasSound: true },
+    ],
+    sunnyPlay: [
+      { title: 'Hộp bí mật', desc: 'Giấu đồ chơi trong hộp có nắp — bé tự nghĩ cách mở, mẹ chỉ ngồi cổ vũ.' },
+      { title: 'Đường chướng ngại', desc: 'Xếp gối thành đường đi tới món đồ bé thích — con sẽ tự tìm cách vượt qua.' },
+      { title: 'Hai lựa chọn', desc: 'Mỗi ngày cho bé chọn 2-3 lần giữa hai món — con luyện việc tự ra quyết định.' },
+    ],
+    bloom: [
+      { sign: 'Bé bắt đầu tự nghĩ cách lấy đồ', game: 'Đặt món bé thích sau một chiếc gối — đừng giúp vội, chờ xem con xoay xở.', skill: 'tự nghĩ cách lấy đồ' },
+      { sign: 'Bé bắt đầu chỉ tay để nhờ mẹ', game: 'Khi bé chỉ, hỏi lại "Con muốn cái này à?" rồi mới đưa — con hiểu cử chỉ có tác dụng.', skill: 'chỉ tay để nhờ mẹ' },
+      { sign: 'Bé bắt đầu bắt chước người lớn', game: 'Đưa bé điện thoại đồ chơi khi mẹ nghe máy — xem con "a lô" thế nào.', skill: 'bắt chước người lớn' },
+    ],
+    prepSigns: ['tự đi lấy bằng được món mình muốn', 'nói "không" nhiều hơn hẳn'],
   },
   {
     n: 9, world: 'Nguyên tắc', fullName: 'Thế giới nguyên tắc', wk: 64, range: [59.5, 64.5],
     skill: 'thử nghiệm ranh giới & nguyên tắc',
     desc: 'Bé thử mọi giới hạn: "Nếu mình ném cơm thì sao?" "Nếu mình không chịu mặc áo?" Đây là nghiên cứu, không phải bướng.',
     symptoms: ['Ném đồ để thử phản ứng', 'Nói "không" và chờ xem', 'Cười khi bị mắng nhẹ'],
-    actions: [], sunnyPlay: [],
+    actions: [
+      { emoji: '🍚', title: 'Bé ném đồ ăn rồi nhìn mẹ', why: 'Con đang kiểm tra "lần nào cũng vậy chứ?" — thứ bé nghiên cứu là phản ứng của mẹ, không phải bát cơm.', what: 'Phản ứng giống hệt nhau mỗi lần, giọng bình thản: "Ném là mẹ cất nhé." Rồi cất thật.' },
+      { emoji: '😯', title: 'Bé cười khi bị nhắc nhở', why: 'Bé chưa hiểu "sai" — con chỉ thấy mẹ đổi nét mặt và thấy thú vị. Đây là thử ranh giới, không phải thách thức.', what: 'Giữ mặt bình thản, nói thật ngắn gọn rồi chuyển hướng bé sang việc khác ngay.' },
+      { emoji: '🧷', title: 'Bé không chịu mặc quần áo', why: 'Con đang thử xem nguyên tắc nào là bắt buộc, nguyên tắc nào thương lượng được.', what: 'Giữ nguyên tắc nhưng cho bé một quyền nhỏ: "Mặc áo là bắt buộc. Con chọn áo nào?"' },
+    ],
+    sunnyPlay: [
+      { title: 'Trò "được – không được"', desc: 'Chỉ vào đồ vật và nói rõ "cái này được sờ", "cái này không" — lặp lại y hệt mỗi lần.' },
+      { title: 'Chơi giả vờ', desc: 'Cho gấu bông ăn, ru gấu ngủ — bé học nguyên tắc xã hội qua trò giả vờ.' },
+      { title: 'Dọn cùng mẹ', desc: 'Kết thúc giờ chơi bằng một bài hát dọn dẹp cố định — nguyên tắc dễ vào hơn khi có nhạc.' },
+    ],
+    bloom: [
+      { sign: 'Bé bắt đầu hiểu "không" thật sự', game: 'Nói "không" đúng một kiểu cho cùng một việc, suốt một tuần — con sẽ nhớ.', skill: 'hiểu giới hạn đầu tiên' },
+      { sign: 'Bé bắt đầu biết chờ một chút', game: 'Nói "Chờ mẹ đếm tới ba nhé" rồi đếm thật — sau đó tăng dần lên năm.', skill: 'chờ đến lượt' },
+      { sign: 'Bé bắt đầu thể hiện sự đồng cảm', game: 'Khi mẹ giả vờ "đau", xem con có xoa hay nhìn lo lắng không.', skill: 'thể hiện đồng cảm' },
+    ],
+    prepSigns: ['ném đồ để thử phản ứng của mẹ', 'cười khi bị mắng nhẹ'],
   },
   {
     n: 10, world: 'Hệ thống', fullName: 'Thế giới hệ thống', wk: 75, range: [70.5, 79.5],
     skill: 'hiểu mình là một cá thể trong hệ thống',
     desc: 'Bé hiểu: "Mình là mình. Mẹ là mẹ. Bạn là bạn." Ý thức bản thân hình thành — một cột mốc vĩ đại.',
     symptoms: ['Nhận ra mình trong gương', 'Dùng "con" hoặc tên mình', 'Muốn tự làm mọi thứ'],
-    actions: [], sunnyPlay: [],
+    actions: [
+      { emoji: '🪞', title: 'Bé đòi tự làm mọi thứ', why: 'Con vừa hiểu "mình là một người riêng" — nên muốn chứng minh điều đó bằng cách tự làm.', what: 'Chừa thêm 10 phút cho mỗi việc và để bé làm phần dễ nhất: tự xỏ dép, tự đóng nắp.' },
+      { emoji: '💢', title: 'Cơn giận dữ dội hơn trước', why: 'Bé đã có ý muốn rất rõ nhưng vốn từ chưa theo kịp — khoảng chênh đó bung ra thành cơn giận.', what: 'Ở lại bên con, nói ít, gọi tên cảm xúc. Chờ bé dịu rồi mới nói về việc vừa xảy ra.', hasSound: true },
+      { emoji: '🤝', title: 'Bé không chịu chia đồ chơi', why: 'Phải hiểu "của mình" trước thì mới chia được. Bé đang ở đúng bước đầu tiên đó.', what: 'Đừng ép chia. Dùng luân phiên: "Đến lượt bạn, rồi tới lượt con" — kèm đếm thời gian rõ ràng.' },
+    ],
+    sunnyPlay: [
+      { title: 'Soi gương gọi tên', desc: 'Cùng soi gương, chỉ vào bé và gọi tên con, rồi chỉ vào mẹ — ý thức bản thân đang hình thành.' },
+      { title: 'Album gia đình', desc: 'Lật ảnh và gọi tên từng người — bé đang xếp mọi người vào "hệ thống" của mình.' },
+      { title: 'Việc nhỏ của con', desc: 'Giao cho bé một việc cố định mỗi ngày: bỏ tã vào thùng, cất dép. Con thấy mình thuộc về nhà này.' },
+    ],
+    bloom: [
+      { sign: 'Bé bắt đầu nhận ra mình trong gương', game: 'Dán một mẩu giấy màu lên trán bé rồi cho soi gương — xem con có đưa tay lên trán mình không.', skill: 'nhận ra mình trong gương' },
+      { sign: 'Bé bắt đầu gọi tên mình', game: 'Chỉ vào bé và hỏi "Ai đây?" — chờ con tự trả lời trước khi mẹ nhắc.', skill: 'gọi tên mình' },
+      { sign: 'Bé bắt đầu làm theo yêu cầu hai phần', game: 'Nhờ bé "Lấy dép rồi để ở cửa nhé" — xem con hoàn thành được cả hai việc không.', skill: 'làm theo yêu cầu hai phần' },
+    ],
+    prepSigns: ['muốn tự làm mọi thứ', 'giận dữ hơn khi mẹ giúp'],
   },
 ];
 
