@@ -228,8 +228,12 @@ export function TodayScreen() {
   const [symptomPick, setSymptomPick] = useState<string | null>(null);
   const [actionIdx, setActionIdx] = useState(0);
   const [postLeapDismissed, setPostLeapDismissed] = useState(false);
-  // sunny mode: calm days — the home screen turns to celebration + prep
-  const sunny = intensity <= 2 && st.status !== 'after-all';
+  // Sunny mode is the *between-leaps* state: it celebrates the leap just
+  // finished and counts down to the next one. A calm day inside a leap is
+  // still inside that leap — showing sunny there tells mama "Leap N đã qua
+  // rồi" while the Leap tab correctly reads "Ngày 6/35", so gate on status,
+  // not on intensity alone.
+  const sunny = !inLeap && st.status !== 'after-all' && intensity <= 2;
   const S = st.sunny;
   const C = D.INTENSITY_COPY[intensity];
 
