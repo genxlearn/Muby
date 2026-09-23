@@ -1,13 +1,8 @@
 /* ============================================================
    SAMPLE DATA v4 — leap-specific content, action cards, symptoms.
-   One baby: Bống, ~3.5 months, mid-Leap 4. Ported from data.jsx.
+   Leap reference content. Anything mama records now lives in LogContext.
    ============================================================ */
 import { Emotion } from '../mascot/Bong';
-
-export interface Baby {
-  name: string; ageWeeks: number; ageLabel: string; dob: string;
-  gender: string; weight: number; height: number; head: number;
-}
 
 export interface LeapAction {
   emoji: string; title: string; why: string; what: string; hasSound?: boolean;
@@ -19,17 +14,6 @@ export interface Leap {
   skill: string; desc: string; symptoms: string[]; actions: LeapAction[]; sunnyPlay: SunnyPlay[];
   bloom?: BloomSkill[]; prepSigns?: string[];
 }
-
-export const BABY: Baby = {
-  name: 'Bống',
-  ageWeeks: 15,
-  ageLabel: '3 tháng 12 ngày',
-  dob: '21/02/2026',
-  gender: 'Bé gái',
-  weight: 6.4,
-  height: 61,
-  head: 40.2,
-};
 
 export const LEAPS: Leap[] = [
   {
@@ -276,40 +260,8 @@ export const EASY_INFO = {
   note: 'Trong leap, bé có thể ăn thêm hoặc ngủ sớm — điều đó hoàn toàn bình thường.',
 };
 
-export interface RecentLog { type: string; icon: string; label: string; detail: string; time: string; ago: string }
-export const RECENT_LOGS: RecentLog[] = [
-  { type: 'feed', icon: '🍼', label: 'Cữ ăn', detail: '80ml', time: '08:15', ago: '1g trước' },
-  { type: 'sleep', icon: '🌙', label: 'Giấc ngủ', detail: '1g 40p', time: '06:20', ago: '3g trước' },
-  { type: 'diaper', icon: '💧', label: 'Tã', detail: 'Ướt', time: '06:10', ago: '3g trước' },
-  { type: 'mood', icon: '💛', label: 'Cảm xúc', detail: 'Vui vẻ', time: '05:50', ago: '4g trước' },
-  { type: 'feed', icon: '🍼', label: 'Cữ ăn', detail: '90ml', time: '05:30', ago: '4g trước' },
-];
-
-export interface LogItem { type: string; icon: string; label: string; time: string }
-export interface LogGroup { date: string; items: LogItem[] }
-const VN_DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-export const LOG_HISTORY: LogGroup[] = [
-  {
-    date: 'Hôm nay · ' + VN_DOW[new Date().getDay()], items: [
-      { type: 'milestone', icon: '🎉', label: 'Khoảnh khắc · Lần đầu với tay chính xác', time: '09:05' },
-      { type: 'feed', icon: '🍼', label: 'Cữ ăn · 80ml', time: '08:15' },
-      { type: 'sleep', icon: '🌙', label: 'Giấc ngủ · 1g 40p', time: '06:20' },
-      { type: 'diaper', icon: '💧', label: 'Tã · Ướt', time: '06:10' },
-      { type: 'mood', icon: '💛', label: 'Cảm xúc · Vui vẻ', time: '05:50' },
-    ],
-  },
-  {
-    date: 'Hôm qua · ' + VN_DOW[new Date(Date.now() - 86400000).getDay()], items: [
-      { type: 'feed', icon: '🍼', label: 'Cữ ăn · 90ml', time: '21:40' },
-      { type: 'soothe', icon: '🎵', label: 'Dỗ bé · Tiếng shh-shh 30p', time: '20:10' },
-      { type: 'sleep', icon: '🌙', label: 'Giấc ngủ · 2g 05p', time: '13:30' },
-      { type: 'diaper', icon: '💧', label: 'Tã · Bẩn', time: '12:15' },
-    ],
-  },
-];
-
 export interface CalendarWeek { w: number; n: number; current: boolean }
-export function buildCalendar(currentWeek: number = BABY.ageWeeks): CalendarWeek[] {
+export function buildCalendar(currentWeek: number): CalendarWeek[] {
   const weeks: CalendarWeek[] = [];
   for (let w = 1; w <= 77; w++) {
     let n = 1;

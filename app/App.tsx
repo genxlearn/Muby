@@ -11,6 +11,7 @@ import { AppProvider, Route, useApp } from './src/navigation/AppContext';
 import { Paywall } from './src/screens/me';
 import { QuickLogSheet, SoothingSheet } from './src/screens/sheets';
 import { BabyProvider, useBaby } from './src/state/BabyContext';
+import { LogProvider } from './src/state/LogContext';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { ThemeMode } from './src/theme/tokens';
 import { useAppFonts } from './src/theme/useAppFonts';
@@ -110,7 +111,9 @@ function Root() {
     <ThemeProvider mode={mode}>
       <AuthProvider>
         <BabyProvider>
-          <Gate mode={mode} setThemeMode={setMode} />
+          <LogProvider>
+            <Gate mode={mode} setThemeMode={setMode} />
+          </LogProvider>
         </BabyProvider>
       </AuthProvider>
     </ThemeProvider>

@@ -245,6 +245,8 @@ const KEYBOARD: Record<string, KeyboardTypeOptions> = {
   tel: 'phone-pad',
   email: 'email-address',
   number: 'numeric',
+  // phone-pad has no '.' key — body measurements need one (9.2 kg, 73.5 cm)
+  decimal: 'decimal-pad',
 };
 
 export function Input({
@@ -262,7 +264,7 @@ export function Input({
   label?: string;
   value: string;
   onChange?: (v: string) => void;
-  type?: 'text' | 'tel' | 'email' | 'number' | 'password';
+  type?: 'text' | 'tel' | 'email' | 'number' | 'decimal' | 'password';
   placeholder?: string;
   prefix?: string;
   error?: string;

@@ -26,22 +26,27 @@ import * as D from '../data/sampleData';
 import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { dayLabel, timeOf, useLogs } from '../state/LogContext';
+import { growthVerdict, sexOf, whoAt, whoSeries } from '../data/who';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 
 type Metric = 'weight' | 'height' | 'feed' | 'sleep' | 'diaper';
 
 interface MetricSet {
+  /** Reference band, evenly spaced across the full x range. */
   lo: number[];
   hi: number[];
-  user: number[];
+  /** Baby's own readings. `t` is 0..1 across the same x range, so a reading
+      lands at the age it was actually taken rather than at its index. */
+  userPts: { t: number; v: number }[];
   unit: string;
   max: number;
   min: number;
 }
 
 /* ---- WHO-style growth chart ---- */
-function GrowthChart({ metric }: { metric: Metric }) {
+function GrowthChart({ set: d }: { set: MetricSet }) {
   const { colors } = useTheme();
   const W = 300,
     H = 180,
@@ -49,22 +54,16 @@ function GrowthChart({ metric }: { metric: Metric }) {
     padR = 8,
     padT = 12,
     padB = 18;
-  const sets: Record<Metric, MetricSet> = {
-    weight: { lo: [3.0, 4.0, 4.8, 5.4, 5.9, 6.3, 6.6], hi: [4.2, 5.4, 6.4, 7.1, 7.7, 8.2, 8.6], user: [3.3, 4.3, 5.2, 5.8, 6.1, 6.4], unit: 'kg', max: 9, min: 2.5 },
-    height: { lo: [49, 53, 56, 58, 60, 61.5, 63], hi: [53, 57, 60, 62.5, 64.5, 66, 67.5], user: [50, 54, 57, 59, 60.5, 61], unit: 'cm', max: 70, min: 47 },
-    feed: { lo: [560, 600, 640, 680, 700, 720, 720], hi: [900, 950, 1000, 1000, 1000, 1000, 1000], user: [580, 650, 720, 780, 700, 640], unit: 'ml/ngày', max: 1100, min: 450 },
-    sleep: { lo: [14, 13.5, 13, 12.5, 12, 12, 12], hi: [17, 17, 16.5, 16.5, 16, 16, 16], user: [16, 15.5, 15, 14.5, 13.5, 14], unit: 'giờ/ngày', max: 18.5, min: 10.5 },
-    diaper: { lo: [6, 6, 5.5, 5, 5, 5, 5], hi: [10, 9.5, 9, 8.5, 8, 8, 8], user: [8, 7.5, 7, 6.5, 6, 6], unit: 'tã/ngày', max: 11, min: 3.5 },
-  };
-  const d = sets[metric];
   const n = d.hi.length;
-  const xs = (i: number, len: number) => padL + (i / (len - 1)) * (W - padL - padR);
+  const innerW = W - padL - padR;
+  const xs = (i: number, len: number) => padL + (len > 1 ? i / (len - 1) : 0) * innerW;
+  const xt = (t: number) => padL + Math.max(0, Math.min(1, t)) * innerW;
   const ys = (v: number) => H - padB - ((v - d.min) / (d.max - d.min)) * (H - padT - padB);
   const bandTop = d.hi.map((v, i) => `${xs(i, n).toFixed(1)},${ys(v).toFixed(1)}`).join(' ');
   const bandBot = d.lo.map((v, i) => `${xs(i, n).toFixed(1)},${ys(v).toFixed(1)}`).reverse().join(' ');
-  const userPath = d.user.map((v, i) => `${i ? 'L' : 'M'}${xs(i, d.user.length).toFixed(1)} ${ys(v).toFixed(1)}`).join(' ');
-  const lastX = xs(d.user.length - 1, d.user.length),
-    lastY = ys(d.user[d.user.length - 1]);
+  const pts = d.userPts;
+  const userPath = pts.map((p, i) => `${i ? 'L' : 'M'}${xt(p.t).toFixed(1)} ${ys(p.v).toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
   return (
     <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
       {[0.25, 0.5, 0.75].map((f) => (
@@ -82,11 +81,15 @@ function GrowthChart({ metric }: { metric: Metric }) {
       <Polygon points={`${bandTop} ${bandBot}`} fill={colors.intensity[1]} opacity={0.5} />
       <Polyline points={d.hi.map((v, i) => `${xs(i, n)},${ys(v)}`).join(' ')} fill="none" stroke={colors.success} strokeWidth={1.5} opacity={0.5} />
       <Polyline points={d.lo.map((v, i) => `${xs(i, n)},${ys(v)}`).join(' ')} fill="none" stroke={colors.success} strokeWidth={1.5} opacity={0.5} />
-      <Path d={userPath} fill="none" stroke={colors.accentPrimary} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-      {d.user.map((v, i) => (
-        <Circle key={i} cx={xs(i, d.user.length)} cy={ys(v)} r={3.5} fill={colors.accentPrimary} stroke={colors.bgElevated} strokeWidth={2} />
+      {pts.length > 1 ? (
+        <Path d={userPath} fill="none" stroke={colors.accentPrimary} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      ) : null}
+      {pts.map((p, i) => (
+        <Circle key={i} cx={xt(p.t)} cy={ys(p.v)} r={3.5} fill={colors.accentPrimary} stroke={colors.bgElevated} strokeWidth={2} />
       ))}
-      <Circle cx={lastX} cy={lastY} r={6} fill={colors.accentPrimary} stroke={colors.bgElevated} strokeWidth={3} />
+      {last ? (
+        <Circle cx={xt(last.t)} cy={ys(last.v)} r={6} fill={colors.accentPrimary} stroke={colors.bgElevated} strokeWidth={3} />
+      ) : null}
     </Svg>
   );
 }
@@ -142,31 +145,68 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
   const { colors, radii } = useTheme();
   const ctx = useApp();
   const [metric, setMetric] = useState<Metric>(initialMetric || 'weight');
-  const { BABY } = D;
-  const { state: st } = useBaby();
-  const MEASURE_LOG = [
-    { date: 'Hôm nay', label: `${BABY.weight} kg · ${BABY.height} cm` },
-    { date: '20/06', label: '6.1 kg · 60.5 cm' },
-    { date: '05/06', label: '5.8 kg · 59 cm' },
-  ];
+  const { state: st, baby } = useBaby();
+  const logs = useLogs();
+  const isMeasure = metric === 'weight' || metric === 'height';
+  const sex = sexOf(baby?.gender);
+
+  const MEASURE_LOG = logs.measurements.map((r) => ({
+    date: dayLabel(r.at),
+    label: [
+      r.weight != null ? `${r.weight} kg` : null,
+      r.height != null ? `${r.height} cm` : null,
+      r.head != null ? `${r.head} cm vòng đầu` : null,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  }));
+
+  // Latest body measurement, checked against the WHO band for this baby's
+  // age and sex — never a hardcoded "khoẻ mạnh".
+  const latestW = logs.latestOf('weight');
+  const latestH = logs.latestOf('height');
+  const wV = growthVerdict('weight', sex, st.ageMonths, latestW);
+  const hV = growthVerdict('height', sex, st.ageMonths, latestH);
+
+  // "today" counts come from what mama actually logged; the typical range
+  // still comes from the engine's age bracket.
+  const engineStat = st.dailyStats.find((s) => s.id === metric);
+  const stat =
+    engineStat && !isMeasure
+      ? { ...engineStat, num: logs.todayCount(metric as 'feed' | 'sleep' | 'diaper') }
+      : undefined;
+
   const META: Record<Metric, { latest: string; sub: string; band: string }> = {
-    weight: { latest: `${BABY.weight} kg`, sub: 'Bé đang phát triển khoẻ mạnh 💚', band: 'Vùng khoẻ mạnh theo WHO' },
-    height: { latest: `${BABY.height} cm`, sub: 'Bé đang phát triển khoẻ mạnh 💚', band: 'Vùng khoẻ mạnh theo WHO' },
-    feed: { latest: '640 ml/ngày', sub: 'Bé đang bú đủ — yên tâm nhé mama 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
-    sleep: { latest: '14 giờ/ngày', sub: 'Ngủ ít hơn chút trong leap là bình thường 💛', band: 'Khoảng thường gặp ở bé cùng tuổi' },
-    diaper: { latest: '6 tã/ngày', sub: 'Tã ướt đều đặn = bé bú đủ 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
+    weight: { latest: latestW != null ? `${latestW} kg` : '—', sub: wV.text, band: 'Vùng khoẻ mạnh theo WHO' },
+    height: { latest: latestH != null ? `${latestH} cm` : '—', sub: hV.text, band: 'Vùng khoẻ mạnh theo WHO' },
+    feed: { latest: `${logs.todayCount('feed')} cữ hôm nay`, sub: 'Bé đang bú đủ — yên tâm nhé mama 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
+    sleep: { latest: `${logs.todayCount('sleep')} giấc hôm nay`, sub: 'Ngủ ít hơn chút trong leap là bình thường 💛', band: 'Khoảng thường gặp ở bé cùng tuổi' },
+    diaper: { latest: `${logs.todayCount('diaper')} tã hôm nay`, sub: 'Tã ướt đều đặn = bé bú đủ 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
   };
   const m = META[metric];
-  // "today" stats and typical ranges come from the engine — age-appropriate for THIS baby
-  const stat = st.dailyStats.find((s) => s.id === metric);
   const inRange = stat ? stat.num >= stat.lo && stat.num <= stat.hi : false;
   const pos = stat ? Math.min(100, Math.max(0, ((stat.num - stat.lo) / (stat.hi - stat.lo)) * 60 + 20)) : 0;
-  const dailyLog = stat
-    ? D.LOG_HISTORY.map((g) => ({ date: g.date, items: g.items.filter((it) => it.type === metric) })).filter((g) => g.items.length)
+  const dailyLog = !isMeasure
+    ? logs.history
+        .map((g) => ({ date: g.date, items: g.items.filter((it) => it.type === metric) }))
+        .filter((g) => g.items.length)
     : null;
-  const isMeasure = metric === 'weight' || metric === 'height';
 
-  if (ctx.empty) {
+  const chartSet = buildSet(metric, {
+    sex,
+    ageMonths: st.ageMonths,
+    dobMs: baby?.dob ? new Date(baby.dob).getTime() : null,
+    measurements: logs.measurements,
+    dailyCounts: (type) => lastSevenDays(logs.logs, type),
+    lo: engineStat?.lo ?? 0,
+    hi: engineStat?.hi ?? 1,
+  });
+
+  const noData = isMeasure
+    ? !logs.measurements.some((r) => (metric === 'weight' ? r.weight != null : r.height != null))
+    : !logs.logs.some((l) => l.type === metric);
+
+  if (ctx.empty || noData) {
     const em = EMPTY_META[metric];
     return (
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: NAV_CLEARANCE }}>
@@ -254,7 +294,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
               <Txt style={{ fontSize: 12.5, color: colors.accentPrimary, fontWeight: '600' }}>Bé</Txt>
             </View>
           </View>
-          <GrowthChart metric={metric} />
+          <GrowthChart set={chartSet} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingHorizontal: 2 }}>
             <Txt style={{ fontSize: 11.5, color: colors.textMuted, fontWeight: '600' }}>Mới sinh</Txt>
             <Txt style={{ fontSize: 11.5, color: colors.textMuted, fontWeight: '600' }}>Hiện tại · {st.ageLabel}</Txt>
@@ -275,7 +315,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
                   <Card pad={6}>
                     {g.items.map((it, i) => (
                       <View key={i} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSubtle }}>
-                        <ListRow icon={it.icon} title={it.label} right={<Txt style={{ fontSize: 13, color: colors.textMuted, fontWeight: '600' }}>{it.time}</Txt>} />
+                        <ListRow icon={it.icon} title={`${it.label} · ${it.detail}`} right={<Txt style={{ fontSize: 13, color: colors.textMuted, fontWeight: '600' }}>{timeOf(it.at)}</Txt>} />
                       </View>
                     ))}
                   </Card>
@@ -348,16 +388,44 @@ function Petal({ index }: { index: number }) {
 export function MeasureScreen() {
   const { colors, radii } = useTheme();
   const ctx = useApp();
+  const logs = useLogs();
+  const { state: st, baby } = useBaby();
   const [w, setW] = useState('');
   const [h, setH] = useState('');
   const [hd, setHd] = useState('');
   const [petals, setPetals] = useState(false);
+  const num = (v: string) => {
+    const n = parseFloat(v.replace(',', '.'));
+    return isFinite(n) && n > 0 ? n : undefined;
+  };
+  const weight = num(w);
+  const height = num(h);
+  const head = num(hd);
+  const canSave = weight != null || height != null || head != null;
+  // Hint with the WHO median for THIS baby's age rather than a fixed
+  // 3.5-month figure, so the example never looks alarming or absurd.
+  const sex = sexOf(baby?.gender);
+  const medW = whoAt('weight', sex, st.ageMonths).med;
+  const medH = whoAt('height', sex, st.ageMonths).med;
   const save = () => {
+    if (!canSave) {
+      ctx.toast('Mama nhập ít nhất một số đo nhé 💛');
+      return;
+    }
     setPetals(true);
-    setTimeout(() => {
-      ctx.back();
-      ctx.toast('Đã lưu. Bé đang phát triển khoẻ mạnh 💚');
-    }, 900);
+    logs
+      .addMeasurement({ weight, height, head })
+      .then(() => {
+        const v = growthVerdict('weight', sex, st.ageMonths, weight ?? null);
+        setTimeout(() => {
+          ctx.back();
+          ctx.toast(weight != null ? `Đã lưu. ${v.text}` : 'Đã lưu số đo mới 💚');
+        }, 900);
+      })
+      .catch(() => {
+        setPetals(false);
+        ctx.toast('Chưa lưu được — mama thử lại giúp mình nhé 💛');
+      });
   };
   const dashedBtn = {
     flex: 1,
@@ -393,9 +461,9 @@ export function MeasureScreen() {
             editable={false}
             rightSlot={<Ic name="cal" size={20} color={colors.textMuted} />}
           />
-          <Input label="Cân nặng (kg)" type="tel" value={w} onChange={setW} placeholder="6.4" />
-          <Input label="Chiều cao (cm)" type="tel" value={h} onChange={setH} placeholder="61" />
-          <Input label="Vòng đầu (cm) · không bắt buộc" type="tel" value={hd} onChange={setHd} placeholder="40.2" />
+          <Input label="Cân nặng (kg)" type="decimal" value={w} onChange={setW} placeholder={medW.toFixed(1)} />
+          <Input label="Chiều cao (cm)" type="decimal" value={h} onChange={setH} placeholder={medH.toFixed(0)} />
+          <Input label="Vòng đầu (cm) · không bắt buộc" type="decimal" value={hd} onChange={setHd} placeholder="40.2" />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Pressable style={dashedBtn}>
               <Ic name="camera" size={22} color={colors.textMuted} />
@@ -418,6 +486,7 @@ export function MeasureScreen() {
 export function HistoryScreen() {
   const { colors } = useTheme();
   const ctx = useApp();
+  const logs = useLogs();
   const [filter, setFilter] = useState('all');
   const chips: [string, string][] = [
     ['all', 'Tất cả'],
@@ -426,7 +495,7 @@ export function HistoryScreen() {
     ['diaper', 'Tã'],
     ['mood', 'Cảm xúc'],
   ];
-  const groups = (ctx.empty ? [] : D.LOG_HISTORY).map((g) => ({ ...g, items: g.items.filter((it) => filter === 'all' || it.type === filter) })).filter((g) => g.items.length);
+  const groups = (ctx.empty ? [] : logs.history).map((g) => ({ ...g, items: g.items.filter((it) => filter === 'all' || it.type === filter) })).filter((g) => g.items.length);
   return (
     <View style={{ flex: 1 }}>
       <AppBar title="Nhật ký của bé" onBack={ctx.back} />
@@ -445,7 +514,7 @@ export function HistoryScreen() {
               <Card pad={6}>
                 {g.items.map((it, i) => (
                   <View key={i} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSubtle }}>
-                    <ListRow icon={it.icon} title={it.label} right={<Txt style={{ fontSize: 13, color: colors.textMuted, fontWeight: '600' }}>{it.time}</Txt>} />
+                    <ListRow icon={it.icon} title={`${it.label} · ${it.detail}`} right={<Txt style={{ fontSize: 13, color: colors.textMuted, fontWeight: '600' }}>{timeOf(it.at)}</Txt>} />
                   </View>
                 ))}
               </Card>
@@ -597,4 +666,70 @@ export function LibraryScreen() {
       </Sheet>
     </View>
   );
+}
+
+
+/* ---------- chart data builders ---------- */
+
+const DAY_MS = 86400000;
+const AVG_MONTH_MS = 30.4375 * DAY_MS;
+
+/** Count of one log type per day for the last 7 days, oldest first. */
+function lastSevenDays(all: { type: string; at: number }[], type: string): number[] {
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const out: number[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const from = start - i * DAY_MS;
+    out.push(all.filter((l) => l.type === type && l.at >= from && l.at < from + DAY_MS).length);
+  }
+  return out;
+}
+
+interface BuildArgs {
+  sex: ReturnType<typeof sexOf>;
+  ageMonths: number;
+  dobMs: number | null;
+  measurements: { at: number; weight?: number; height?: number }[];
+  dailyCounts: (type: string) => number[];
+  lo: number;
+  hi: number;
+}
+
+/** Pad a [min,max] pair so the band and the baby's line both sit inside. */
+function padded(values: number[], fallback: [number, number]): { min: number; max: number } {
+  const vals = values.filter((v) => isFinite(v));
+  if (!vals.length) return { min: fallback[0], max: fallback[1] };
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  const pad = Math.max((hi - lo) * 0.15, hi * 0.05, 0.5);
+  return { min: lo - pad, max: hi + pad };
+}
+
+function buildSet(metric: Metric, a: BuildArgs): MetricSet {
+  if (metric === 'weight' || metric === 'height') {
+    const span = Math.max(3, Math.ceil(a.ageMonths));
+    const band = whoSeries(metric, a.sex, 0, span, 7);
+    const key = metric === 'weight' ? 'weight' : 'height';
+    const userPts = a.measurements
+      .filter((r) => r[key] != null)
+      .map((r) => ({
+        t: a.dobMs ? Math.max(0, (r.at - a.dobMs) / AVG_MONTH_MS) / span : 1,
+        v: r[key] as number,
+      }))
+      .sort((x, y) => x.t - y.t);
+    const { min, max } = padded(
+      [...band.lo, ...band.hi, ...userPts.map((p) => p.v)],
+      metric === 'weight' ? [2.5, 15] : [45, 95]
+    );
+    return { lo: band.lo, hi: band.hi, userPts, unit: metric === 'weight' ? 'kg' : 'cm', min, max };
+  }
+
+  const counts = a.dailyCounts(metric);
+  const lo = new Array(7).fill(a.lo);
+  const hi = new Array(7).fill(a.hi);
+  const userPts = counts.map((v, i) => ({ t: i / 6, v }));
+  const { min, max } = padded([...lo, ...hi, ...counts, 0], [0, 12]);
+  const unit = metric === 'feed' ? 'cữ/ngày' : metric === 'sleep' ? 'giấc/ngày' : 'tã/ngày';
+  return { lo, hi, userPts, unit, min, max };
 }

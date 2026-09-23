@@ -7,6 +7,7 @@ import { ButtonText, Chip, Ic, Icon3D, Sheet } from '../components';
 import * as D from '../data/sampleData';
 import { BongFace, Emotion, Onesie } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
+import { LogType, useLogs } from '../state/LogContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 
@@ -36,6 +37,7 @@ const MOODS: [Emotion, string][] = [
 export function QuickLogSheet({ open }: { open: boolean }) {
   const { colors, radii } = useTheme();
   const ctx = useApp();
+  const logs = useLogs();
   const [detail, setDetail] = useState<string | null>(null);
   useEffect(() => {
     if (!open) setDetail(null);
@@ -46,9 +48,14 @@ export function QuickLogSheet({ open }: { open: boolean }) {
     if (t.id === 'play') { ctx.closeSheet(); ctx.setTab('leap'); return; }
     setDetail(t.id);
   };
-  const save = (label: string, val: string) => {
+  const save = (typeId: LogType, val: string) => {
+    const tile = TILES.find((t) => t.id === typeId);
+    const label = tile?.label ?? typeId;
     ctx.closeSheet();
-    ctx.toast(`Đã ghi ${label} · ${val}. Bạn đang làm rất tốt ❤️`);
+    logs
+      .addLog({ type: typeId, label, detail: val, icon: tile?.icon ?? '💛' })
+      .then(() => ctx.toast(`Đã ghi ${label.toLowerCase()} · ${val}. Bạn đang làm rất tốt ❤️`))
+      .catch(() => ctx.toast('Chưa lưu được — mama thử lại giúp mình nhé 💛'));
   };
   const OD = detail ? LOG_OPTS[detail] : undefined;
 
@@ -95,7 +102,7 @@ export function QuickLogSheet({ open }: { open: boolean }) {
             {OD.opts.map((o) => (
               <Pressable
                 key={o}
-                onPress={() => save(OD.title.toLowerCase(), o)}
+                onPress={() => save(detail as LogType, o)}
                 style={({ pressed }) => ({
                   flexBasis: '47%',
                   flexGrow: 1,
@@ -124,7 +131,7 @@ export function QuickLogSheet({ open }: { open: boolean }) {
             {MOODS.map(([emo, label]) => (
               <Pressable
                 key={emo}
-                onPress={() => save('cảm xúc', label.toLowerCase())}
+                onPress={() => save('mood', label.toLowerCase())}
                 style={({ pressed }) => ({
                   flex: 1,
                   alignItems: 'center',

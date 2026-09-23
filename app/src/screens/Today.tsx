@@ -30,6 +30,7 @@ import * as D from '../data/sampleData';
 import { Bong, BongFace, BongIntensity, Emotion } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { agoOf, useLogs } from '../state/LogContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { BabyAvatar, EasyEducationCard, ForecastStrip, SymptomSheet } from './shared';
@@ -221,6 +222,7 @@ export function TodayScreen() {
   const ctx = useApp();
   const { intensity, empty } = ctx;
   const { state: st, displayName, error: babyError, reload: reloadBaby } = useBaby();
+  const logs = useLogs();
   const CURRENT_LEAP = st.leap;
   const inLeap = st.status === 'in-leap';
   const PHASE = D.leapPhase(Math.max(1, st.leapDay), st.leapTotal);
@@ -533,12 +535,12 @@ export function TodayScreen() {
               <Ic name="plus" size={17} sw={2.6} color={colors.bgCanvas} />
               <Txt style={{ fontSize: 13.5, fontWeight: '700', color: colors.bgCanvas }}>Ghi nhanh</Txt>
             </Pressable>
-            {D.RECENT_LOGS.map((l, i) => (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: colors.bgElevated, borderRadius: 999, borderWidth: 1, borderColor: colors.borderSubtle }}>
+            {logs.recent.map((l) => (
+              <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: colors.bgElevated, borderRadius: 999, borderWidth: 1, borderColor: colors.borderSubtle }}>
                 <Icon3D emo={l.icon} size={30} />
                 <View>
                   <Txt style={{ fontSize: 13.5, fontWeight: '600' }}>{l.detail}</Txt>
-                  <Txt style={{ fontSize: 11, color: colors.textMuted }}>{l.ago}</Txt>
+                  <Txt style={{ fontSize: 11, color: colors.textMuted }}>{agoOf(l.at)}</Txt>
                 </View>
               </View>
             ))}
