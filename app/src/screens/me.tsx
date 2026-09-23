@@ -17,12 +17,22 @@ import {
   EmptyState,
   Ic,
   Input,
+  NAV_CLEARANCE,
   Sheet,
   Toggle,
 } from '../components';
 import { useAuth } from '../auth/AuthContext';
 import * as D from '../data/sampleData';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
+import {
+  applyCoupon,
+  Coupon,
+  COUPON_ERROR_TEXT,
+  formatVnd,
+  normalizeCode,
+  PREMIUM_PRICE,
+  priceAfter,
+} from '../data/coupons';
 import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -223,7 +233,7 @@ export function MeScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 6, paddingHorizontal: 20, paddingBottom: 44 }}>
+    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 6, paddingHorizontal: 20, paddingBottom: NAV_CLEARANCE }}>
       <Txt serif style={{ fontSize: 24, fontWeight: '600', color: colors.textPrimary, marginBottom: 16 }}>Mama & {displayName}</Txt>
 
       {/* Premium / trial state */}
@@ -420,6 +430,9 @@ const PAYWALL_BENEFITS: [string, string, string][] = [
 export function Paywall() {
   const { colors, radii } = useTheme();
   const ctx = useApp();
+  const [code, setCode] = useState('');
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
 
   // audit: never gate comfort when baby is crying (intensity >= 4).
   // Close in an effect (not during render) to avoid a setState-in-render warning.
@@ -428,10 +441,42 @@ export function Paywall() {
   }, [ctx.paywall, ctx.intensity]);
   const open = !!ctx.paywall && ctx.intensity < 4;
 
+  // Start each visit clean so a code from a previous session isn't implied.
+  useEffect(() => {
+    if (!open) {
+      setCode('');
+      setCoupon(null);
+      setCodeError(null);
+    }
+  }, [open]);
+
+  const price = priceAfter(coupon);
+  const isFree = price === 0;
+
+  const redeem = () => {
+    const res = applyCoupon(code);
+    if (!res.ok) {
+      setCoupon(null);
+      setCodeError(COUPON_ERROR_TEXT[res.reason]);
+      return;
+    }
+    setCoupon(res.coupon);
+    setCodeError(null);
+    ctx.toast(`Đã áp dụng mã — giảm ${res.coupon.percent}% 🎉`);
+  };
+
+  const clearCoupon = () => {
+    setCoupon(null);
+    setCode('');
+    setCodeError(null);
+  };
+
   const buy = () => {
     ctx.buyPremium();
     ctx.closePaywall();
-    ctx.toast('Muby Premium là của bạn mãi mãi 💛');
+    ctx.toast(
+      isFree ? 'Đã mở khoá Muby Premium bằng mã giảm giá 💛' : 'Muby Premium là của bạn mãi mãi 💛'
+    );
   };
 
   return (
@@ -455,8 +500,80 @@ export function Paywall() {
         ))}
       </View>
 
-      <View style={{ gap: 10, marginTop: 22 }}>
-        <ButtonPrimary onPress={buy}>Mở khóa trọn đời — 199.000đ</ButtonPrimary>
+      {/* ---- Mã giảm giá ---- */}
+      <View style={{ marginTop: 18 }}>
+        {coupon ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              padding: 12,
+              borderRadius: radii.md,
+              backgroundColor: colors.successSoft,
+            }}
+          >
+            <Txt style={{ fontSize: 17 }}>🎟️</Txt>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Txt style={{ fontSize: 13.5, fontWeight: '700', color: colors.textPrimary }}>
+                {coupon.code} · giảm {coupon.percent}%
+              </Txt>
+              <Txt style={{ fontSize: 12, color: colors.textSecondary }}>{coupon.label}</Txt>
+            </View>
+            <Pressable
+              onPress={clearCoupon}
+              accessibilityLabel="Bỏ mã giảm giá"
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}
+            >
+              <Txt style={{ fontSize: 13, fontWeight: '700', color: colors.textMuted }}>Bỏ mã</Txt>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Input
+                label="Mã giảm giá"
+                value={code}
+                onChange={(v) => {
+                  setCode(normalizeCode(v));
+                  if (codeError) setCodeError(null);
+                }}
+                placeholder="Nhập mã nếu có"
+                error={codeError ?? undefined}
+              />
+            </View>
+            <Pressable
+              onPress={redeem}
+              style={{
+                minHeight: 50,
+                paddingHorizontal: 18,
+                justifyContent: 'center',
+                borderRadius: radii.md,
+                backgroundColor: colors.bgSunken,
+                borderWidth: 1,
+                borderColor: colors.borderDefault,
+              }}
+            >
+              <Txt style={{ fontSize: 14, fontWeight: '700', color: colors.textPrimary }}>Áp dụng</Txt>
+            </Pressable>
+          </View>
+        )}
+      </View>
+
+      <View style={{ gap: 10, marginTop: 18 }}>
+        {coupon ? (
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, justifyContent: 'center' }}>
+            <Txt style={{ fontSize: 14, color: colors.textMuted, textDecorationLine: 'line-through' }}>
+              {formatVnd(PREMIUM_PRICE)}
+            </Txt>
+            <Txt serif style={{ fontSize: 22, fontWeight: '700', color: colors.textPrimary }}>
+              {isFree ? 'Miễn phí' : formatVnd(price)}
+            </Txt>
+          </View>
+        ) : null}
+        <ButtonPrimary onPress={buy}>
+          {isFree ? 'Mở khoá trọn đời — miễn phí' : `Mở khóa trọn đời — ${formatVnd(price)}`}
+        </ButtonPrimary>
         <ButtonText onPress={ctx.closePaywall} style={{ alignSelf: 'center' }} textStyle={{ textAlign: 'center' }}>
           Để sau
         </ButtonText>

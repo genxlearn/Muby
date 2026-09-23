@@ -1,9 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   DimensionValue,
   Easing,
+  Keyboard,
   LayoutChangeEvent,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -34,6 +36,20 @@ export function Sheet({
   const ty = useRef(new Animated.Value(1200)).current;
   const backdrop = useRef(new Animated.Value(0)).current;
   const heightRef = useRef(0);
+  // The panel is absolutely positioned at bottom: 0, so the keyboard would
+  // simply cover it (and any input inside). Lift it by the keyboard height.
+  const [kbHeight, setKbHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const onShow = Keyboard.addListener(showEvt, (e) => setKbHeight(e.endCoordinates?.height ?? 0));
+    const onHide = Keyboard.addListener(hideEvt, () => setKbHeight(0));
+    return () => {
+      onShow.remove();
+      onHide.remove();
+    };
+  }, []);
 
   useEffect(() => {
     Animated.parallel([
@@ -65,7 +81,7 @@ export function Sheet({
             position: 'absolute',
             left: 0,
             right: 0,
-            bottom: 0,
+            bottom: kbHeight,
             height,
             maxHeight: '92%',
             backgroundColor: colors.bgElevated,
@@ -93,7 +109,12 @@ export function Sheet({
             </Pressable>
           </View>
         ) : null}
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24 }}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          // without this the first tap on a button only dismisses the keyboard
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24 }}
+        >
           {children}
         </ScrollView>
       </Animated.View>
