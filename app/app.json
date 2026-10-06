@@ -45,7 +45,8 @@
             "backgroundColor": "#17120E"
           }
         }
-      ]
+      ],
+      "./plugins/with-pod-deployment-target"
     ]
   }
 }
