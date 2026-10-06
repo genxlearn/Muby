@@ -63,10 +63,118 @@ cd app && npx expo run:ios --configuration Release
 Lệnh này prebuild → cài CocoaPods → build bằng Xcode → cài vào simulator. Đây là cách **kiểm tra
 trước khi trả tiền** rằng app build native được thật (đúng bundle id, splash, Face ID plugin, font).
 
-Muốn chạy trên **iPhone thật của chính bạn** mà không trả phí: mở `app/ios/Muby.xcworkspace` bằng
-Xcode → chọn target Muby → tab *Signing & Capabilities* → *Team* chọn Personal Team (Apple ID
-thường của bạn) → cắm iPhone → Run. Giới hạn: profile **hết hạn sau 7 ngày** phải ký lại, tối đa
-3 app cùng lúc trên một máy, và chỉ máy cắm trực tiếp mới cài được.
+---
+
+## 3b. Cắm cáp chạy trên iPhone thật — miễn phí, từng bước
+
+Dùng Apple ID thường (Personal Team). **Không mất đồng nào**, nhưng app **hết hạn sau 7 ngày**.
+
+### Điều kiện
+
+- iPhone chạy **iOS 16.4 trở lên** (app đặt `MinimumOSVersion = 16.4`). Kiểm tra ở
+  *Cài đặt → Cài đặt chung → Giới thiệu → Phiên bản phần mềm*. Máy cũ hơn thì xem mục "Nếu iPhone
+  chạy iOS cũ hơn 16.4" bên dưới.
+- Cáp nối iPhone với máy Mac.
+- Xcode đã cài (máy này: Xcode 27.0 ✓).
+
+### Bước 1 — Thêm Apple ID vào Xcode
+
+Mở Xcode → menu **Xcode → Settings…** (phím tắt `⌘ ,`) → tab **Accounts** → nút **+** →
+**Apple ID** → đăng nhập bằng Apple ID thường của bạn.
+
+Đăng nhập xong sẽ thấy dòng **"(Personal Team)"** — đó là team miễn phí.
+
+### Bước 2 — Cắm iPhone và cho phép tin cậy
+
+Cắm cáp. Trên iPhone hiện hộp thoại **"Tin cậy máy tính này?" / "Trust This Computer?"** → bấm
+**Tin cậy** và nhập mật mã màn hình.
+
+### Bước 3 — Mở project và chọn team ký
+
+```bash
+open ios/Muby.xcworkspace
+```
+
+> Mở đúng file **`.xcworkspace`**, không phải `.xcodeproj` — mở nhầm sẽ thiếu CocoaPods.
+
+Trong Xcode:
+
+1. Cột trái, bấm vào **Muby** trên cùng (biểu tượng xanh) → chọn **TARGETS → Muby**.
+2. Mở tab **Signing & Capabilities**.
+3. Tích **Automatically manage signing**.
+4. Ô **Team** → chọn **(Personal Team)** của bạn.
+
+### Bước 4 — Chọn chạy bản Release
+
+Mặc định Xcode chạy bản Debug, bản này **cần Metro chạy cùng và cùng mạng Wi-Fi** — rút cáp là
+app đứng. Muốn app chạy độc lập, mang đi đâu cũng dùng được:
+
+**Product → Scheme → Edit Scheme…** (`⌘ <`) → mục **Run** bên trái → tab **Info** →
+**Build Configuration** đổi thành **Release** → **Close**.
+
+### Bước 5 — Chọn thiết bị và chạy
+
+Trên thanh trên cùng của Xcode, chỗ chọn thiết bị, chọn tên iPhone của bạn (không phải simulator).
+Bấm nút **▶ Run** (`⌘ R`).
+
+### Bước 6 — Bật Developer Mode trên iPhone
+
+Lần đầu Xcode sẽ báo lỗi kiểu *"Developer Mode disabled"*. Đây là bước ai cũng vướng — và mục này
+**chỉ xuất hiện sau khi Xcode đã thử chạy một lần**:
+
+Trên iPhone: **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển / Developer Mode** →
+bật lên → máy yêu cầu **khởi động lại** → khởi động lại → mở khoá → bấm **Bật**.
+
+Quay lại Xcode bấm **▶ Run** lần nữa.
+
+### Bước 7 — Tin cậy chứng chỉ nhà phát triển
+
+App cài xong nhưng mở lên báo *"Nhà phát triển chưa được tin cậy"*:
+
+**Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị → Ứng dụng nhà phát triển →** chọn Apple ID của
+bạn → **Tin cậy**.
+
+Giờ mở app được rồi. Rút cáp mang đi dùng bình thường.
+
+### Những lần sau — chạy thẳng từ terminal
+
+Khi đã ký thành công một lần, không cần mở Xcode nữa:
+
+```bash
+npx expo run:ios --device --configuration Release
+```
+
+Muốn vừa sửa code vừa xem đổi ngay thì bỏ `--configuration Release` (bản Debug, cần `npm start`
+chạy song song và iPhone cùng mạng Wi-Fi với Mac).
+
+### Giới hạn của tài khoản miễn phí
+
+| Giới hạn | Chi tiết |
+|---|---|
+| **Hết hạn 7 ngày** | App ngưng mở được, phải cắm cáp build lại. Dữ liệu trong app vẫn còn. |
+| **3 app cùng lúc** | Một máy chỉ giữ được 3 app ký bằng Personal Team. |
+| **10 App ID / 7 ngày** | Đổi bundle ID liên tục sẽ bị chặn tạm. |
+| **Chỉ máy cắm trực tiếp** | Không gửi file cho người khác cài được — muốn vậy phải TestFlight. |
+| **Không có push notification** | Muby chưa dùng push nên không ảnh hưởng. Face ID vẫn chạy bình thường. |
+
+### Nếu Xcode báo bundle ID không đăng ký được
+
+Lỗi *"The app identifier cannot be registered to your development team"* nghĩa là `com.muby.app`
+đã có người khác đăng ký. Sửa `ios.bundleIdentifier` trong `app.json` thành chuỗi chắc chắn chưa ai
+dùng, ví dụ `com.<tên-bạn>.muby`, rồi chạy lại:
+
+```bash
+npx expo prebuild --platform ios --clean
+```
+
+> Chốt bundle ID **ngay bây giờ** và dùng luôn cho TestFlight sau này — vì sau khi tạo app record
+> trong App Store Connect thì **không đổi được nữa**.
+
+### Nếu iPhone chạy iOS cũ hơn 16.4
+
+Thêm `"deploymentTarget"` vào `expo.ios` trong `app.json` (ví dụ `"15.1"`), rồi
+`npx expo prebuild --platform ios --clean`. Hạ quá thấp có thể làm vài thư viện native không build
+được, nên hạ vừa đủ với máy bạn.
 
 ---
 
