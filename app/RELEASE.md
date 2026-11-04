@@ -234,13 +234,19 @@ Nâng `version` trong `app.json` khi ra bản tính năng mới; còn lại ch�
 
 - [x] `ios.bundleIdentifier` = `com.muby.app`
 - [x] `ITSAppUsesNonExemptEncryption: false` — khỏi bị hỏi export compliance mỗi lần upload
-- [x] Icon 1024×1024, không có kênh alpha
-- [x] Splash screen (`expo-splash-screen` trỏ vào `assets/splash-icon.png`)
+- [x] Icon đúng quy cách: 1024×1024, không có kênh alpha
+- [x] Splash screen đã nối dây (`expo-splash-screen` → `assets/splash-icon.png`)
+- [x] Build Release chạy được trên iOS 27 (đã bật `ios.enableSceneSupport`)
 - [x] `NSFaceIDUsageDescription` bằng tiếng Việt
 - [x] `supportsTablet: false` — khỏi phải nộp ảnh chụp màn hình iPad
 
 Còn thiếu — **chặn phát hành chính thức, không chặn TestFlight nội bộ**:
 
+- [ ] **Icon và splash vẫn là ảnh mẫu của Expo.** `assets/icon.png` là hình chữ "A" xanh kèm
+      đường dựng hình; `assets/splash-icon.png` là lưới ô vuông với vòng tròn đồng tâm. Đúng
+      **quy cách** nhưng sai **nội dung** — đây là thứ hiện trên màn hình chính và trong
+      TestFlight. Cần thay bằng bộ nhận diện Muby (linh vật Bống đã có sẵn trong
+      `src/mascot/Bong.tsx`). Kiểm tra luôn `assets/android-icon-*.png` và `favicon.png`.
 - [ ] **In-App Purchase cho gói 199.000đ.** Hiện `buyPremium()` chỉ bật một cờ local, không có
       StoreKit. Apple bắt buộc mở khoá nội dung số phải đi qua IAP (Guideline 3.1.1) → sẽ **bị từ
       chối** khi nộp App Store. Kèm theo đó phải có nút **"Khôi phục giao dịch"**.
