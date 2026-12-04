@@ -38,11 +38,11 @@ npm install --no-audit --no-fund || fail "Cài thư viện bị lỗi."
 echo "→ Kiểm tra đăng nhập Expo…"
 npx --yes eas-cli whoami >/dev/null 2>&1 || npx --yes eas-cli login || fail "Chưa đăng nhập được Expo."
 
-# 2. Đưa khoá Supabase lên EAS (bản build trên máy chủ EAS không đọc .env.local)
+# 2. Đưa khoá Supabase và AdMob lên EAS (bản build trên máy chủ EAS không đọc .env.local)
 if [ -f .env.local ]; then
   while IFS='=' read -r KEY VALUE; do
     case "$KEY" in
-      EXPO_PUBLIC_SUPABASE_URL|EXPO_PUBLIC_SUPABASE_ANON_KEY)
+      EXPO_PUBLIC_SUPABASE_URL|EXPO_PUBLIC_SUPABASE_ANON_KEY|EXPO_PUBLIC_ADMOB_APP_ID_ANDROID|EXPO_PUBLIC_ADMOB_APP_ID_IOS|EXPO_PUBLIC_ADMOB_BANNER_ANDROID|EXPO_PUBLIC_ADMOB_BANNER_IOS)
         [ -n "$VALUE" ] && npx --yes eas-cli env:create --name "$KEY" --value "$VALUE" --environment production --visibility plaintext --force --non-interactive >/dev/null 2>&1 \
           && echo "   ✓ $KEY đã lưu trên EAS" ;;
     esac

@@ -2,6 +2,7 @@
    SCREEN 5 Growth · 6 Add Measurement · 7 Log History · 8 Library
    Ported from project/screens/growth.jsx to React Native.
    ============================================================ */
+import { AdSlot } from '../ads/AdSlot';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, View } from 'react-native';
 import Svg, { Circle, Line, Path, Polygon, Polyline } from 'react-native-svg';
@@ -317,6 +318,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
           {isMeasure ? '+ Thêm đo lường' : '+ Ghi nhanh'}
         </ButtonPrimary>
       </View>
+      <AdSlot inset={20} />
     </ScrollView>
   );
 }

@@ -56,6 +56,8 @@ export interface AppCtx {
   empty: boolean;
   paywall: Paywall | null;
   premium: boolean;       // effective unlock (purchased OR reverse trial running)
+  /** Free tier after the 7-day trial (Premium and trial never see ads). */
+  showAds: boolean;
   purchased: boolean;
   trial: Trial | null;
 
@@ -217,6 +219,7 @@ export function AppProvider({
     empty,
     paywall,
     premium: rec.purchased || !!trial, // trial unlocks everything
+    showAds: !rec.purchased && !trial,
     purchased: rec.purchased,
     trial,
     buyPremium: () => saveRec({ ...rec, purchased: true }),

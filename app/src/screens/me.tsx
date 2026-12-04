@@ -5,6 +5,7 @@
    (no card, no auto-charge), then Free; unlock is a one-time
    79.000đ store purchase via ctx.purchase() (restore via ctx.restorePurchase()).
    ============================================================ */
+import { privacyOptionsRequired, showPrivacyOptions } from '../ads/admob';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
@@ -229,6 +230,10 @@ export function MeScreen() {
     // Keep the guest session: verifying the OTP copies the trial data to the new account.
     ctx.goFlow('auth', { authStep: 'A2' });
   };
+  const [adPrivacy, setAdPrivacy] = useState(false);
+  useEffect(() => {
+    if (ctx.showAds) privacyOptionsRequired().then(setAdPrivacy);
+  }, [ctx.showAds]);
   const restore = async () => {
     const r = await ctx.restorePurchase();
     ctx.toast(r === 'ok' ? 'Đã khôi phục Muby Premium' : r === 'none' ? 'Chưa tìm thấy giao dịch mua Premium trên tài khoản này.' : 'Cửa hàng chưa sẵn sàng. Thử lại sau ít phút nhé.');
@@ -378,6 +383,12 @@ export function MeScreen() {
           <SettingRow first icon="users" tone="brand" label="Đăng nhập bằng số điện thoại" sub="Giữ nhật ký khi đổi máy · dữ liệu dùng thử được chuyển sang" onPress={signInFromGuest} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
         ) : null}
         <SettingRow first={!auth.isGuest} icon="crown" tone="growth" label="Khôi phục giao dịch" sub="Đã mua Premium trên máy khác" onPress={restore} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
+        {__DEV__ && ctx.trial ? (
+          <SettingRow icon="info" tone="neutral" label="Kết thúc dùng thử (chỉ bản dev)" sub="Để xem quảng cáo thử" onPress={ctx.cancelTrial} />
+        ) : null}
+        {adPrivacy ? (
+          <SettingRow icon="shield" tone="neutral" label="Quyền riêng tư quảng cáo" sub="Chọn lại cách dùng dữ liệu cho quảng cáo" onPress={showPrivacyOptions} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
+        ) : null}
         <SettingRow icon="logout" tone="neutral" label="Xoá tài khoản" sub="Xoá vĩnh viễn tài khoản và mọi ghi chép" onPress={() => setSheet('delete')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
       </SettingsGroup>
 
@@ -483,6 +494,7 @@ export function MeScreen() {
    MUBY PREMIUM PAYWALL (one-time 79.000đ, store in-app purchase)
    ============================================================ */
 const PAYWALL_BENEFITS: [IconName, TileTone, string, string][] = [
+  ['shield', 'neutral', 'Không quảng cáo', 'Không còn quảng cáo ở bất kỳ màn nào'],
   ['book', 'brand', '10 leaps đầy đủ', 'Dấu hiệu, mẹo & cách đồng hành cho từng leap'],
   ['sun', 'growth', 'Sunny Play từng bước', 'Hướng dẫn chi tiết cho mỗi hoạt động'],
   ['music', 'sleep', '3 âm thanh dỗ bé', 'Mưa, suối & shh-shh, phát không cần mạng'],

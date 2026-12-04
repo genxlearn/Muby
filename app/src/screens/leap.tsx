@@ -3,6 +3,7 @@
    SCREEN 4 - LEAP DETAIL
    Ported from project/screens/leap.jsx.
    ============================================================ */
+import { AdSlot } from '../ads/AdSlot';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
@@ -216,6 +217,7 @@ function LeapToday() {
             <Txt onPress={() => ctx.openSheet('quicklog')} style={{ color: colors.textBrand, fontWeight: '600' }}>Ghi lại cảm xúc</Txt>
           </Txt>
         </Banner>
+        <AdSlot marginTop={8} />
       </View>
     </ScrollView>
   );

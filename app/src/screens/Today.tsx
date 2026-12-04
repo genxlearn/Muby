@@ -5,6 +5,7 @@
    "Bống nhận thấy", today's stats, symptoms, actions, recent logs.
    ============================================================ */
 import { emojiIcon } from '../components/emojiIcon';
+import { AdSlot } from '../ads/AdSlot';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
@@ -500,6 +501,7 @@ export function TodayScreen() {
             </View>
           </FadeInUp>
 
+          <AdSlot />
         </View>
       </ScrollView>
     </View>

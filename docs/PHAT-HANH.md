@@ -10,6 +10,7 @@ Làm lần lượt từ trên xuống. Phần đánh dấu **(một lần)** ch�
 | Google Play Console | play.google.com/console | 25 USD một lần |
 | Expo (EAS) | expo.dev | Miễn phí (gói Free đủ cho vài bản build/tháng) |
 | Supabase | supabase.com | Miễn phí lúc đầu |
+| Google AdMob | admob.google.com | Miễn phí, Google chia doanh thu quảng cáo |
 
 ## 2. SMS OTP thật bằng Supabase (một lần)
 
@@ -44,6 +45,19 @@ Mã sản phẩm phải giống hệt trên cả hai store: **`muby_premium_life
 
 App lấy giá hiển thị từ store, nên đổi giá sau này chỉ cần sửa trên store.
 
+## 3b. Quảng cáo AdMob (một lần)
+
+Quy tắc trong app: người đã mua Premium không bao giờ thấy quảng cáo; 7 ngày dùng thử cũng không. Sau đó, gói Miễn phí thấy **một banner nhỏ** ở cuối màn Hôm nay, Leap và Lớn khôn, có nhãn "Quảng cáo" và nút "Gỡ quảng cáo" mở trang Premium. Không có quảng cáo toàn màn hình, không có ở màn đếm giờ, ghi nhanh, đăng nhập, và tự ẩn vào ngày bé quấy nhiều (mức 4-5). Quảng cáo không cá nhân hoá (không theo dõi người dùng qua app khác).
+
+1. Vào admob.google.com, đăng nhập bằng tài khoản Google, điền thông tin thanh toán.
+2. **Apps › Add app**: thêm Muby cho Android, rồi thêm lần nữa cho iOS (chọn "chưa có trên store" nếu chưa phát hành). Mỗi app có một **App ID** dạng `ca-app-pub-…~…`.
+3. Trong mỗi app: **Ad units › Add ad unit › Banner**, đặt tên "Muby banner". Chép **Ad unit ID** dạng `ca-app-pub-…/…`.
+4. Mở `app/.env.local`, điền 4 dòng `EXPO_PUBLIC_ADMOB_…` (xem `.env.example`). Script đóng gói sẽ tự đưa lên EAS.
+5. **Privacy & messaging › GDPR**: tạo thông báo xin đồng ý (chỉ hiện với người dùng ở châu Âu/Anh), chọn ngôn ngữ, Publish. App tự hiện khi cần và có mục "Quyền riêng tư quảng cáo" trong Mama › Tài khoản.
+6. Sau khi app lên store: AdMob › App settings › liên kết với app trên store. Thêm file `app-ads.txt` (AdMob đưa sẵn nội dung) vào trang web ghi trong trang store.
+
+Thiếu `.env.local` thì app chỉ hiện quảng cáo thử của Google. Khi chạy thử trên máy (bản dev), app luôn dùng quảng cáo thử, không bao giờ tự bấm vào quảng cáo thật của mình (dễ bị khoá tài khoản AdMob).
+
 ## 4. Đóng gói và gửi lên store
 
 Nhấp đúp **`Dong goi Muby.command`** ở thư mục gốc repo. Script sẽ:
@@ -61,6 +75,7 @@ Mỗi lần build, số build tự tăng. Khi ra phiên bản mới cho người
 - iOS: cài từ TestFlight, mua Premium bằng tài khoản Sandbox (App Store Connect › Users and Access › Sandbox).
 - Android: thêm email vào danh sách người thử nội bộ và danh sách License testing để mua thử không mất tiền.
 - Kiểm tra: đăng nhập SMS, "Dùng thử, đăng nhập sau", mua, "Khôi phục giao dịch", "Xoá tài khoản".
+- Quảng cáo chỉ hiện sau 7 ngày dùng thử. Khi chạy bản dev (Mo Muby.command), vào Mama › Tài khoản › "Kết thúc dùng thử (chỉ bản dev)" để thấy banner thử ngay; bấm "Gỡ quảng cáo" › mua (bản dev mở khoá giả lập) thì banner biến mất.
 
 ## 6. Nộp duyệt
 
@@ -72,7 +87,8 @@ Mỗi lần build, số build tự tăng. Khi ra phiên bản mới cho người
 
 **Những mục bắt buộc trên store**
 - Đường link Chính sách quyền riêng tư (xem trang đã chuẩn bị, bấm Share để công khai link).
-- App Privacy (Apple) / Data safety (Google): app lưu số điện thoại (đăng nhập) và dữ liệu chăm bé trên máy; không quảng cáo, không theo dõi người dùng, không bán dữ liệu.
+- App Privacy (Apple) / Data safety (Google): app lưu số điện thoại (đăng nhập) và dữ liệu chăm bé trên máy; không bán dữ liệu. Có quảng cáo: khai báo **Device ID / Advertising ID**, **dữ liệu sử dụng** và **chẩn đoán** do Google AdMob thu thập cho mục đích quảng cáo và phân tích; chọn **không** dùng để theo dõi (tracking) vì app chỉ xin quảng cáo không cá nhân hoá.
+- Google Play › App content: **Ads** chọn "Có quảng cáo"; **Advertising ID** chọn "Có, dùng cho quảng cáo".
 - Ảnh chụp màn hình: iPhone 6,9" (1320×2868) và điện thoại Android, tối thiểu 3 ảnh.
 - Phân loại độ tuổi: chọn "không có nội dung nhạy cảm"; app dành cho cha mẹ, không phải cho trẻ em.
 
@@ -94,6 +110,6 @@ Muby giúp mama hiểu vì sao bé quấy, bám mẹ hay ngủ kém trong nhữn
 - "Bé đang học": đánh dấu kỹ năng mới của bé trong mỗi leap.
 - Tiếng ồn trắng và âm thanh dỗ bé, phát không cần mạng.
 
-Muby Premium: mua một lần 79.000đ, dùng trọn đời, không gia hạn, không trừ tiền tự động. 7 ngày đầu mọi tính năng đều mở.
+Muby Premium: mua một lần 79.000đ, dùng trọn đời, không quảng cáo, không gia hạn, không trừ tiền tự động. 7 ngày đầu mọi tính năng đều mở. Gói Miễn phí có quảng cáo nhỏ.
 
 Nội dung trong Muby mang tính tham khảo, không thay thế tư vấn y khoa. Khi lo lắng về sức khoẻ của bé, hãy hỏi bác sĩ nhi.
