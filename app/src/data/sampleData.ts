@@ -282,12 +282,24 @@ export function buildCalendar(currentWeek: number): CalendarWeek[] {
 
 export interface Article { tag: string; color: string; title: string; mins: number }
 /** `color` refers to an intensity level (1-5) or a named token, resolved in the UI. */
-export const LIBRARY: { tag: string; colorKey: string; title: string; mins: number }[] = [
-  { tag: 'LEAP 4', colorKey: 'intensity4', title: 'Vì sao bé bám mẹ hơn tuần này', mins: 4 },
-  { tag: 'EASY', colorKey: 'intensity1', title: 'Phương pháp EASY — khung tham khảo cho nhịp sinh hoạt', mins: 5 },
-  { tag: 'GIẤC NGỦ', colorKey: 'intensity2', title: 'Giúp bé vào giấc khi đang leap', mins: 5 },
-  { tag: 'ĂN', colorKey: 'accentSoftBg', title: 'Cữ ăn thay đổi trong giai đoạn này', mins: 3 },
-  { tag: 'CẢM XÚC', colorKey: 'intensity3', title: 'Chăm sóc chính mình ở tuần khó', mins: 4 },
+/** D3 lists each article under the topic a mother would look for it by,
+ *  with an icon she can recognise at a glance. `topic` is both the label
+ *  under the title and what the filter chips match on. */
+export const LIBRARY: {
+  tag: string;
+  topic: 'Giấc ngủ' | 'Ăn uống' | 'Gắn kết' | 'Leap' | 'Lớn khôn';
+  icon: 'moon' | 'bottle' | 'heart' | 'sparkle' | 'growth';
+  /** An activity tint, not a leap-ramp colour: these tiles sit at 44pt
+   *  behind a stroked icon, where the saturated ramp shouts. */
+  tint: 'sleep' | 'feed' | 'diaper' | 'ai' | 'growth';
+  title: string;
+  mins: number;
+}[] = [
+  { tag: 'LEAP 4', topic: 'Giấc ngủ', icon: 'moon', tint: 'sleep', title: 'Giấc ngủ tuần 15 thay đổi thế nào', mins: 4 },
+  { tag: 'ĂN', topic: 'Ăn uống', icon: 'bottle', tint: 'feed', title: 'Bé đòi bú liên tục: có sao không?', mins: 3 },
+  { tag: 'CẢM XÚC', topic: 'Gắn kết', icon: 'heart', tint: 'feed', title: 'Ôm nhiều có làm hư con?', mins: 6 },
+  { tag: 'LEAP 4', topic: 'Leap', icon: 'sparkle', tint: 'ai', title: 'Chơi gì với bé trong Leap 4', mins: 5 },
+  { tag: 'LỚN KHÔN', topic: 'Lớn khôn', icon: 'growth', tint: 'growth', title: 'Đọc biểu đồ tăng trưởng đúng cách', mins: 7 },
 ];
 
 export interface Soothing { id: string; name: string; emoji: string; premium: boolean; tintKey: string }

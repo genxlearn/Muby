@@ -15,6 +15,7 @@ import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { AppBar, ChipV2, Ic, PillButton, TimeStepper } from '../components';
 import { BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
+import { useBaby } from '../state/BabyContext';
 import { useLogs } from '../state/LogContext';
 import { clockOf, elapsedMs, Side, sideMs, useTick, useTimers } from '../state/TimerContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -85,11 +86,15 @@ function SideButton({
         justifyContent: 'center',
         gap: 6,
         backgroundColor: running ? colors.accentSoftBg : colors.bgSurface,
+        /* B9 rings the side she fed on last, so the pill's advice -
+           start on the other one - has something to point at. */
+        borderWidth: !running && everUsed && ms === 0 ? 1.5 : 0,
+        borderColor: colors.accentPrimary,
       }}
     >
-      <Ic name={running ? 'pause' : 'play'} size={28} color={running ? colors.iconBrand : colors.iconPrimary} />
-      <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{label}</Txt>
-      <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>
+      <Ic name={running ? 'pause' : 'play'} size={28} color={running || (everUsed && ms === 0) ? colors.iconBrand : colors.iconPrimary} />
+      <Txt style={{ fontSize: 15, fontWeight: '600', color: everUsed && ms === 0 ? colors.textBrand : colors.textPrimary }}>{label}</Txt>
+      <Txt style={{ fontSize: 11, fontWeight: '500', color: everUsed && ms === 0 ? colors.textBrand : colors.textSecondary }}>
         {ms > 0 ? clockOf(ms) : everUsed ? 'Lần trước' : '00:00'}
       </Txt>
     </Pressable>
@@ -207,6 +212,7 @@ export function SleepTimerScreen() {
   const ctx = useApp();
   const { addLog } = useLogs();
   const { timer, startSleep, setStartedAt, cancel } = useTimers();
+  const { displayName } = useBaby();
   const [picking, setPicking] = useState(false);
 
   const sleep = timer?.kind === 'sleep' ? timer : null;
@@ -246,8 +252,10 @@ export function SleepTimerScreen() {
           <BongFace emotion="sleeping" size={130} />
         </View>
 
-        <Txt style={{ fontSize: 15, fontWeight: '600', textAlign: 'center', color: colors.textPrimary }}>
-          {sleep ? 'Bống đang ngủ' : 'Chưa bắt đầu'}
+        {/* The frame writes this in the sleep blue, and it names the
+            baby - who is only called Bống in the mock. */}
+        <Txt style={{ fontSize: 15, fontWeight: '600', textAlign: 'center', color: sleep ? colors.activity.sleep.fg : colors.textPrimary }}>
+          {sleep ? `${displayName} đang ngủ` : 'Chưa bắt đầu'}
         </Txt>
 
         <Clock ms={ms} running={!!sleep} />

@@ -273,7 +273,9 @@ export function PillButton({
   const fg =
     variant === 'primary' ? (disabled ? colors.textMuted : colors.textOnAccent)
     : variant === 'muted' ? colors.textPrimary
-    : colors.textPrimary;
+    /* ghost: a link rather than a button, and every link in the design
+       is coral. Black on no background read as a disabled primary. */
+    : colors.textBrand;
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}

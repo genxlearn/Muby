@@ -58,10 +58,14 @@ export function CommunityScreen() {
           <Bong emotion="excited" onesie="orange" size={108} />
         </View>
 
-        <Tag label="Sắp ra mắt" bg={colors.aiTonal} fg={colors.textAi} />
+        {/* F1 centres all three under Bống: nothing has arrived yet, so
+            the column reads as an announcement, not as a list. */}
+        <View style={{ alignSelf: 'center' }}>
+          <Tag label="Sắp ra mắt" bg={colors.aiTonal} fg={colors.textAi} />
+        </View>
 
-        <Txt serif style={{ fontSize: 28, color: colors.textPrimary }}>Nơi các mẹ cùng leap gặp nhau</Txt>
-        <Txt style={{ fontSize: 15, lineHeight: 22, color: colors.textSecondary }}>
+        <Txt serif style={{ fontSize: 28, color: colors.textPrimary, textAlign: 'center' }}>Nơi các mẹ cùng leap gặp nhau</Txt>
+        <Txt style={{ fontSize: 15, lineHeight: 22, color: colors.textSecondary, textAlign: 'center' }}>
           Muby đang chuẩn bị một góc nhỏ để mẹ hỏi, kể và học từ những mẹ có bé cùng tuổi, cùng leap.
         </Txt>
 

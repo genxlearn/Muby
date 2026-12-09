@@ -30,6 +30,10 @@ export interface Measurement {
   weight?: number; // kg
   height?: number; // cm
   head?: number; // cm
+  /** Where it was taken - D2 asks, because a clinic scale and a
+   *  bathroom scale disagree and a mother wants to know which. */
+  place?: string;
+  note?: string;
 }
 
 const logsKey = (account: string) => `bww.logs.v1.${account}`;

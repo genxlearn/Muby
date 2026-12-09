@@ -168,7 +168,14 @@ const LOG_TITLE: Record<Metric, string> = {
 
 
 /** Vietnamese writes decimals with a comma: 6,2 kg. */
-const vn = (n: number) => String(n).replace('.', ',');
+/** Vietnamese writes 6,2 — and to a fixed number of places when asked. */
+const vn = (n: number, dp?: number) => (dp == null ? String(n) : n.toFixed(dp)).replace('.', ',');
+
+/** dd/MM, built by hand: vi-VN's short date comes back with hyphens. */
+const dateOf = (at: number) => {
+  const d = new Date(at);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
 
 /* The two measurement tiles under the chart: the current figure and how
    far it moved since the measurement before it. */
@@ -509,7 +516,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
           />
         </Card>
         <ButtonPrimary onPress={() => (isMeasure ? ctx.go('measure') : ctx.openSheet('quicklog'))}>
-          {isMeasure ? '+ Thêm đo lường' : '+ Ghi nhanh'}
+          {isMeasure ? '+ Thêm lần đo' : '+ Ghi nhanh'}
         </ButtonPrimary>
       </View>
     </ScrollView>
@@ -549,27 +556,69 @@ function Petal({ index }: { index: number }) {
 }
 
 export function MeasureScreen() {
-  const { colors, radii } = useTheme();
+  const { colors, radii, shadows } = useTheme();
   const ctx = useApp();
   const logs = useLogs();
-  const { state: st, baby, displayName } = useBaby();
-  const [w, setW] = useState('');
-  const [h, setH] = useState('');
-  const [hd, setHd] = useState('');
+  const { state: st, baby } = useBaby();
+
+  /* D2 asks for one measurement at a time. A mother holding a baby has
+     one hand: a stepper she can thumb beats three keyboard fields, and
+     the number stays tappable for the exact figure off a scale. */
+  type Metric = 'weight' | 'height' | 'head';
+  const METRICS: { id: Metric; label: string; unit: string; step: number; dp: number }[] = [
+    { id: 'weight', label: 'Cân nặng', unit: 'kg', step: 0.1, dp: 2 },
+    { id: 'height', label: 'Chiều cao', unit: 'cm', step: 0.5, dp: 1 },
+    { id: 'head', label: 'Vòng đầu', unit: 'cm', step: 0.1, dp: 1 },
+  ];
+  const [metric, setMetric] = useState<Metric>('weight');
+  const M = METRICS.find(m => m.id === metric)!;
+
+  const sex = sexOf(baby?.gender);
+  const whoKey = metric === 'head' ? 'height' : metric;
+  const med = whoAt(whoKey as 'weight' | 'height', sex, st.ageMonths).med;
+
+  const prev = logs.measurements.find(m => m[metric] != null);
+  const prevVal = prev?.[metric] as number | undefined;
+
+  /** Each metric keeps its own value, so switching chips loses nothing. */
+  const [vals, setVals] = useState<Record<Metric, string>>({ weight: '', height: '', head: '' });
+  const [place, setPlace] = useState('Ở nhà');
+  const [note, setNote] = useState('');
   const [petals, setPetals] = useState(false);
+
   const num = (v: string) => {
     const n = parseFloat(v.replace(',', '.'));
     return isFinite(n) && n > 0 ? n : undefined;
   };
-  const weight = num(w);
-  const height = num(h);
-  const head = num(hd);
-  const canSave = weight != null || height != null || head != null;
-  // Hint with the WHO median for THIS baby's age rather than a fixed
-  // 3.5-month figure, so the example never looks alarming or absurd.
-  const sex = sexOf(baby?.gender);
-  const medW = whoAt('weight', sex, st.ageMonths).med;
-  const medH = whoAt('height', sex, st.ageMonths).med;
+  /* The starting figure: her last one, else the WHO median for this
+     baby's age. There is no head-circumference table in this app, so
+     that one starts at a plain 40 cm rather than a number dressed up
+     as a reference it isn't. */
+  const shown = num(vals[metric]) ?? prevVal ?? (metric === 'head' ? 40 : med);
+  const setShown = (n: number) =>
+    setVals(v => ({ ...v, [metric]: String(Math.max(0, Number(n.toFixed(M.dp)))) }));
+
+  /* What is on screen is what gets saved, so the metric she is looking
+     at counts as entered even if she agreed with the starting figure
+     without touching it. The other two are saved only if she typed them. */
+  const entered = {
+    weight: num(vals.weight),
+    height: num(vals.height),
+    head: num(vals.head),
+    [metric]: Number(shown.toFixed(M.dp)),
+  } as { weight?: number; height?: number; head?: number };
+  const canSave = shown > 0;
+
+  /* "Lần trước: 5,7 kg ngày 20/10 · +540 g" - the change is what a
+     mother came for, so it is spelled out rather than left to subtract. */
+  const delta = prevVal != null ? shown - prevVal : null;
+  const deltaLabel =
+    delta == null || Math.abs(delta) < 0.001
+      ? null
+      : metric === 'weight'
+        ? `${delta > 0 ? '+' : '−'}${Math.round(Math.abs(delta) * 1000)} g`
+        : `${delta > 0 ? '+' : '−'}${vn(Math.abs(delta), 1)} cm`;
+
   const save = () => {
     if (!canSave) {
       ctx.toast('Mama nhập ít nhất một số đo nhé 💛');
@@ -577,12 +626,12 @@ export function MeasureScreen() {
     }
     setPetals(true);
     logs
-      .addMeasurement({ weight, height, head })
+      .addMeasurement({ ...entered, place, note: note.trim() || undefined })
       .then(() => {
-        const v = growthVerdict('weight', sex, st.ageMonths, weight ?? null);
+        const v = growthVerdict('weight', sex, st.ageMonths, entered.weight ?? null);
         setTimeout(() => {
           ctx.back();
-          ctx.toast(weight != null ? `Đã lưu. ${v.text}` : 'Đã lưu số đo mới 💚');
+          ctx.toast(entered.weight != null ? `Đã lưu. ${v.text}` : 'Đã lưu số đo mới 💚');
         }, 900);
       })
       .catch(() => {
@@ -590,21 +639,19 @@ export function MeasureScreen() {
         ctx.toast('Chưa lưu được — mama thử lại giúp mình nhé 💛');
       });
   };
-  const dashedBtn = {
+
+  const field = {
     flex: 1,
-    height: 80,
     borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderStyle: 'dashed' as const,
-    borderColor: colors.borderDefault,
-    backgroundColor: colors.bgSunken,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    gap: 5,
+    backgroundColor: colors.bgElevated,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 3,
   };
+
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>
-      <AppBar title="Thêm đo lường" onBack={ctx.back} />
+      <AppBar title="Thêm lần đo" onBack={ctx.back} />
       {petals ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}>
           {Array.from({ length: 14 }).map((_, i) => (
@@ -612,36 +659,83 @@ export function MeasureScreen() {
           ))}
         </View>
       ) : null}
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 44, flexGrow: 1 }}>
-        <View style={{ alignItems: 'center', marginBottom: 14 }}>
-          <Bong emotion="happy" onesie="orange" size={100} float />
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 44, gap: 16 }}>
+        <View style={{ flexDirection: 'row', gap: 8, paddingTop: 4 }}>
+          {METRICS.map(m => (
+            <View key={m.id} style={{ flex: 1 }}>
+              <ChipV2 label={m.label} selected={metric === m.id} onPress={() => setMetric(m.id)} />
+            </View>
+          ))}
         </View>
-        <View style={{ gap: 14 }}>
-          <Input
-            label="Ngày đo"
-            value={'Hôm nay · ' + todayVN()}
-            onChange={() => {}}
-            editable={false}
-            rightSlot={<Ic name="cal" size={20} color={colors.textMuted} />}
-          />
-          <Input label="Cân nặng (kg)" type="decimal" value={w} onChange={setW} placeholder={medW.toFixed(1)} />
-          <Input label="Chiều cao (cm)" type="decimal" value={h} onChange={setH} placeholder={medH.toFixed(0)} />
-          <Input label="Vòng đầu (cm) · không bắt buộc" type="decimal" value={hd} onChange={setHd} placeholder="40.2" />
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Pressable style={dashedBtn}>
-              <Ic name="camera" size={22} color={colors.textMuted} />
-              <Txt style={{ fontSize: 12.5, fontWeight: '600', color: colors.textMuted }}>Thêm ảnh</Txt>
-            </Pressable>
-            <Pressable style={dashedBtn}>
-              <Txt style={{ fontSize: 18, color: colors.textMuted }}>✎</Txt>
-              <Txt style={{ fontSize: 12.5, fontWeight: '600', color: colors.textMuted }}>Ghi chú</Txt>
-            </Pressable>
+
+        <View
+          style={[
+            { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgElevated, borderRadius: radii.xl, paddingVertical: 20, paddingHorizontal: 16 },
+            shadows.card,
+          ]}
+        >
+          <StepBtn icon="−" onPress={() => setShown(shown - M.step)} />
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6 }}>
+            <Txt style={{ fontSize: 42, fontWeight: '700', letterSpacing: -1, color: colors.textPrimary }}>
+              {vn(shown, M.dp)}
+            </Txt>
+            <Txt style={{ fontSize: 17, fontWeight: '600', color: colors.textSecondary }}>{M.unit}</Txt>
           </View>
+          <StepBtn icon="+" onPress={() => setShown(shown + M.step)} />
         </View>
-        <View style={{ flex: 1, minHeight: 16 }} />
-        <ButtonPrimary disabled={!w || !h} onPress={save}>Lưu số đo</ButtonPrimary>
+
+        <Txt style={{ fontSize: 13, textAlign: 'center', color: colors.textSecondary }}>
+          {prev && prevVal != null
+            ? `Lần trước: ${vn(prevVal, M.dp)} ${M.unit} ngày ${dateOf(prev.at)}${deltaLabel ? ` · ${deltaLabel}` : ''}`
+            : 'Chưa có lần đo nào trước đó'}
+        </Txt>
+
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={field}>
+            <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Ngày đo</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ic name="cal" size={17} color={colors.iconSecondary} />
+              <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Hôm nay</Txt>
+            </View>
+          </View>
+          <Pressable
+            onPress={() => setPlace(p => (p === 'Ở nhà' ? 'Phòng khám' : 'Ở nhà'))}
+            accessibilityRole="button"
+            style={field}
+          >
+            <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Ở đâu</Txt>
+            <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{place}</Txt>
+          </Pressable>
+        </View>
+
+        <Input label="Ghi chú" value={note} onChange={setNote} placeholder="vd: sau khi tắm, không mặc đồ" />
+
+        <ButtonPrimary disabled={!canSave} onPress={save}>Lưu lần đo</ButtonPrimary>
       </ScrollView>
     </View>
+  );
+}
+
+/** The round − / + of D2's stepper. */
+function StepBtn({ icon, onPress }: { icon: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={icon === '+' ? 'Tăng' : 'Giảm'}
+      style={({ pressed }) => ({
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.bgSunken,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Txt style={{ fontSize: 24, fontWeight: '600', color: colors.textPrimary, lineHeight: 28 }}>{icon}</Txt>
+    </Pressable>
   );
 }
 
@@ -716,70 +810,74 @@ interface Article {
   locked: boolean;
 }
 
-const FEATURED = { tag: 'LEAP 4', title: 'Vì sao bé bám mẹ hơn trong Leap 4', mins: 4 };
+const FEATURED = { tag: 'LEAP 4', title: 'Vì sao bé bám mẹ hơn trong Leap 4', mins: 5 };
+
+/** D3's filters are the topics a mother looks by, not the ways the app
+ *  could sort. 'Tất cả' first, then the topics that have articles. */
+const LIB_TOPICS = ['Tất cả', 'Giấc ngủ', 'Ăn uống', 'Leap', 'Gắn kết', 'Lớn khôn'] as const;
 
 export function LibraryScreen() {
   const { colors, radii } = useTheme();
   const ctx = useApp();
-  const [tab, setTab] = useState('leap');
+  const { state: st } = useBaby();
+  const [tab, setTab] = useState<string>('Tất cả');
   const [art, setArt] = useState<Article | null>(null);
   const openArt = (a: { tag: string; title: string; mins: number }, locked: boolean) =>
     setArt({ tag: a.tag, title: a.title, mins: a.mins, locked });
-  const chips: [string, string][] = [
-    ['leap', 'Theo Leap'],
-    ['age', 'Theo Tuổi'],
-    ['saved', 'Đã lưu'],
-    ['all', 'Tất cả'],
-  ];
+  const shown = D.LIBRARY.filter(a => tab === 'Tất cả' || a.topic === tab);
   return (
     <View style={{ flex: 1 }}>
       <AppBar title="Thư viện" onBack={ctx.back} />
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
-        {/* Hero card */}
+        {/* D3's hero is a soft card with Bống looking out of it, not a
+            block of coral: the library is a calm place, and the article
+            titles have to stay the loudest thing on the screen. */}
         <Pressable
           onPress={() => openArt(FEATURED, false)}
-          style={{ borderRadius: radii.xl, overflow: 'hidden', backgroundColor: colors.accentPrimary, padding: 20, marginBottom: 24 }}
+          style={{ borderRadius: radii.xl, overflow: 'hidden', backgroundColor: colors.bgAccentSoft, padding: 20, marginBottom: 20 }}
         >
-          <FlowerField items={[{ x: 250, y: -6, s: 60, c: 'rgba(255,255,255,0.18)', r: 10 }, { x: 300, y: 90, s: 40, c: 'rgba(255,255,255,0.14)' }]} />
-          <View>
-            <Txt style={{ fontSize: 11.5, fontWeight: '700', letterSpacing: 1.2, color: colors.textOnAccent, opacity: 0.85 }}>CHO TUẦN NÀY CỦA BẠN</Txt>
-            <Txt serif style={{ fontSize: 23, fontWeight: '600', color: colors.textOnAccent, marginTop: 8, lineHeight: 29, maxWidth: 240 }}>Vì sao bé bám mẹ hơn trong Leap 4</Txt>
-            <Txt style={{ fontSize: 13, color: colors.textOnAccent, opacity: 0.9, marginTop: 10 }}>4 phút đọc · dành cho mama</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Txt style={{ fontSize: 12.5, fontWeight: '700', color: colors.textBrand }}>Nổi bật · Leap {st.leap.n}</Txt>
+              <Txt serif style={{ fontSize: 22, color: colors.textPrimary, marginTop: 8, lineHeight: 29 }}>{FEATURED.title}</Txt>
+              <Txt style={{ fontSize: 13, color: colors.textSecondary, marginTop: 10 }}>{FEATURED.mins} phút đọc</Txt>
+            </View>
+            <BongFace emotion="curious" size={64} />
           </View>
         </Pressable>
-        {/* Filter chips */}
+
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0, marginBottom: 20 }}>
-          {chips.map(([id, l]) => (
-            <Chip key={id} active={tab === id} onPress={() => setTab(id)}>{l}</Chip>
+          {LIB_TOPICS.map(t => (
+            <ChipV2 key={t} label={t} selected={tab === t} onPress={() => setTab(t)} />
           ))}
         </ScrollView>
-        {tab === 'saved' ? (
-          <EmptyState emotion="happy" onesie="sage" heading="Chưa lưu bài nào" helper="Chạm ♥ ở bài viết để đọc lại sau nhé mama." />
+
+        {shown.length === 0 ? (
+          <EmptyState size="sm" emotion="happy" onesie="sage" heading="Chưa có bài nào ở mục này" helper="Mình đang viết thêm — quay lại sau nhé mama." />
         ) : (
-          <View style={{ gap: 12 }}>
-            {D.LIBRARY.map((a, i) => {
-              const locked = i >= 3 && !ctx.premium;
+          /* One card holding rows, as the frame draws it: a list of
+             articles reads as a list, not as five separate objects. */
+          <Card pad={6}>
+            {shown.map(a => {
+              const locked = D.LIBRARY.indexOf(a) >= 3 && !ctx.premium;
               return (
-                <Card key={i} pad={0} style={{ overflow: 'hidden' }} onPress={() => openArt(a, locked)}>
-                  <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
-                    <View style={{ width: 84, backgroundColor: resolveColorKey(colors, a.colorKey), alignItems: 'center', justifyContent: 'center' }}>
-                      <Flower size={34} color="rgba(255,255,255,0.5)" />
-                      {locked ? (
-                        <View style={{ position: 'absolute', top: 6, right: 6 }}>
-                          <Ic name="lock" size={15} color={colors.textPrimary} />
-                        </View>
-                      ) : null}
-                    </View>
-                    <View style={{ flex: 1, paddingVertical: 13, paddingHorizontal: 14 }}>
-                      <Txt style={{ fontSize: 10.5, fontWeight: '700', letterSpacing: 0.8, color: colors.accentPrimary }}>{a.tag}</Txt>
-                      <Txt style={{ fontSize: 14.5, fontWeight: '600', color: colors.textPrimary, marginTop: 5, lineHeight: 20 }}>{a.title}</Txt>
-                      <Txt style={{ fontSize: 12, color: colors.textMuted, marginTop: 6 }}>{a.mins} phút đọc</Txt>
-                    </View>
-                  </View>
-                </Card>
+                <RowV2
+                  key={a.title}
+                  leading={
+                    <IconTile
+                      name={a.icon}
+                      bg={a.tint === 'ai' ? colors.aiTonal : colors.activity[a.tint].bg}
+                      fg={a.tint === 'ai' ? colors.ai : colors.activity[a.tint].fg}
+                    />
+                  }
+                  title={a.title}
+                  sub={`${a.topic} · ${a.mins} phút${locked ? ' · Premium' : ''}`}
+                  trailing={<Ic name={locked ? 'lock' : 'chevron'} size={18} color={colors.textMuted} />}
+                  onPress={() => openArt(a, locked)}
+                />
               );
             })}
-          </View>
+          </Card>
         )}
       </ScrollView>
 
