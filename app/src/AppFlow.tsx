@@ -14,6 +14,7 @@ import { LeapDetailScreen, LeapScreen } from './screens/leap';
 import { MeScreen, NotificationsScreen } from './screens/me';
 import { EasyScreen, TodayScreen } from './screens/Today';
 import { DesignSystemScreen } from './screens/DesignSystem';
+import { FeedTimerScreen, SleepTimerScreen } from './screens/timers';
 import { CommunityScreen } from './screens/community';
 
 export function AppFlow() {
@@ -38,6 +39,8 @@ export function AppFlow() {
         </View>
       ),
       designsystem: <DesignSystemScreen />,
+      feedtimer: <FeedTimerScreen />,
+      sleeptimer: <SleepTimerScreen />,
     };
     return <View style={{ flex: 1 }}>{stacks[route.stack] ?? <TodayScreen />}</View>;
   }

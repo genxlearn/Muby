@@ -34,3 +34,4 @@ export {
   StatTile,
   PillButton,
 } from './v2';
+export { TimeStepper } from './TimeStepper';

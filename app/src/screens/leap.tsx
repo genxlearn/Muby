@@ -4,7 +4,7 @@
    Ported from project/screens/leap.jsx.
    ============================================================ */
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import {
   AppBar,
   Banner,
@@ -18,6 +18,12 @@ import {
   NAV_CLEARANCE,
   Sheet,
   SubTabs,
+  /* MVP v2.1 kit — used by C4 v2 below */
+  ChipV2,
+  IconTile,
+  PillButton,
+  RowV2,
+  Tag,
 } from '../components';
 import { intensityAtWeek } from '../data/leapEngine';
 import * as D from '../data/sampleData';
@@ -25,8 +31,10 @@ import { LeapAction } from '../data/sampleData';
 import { BongFace, BongIntensity } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { useTimers } from '../state/TimerContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
+import { usePopIn, usePressScale } from '../theme/motion';
 import { ActionCard, ForecastStrip, SunnyPlaySection, TabHeader } from './shared';
 
 const clampLv = (n: number) => (Math.min(5, Math.max(1, n)) as 1 | 2 | 3 | 4 | 5);
@@ -473,134 +481,201 @@ export function LeapScreen({ initialSub }: { initialSub?: Sub }) {
 /* ============================================================
    SCREEN 4 — Leap Detail
    ============================================================ */
+/* ============================================================
+   C4 v2 · LEAP CHI TIẾT + BÉ ĐANG HỌC   (Figma node 42:2468)
+
+   The tabbed detail screen becomes one scroll: what this leap is,
+   three facts about it, the signs, and the new "Bé đang học" list.
+
+   That list is the point of the rebuild. A leap used to be something
+   that happened *to* the baby; the checklist turns it into skills the
+   baby is picking up, which the mother ticks off and which keep the
+   date they happened.
+
+   The price below is the app's 199.000đ, not the 79.000đ drawn in the
+   Figma frame. A price is a commercial decision, not a design one, so
+   it is not something to change by matching a mock.
+   ============================================================ */
 export function LeapDetailScreen() {
-  const { colors } = useTheme();
+  const { colors, radii, shadows } = useTheme();
   const ctx = useApp();
-  const [tab, setTab] = useState<DetailTab>('now');
   const { state: st } = useBaby();
-  const CURRENT_LEAP = st.leap;
-  const locked = CURRENT_LEAP.n >= 4 && !ctx.premium;
-  const pastLeaps = D.LEAPS.filter((lp) => lp.range[1] < st.ageWeeksFrac);
+  const { milestones, toggleMilestone } = useTimers();
+  const leap = st.leap;
+  const locked = leap.n >= 4 && !ctx.premium;
+  const inLeap = st.status === 'in-leap';
+  const next = D.LEAPS.find((l) => l.n === leap.n + 1) ?? null;
+
+  const skills = (leap.bloom ?? []).map((b, i) => ({ key: `leap${leap.n}-${i}`, text: b.sign }));
+  const doneCount = skills.filter((s) => milestones[s.key]).length;
 
   return (
-    <View style={{ flex: 1 }}>
-      <AppBar
-        title=""
-        onBack={ctx.back}
-        right={
-          <Pressable onPress={() => ctx.go('library')} hitSlop={8} style={{ padding: 8 }}>
-            <Txt style={{ fontSize: 13, color: colors.accentPrimary, fontWeight: '600' }}>Thư viện</Txt>
-          </Pressable>
-        }
-      />
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-        <View style={{ paddingHorizontal: 20 }}>
-          {/* HERO */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 }}>
-            <BongIntensity level={ctx.intensity} size={120} float />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt style={{ fontSize: 12.5, fontWeight: '700', letterSpacing: 1.5, color: colors.accentPrimary }}>LEAP {CURRENT_LEAP.n}</Txt>
-              <Txt serif style={{ fontSize: 26, fontWeight: '600', lineHeight: 28, marginTop: 4, marginBottom: 6, color: colors.textPrimary }}>{CURRENT_LEAP.fullName}</Txt>
-              <Txt style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 18, marginBottom: 8 }}>Bé đang học: {CURRENT_LEAP.skill}</Txt>
-              <IntensityBadge level={ctx.intensity} size="sm" />
+    <View style={{ flex: 1, backgroundColor: colors.bgCanvas }}>
+      <AppBar title={`Leap ${leap.n}`} onBack={ctx.back} />
+      <ScrollView
+        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 48, gap: 24 }}
+      >
+        {/* hero */}
+        <View
+          style={{
+            borderRadius: radii.lg,
+            backgroundColor: colors.bgAccentSoft,
+            paddingTop: 20,
+            paddingBottom: 12,
+            alignItems: 'center',
+          }}
+        >
+          <BongIntensity level={st.todayIntensity} size={168} />
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Tag
+            label={inLeap ? `Đang diễn ra · ngày ${st.leapDay}/${st.leapTotal}` : `Sau khoảng ${st.daysUntilLeap} ngày`}
+          />
+          <Txt serif style={{ fontSize: 34, color: colors.textPrimary }}>{leap.fullName}</Txt>
+          <Txt style={{ fontSize: 13, color: colors.textSecondary }}>
+            Tuần {leap.range[0]}–{leap.range[1]} · cao điểm quanh tuần {leap.wk}
+          </Txt>
+        </View>
+
+        {/* về leap này */}
+        <View style={{ gap: 4 }}>
+          <Txt style={{ fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>Về leap này</Txt>
+          <View
+            style={[
+              { backgroundColor: colors.bgElevated, borderRadius: radii.md, paddingHorizontal: 16 },
+              shadows.card,
+            ]}
+          >
+            <RowV2
+              leading={<IconTile name="sparkle" bg={colors.activity.growth.bg} fg={colors.activity.growth.fg} size={40} icon={22} />}
+              title="Bé đang học"
+              sub={leap.skill}
+            />
+            <RowV2
+              leading={<IconTile name="heart" bg={colors.bgAccentSoft} fg={colors.iconBrand} size={40} icon={22} />}
+              title="Kéo dài"
+              sub={`Khoảng ${Math.max(1, Math.round(leap.range[1] - leap.range[0]))} tuần`}
+              trailing={
+                <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
+                  {inLeap ? `~${Math.max(0, st.leapTotal - st.leapDay)} ngày` : '—'}
+                </Txt>
+              }
+            />
+            <RowV2
+              leading={<IconTile name="leap" bg={colors.aiSubtle} fg={colors.iconAi} size={40} icon={22} />}
+              title="Tiếp theo"
+              sub={next ? `Leap ${next.n} · ${next.world}` : 'Đã qua hết 10 leap'}
+              trailing={
+                <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
+                  {next ? `~ tuần ${next.wk}` : '🎉'}
+                </Txt>
+              }
+            />
+          </View>
+        </View>
+
+        {/* dấu hiệu */}
+        {leap.symptoms.length ? (
+          <View style={{ gap: 12 }}>
+            <Txt style={{ fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>Dấu hiệu</Txt>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {leap.symptoms.map((sym) => (
+                <ChipV2 key={sym} label={sym} />
+              ))}
             </View>
           </View>
+        ) : null}
 
-          {/* Intensity curve */}
-          <Card pad={14} style={{ marginBottom: 24 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <Txt style={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}>Bạn đang ở đây</Txt>
-              <Txt style={{ fontSize: 12, color: colors.textMuted }}>
-                {st.status === 'in-leap' ? `Ngày ${st.leapDay}/${st.leapTotal}` : `Sau ~${st.daysUntilLeap} ngày`}
+        {/* bé đang học */}
+        {skills.length ? (
+          <View style={{ gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Txt style={{ flex: 1, fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>Bé đang học</Txt>
+              <Txt style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary }}>
+                {doneCount}/{skills.length} đã làm được
               </Txt>
             </View>
-            <MiniIntensityCurve w={300} h={56} />
-          </Card>
-
-          {/* TABS */}
-          <SubTabs<DetailTab>
-            value={tab}
-            onChange={setTab}
-            style={{ marginBottom: 20 }}
-            tabs={[
-              { id: 'now', label: 'Đang xảy ra' },
-              { id: 'actions', label: 'Giúp bé' },
-              { id: 'hist', label: 'Lịch sử' },
-            ]}
-          />
-
-          {/* TAB: Đang xảy ra */}
-          {tab === 'now' ? (
-            <View style={{ gap: 12 }}>
-              <Txt style={{ fontSize: 15, lineHeight: 25, color: colors.textPrimary }}>{CURRENT_LEAP.desc}</Txt>
-
-              {CURRENT_LEAP.symptoms.length > 0 ? (
-                <View>
-                  <Txt style={{ fontSize: 13, color: colors.textMuted, fontWeight: '600', marginBottom: 12 }}>📌 Biểu hiện thường thấy:</Txt>
-                  <WrapPills symptoms={CURRENT_LEAP.symptoms} />
-                </View>
-              ) : null}
-
-              {locked ? (
-                <Card pad={16} style={{ backgroundColor: colors.bgAccentSoft, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.accentPrimary }}>
-                  <Txt style={{ fontSize: 14.5, color: colors.textPrimary, lineHeight: 22, marginBottom: 12 }}>
-                    Đọc đầy đủ dấu hiệu & cách đồng hành cùng bé qua Leap {CURRENT_LEAP.n}…
-                  </Txt>
-                  <Txt style={{ fontSize: 13.5, fontWeight: '600', color: colors.textSecondary, lineHeight: 20, marginBottom: 14 }}>
-                    Mở khóa trọn đời — 199.000đ 💛
-                  </Txt>
-                  <ButtonPrimary onPress={() => ctx.openPaywall('Mở khóa Leap đầy đủ')} style={{ minHeight: 48 }}>Mở khóa</ButtonPrimary>
-                </Card>
-              ) : null}
+            <Txt style={{ fontSize: 13, lineHeight: 20, color: colors.textSecondary }}>
+              Leap này mở ra kỹ năng mới. Chạm khi bé làm được để lưu lại ngày đó.
+            </Txt>
+            <View
+              style={[
+                { backgroundColor: colors.bgElevated, borderRadius: radii.md, paddingVertical: 4, paddingHorizontal: 16 },
+                shadows.card,
+              ]}
+            >
+              {skills.map((sk) => (
+                <MilestoneRow
+                  key={sk.key}
+                  text={sk.text}
+                  at={milestones[sk.key] ?? null}
+                  onToggle={() => void toggleMilestone(sk.key)}
+                />
+              ))}
             </View>
-          ) : null}
+          </View>
+        ) : null}
 
-          {/* TAB: Giúp bé */}
-          {tab === 'actions' ? (
-            <View style={{ gap: 10 }}>
-              {CURRENT_LEAP.actions.length > 0 ? (
-                CURRENT_LEAP.actions.map((a, i) => (
-                  <ActionCard key={i} action={a} intensity={ctx.intensity} onSound={a.hasSound ? () => ctx.openSheet('soothing') : null} />
-                ))
-              ) : (
-                [
-                  'Giữ nhịp sinh hoạt đều đặn — bé cần dự đoán được điều gì xảy ra tiếp.',
-                  'Cho bé nhiều cơ hội được ôm — đây là nhu cầu thật, không phải thói quen.',
-                  'Chơi trốn tìm để bé luyện khái niệm "biến mất rồi quay lại."',
-                ].map((t, i) => (
-                  <Card key={i} pad={14}>
-                    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-                      <Ic name="check" size={20} sw={2.4} color={colors.success} />
-                      <Txt style={{ flex: 1, fontSize: 14.5, lineHeight: 22, color: colors.textPrimary }}>{t}</Txt>
-                    </View>
-                  </Card>
-                ))
-              )}
+        {/* paywall — never shown on Hôm nay, and not while the baby is at 4–5 */}
+        {locked && st.todayIntensity < 4 ? (
+          <View style={{ backgroundColor: colors.bgAccentSoft, borderRadius: radii.md, padding: 20, gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ic name="lock" size={20} color={colors.iconBrand} />
+              <Txt style={{ flex: 1, fontSize: 15, fontWeight: '600', lineHeight: 22, color: colors.textPrimary }}>
+                Đọc đầy đủ dấu hiệu & cách đồng hành cùng bé qua Leap {leap.n}…
+              </Txt>
             </View>
-          ) : null}
-
-          {/* TAB: Lịch sử */}
-          {tab === 'hist' ? (
-            <View style={{ gap: 8 }}>
-              {pastLeaps.length > 0 ? (
-                [...pastLeaps].reverse().map((lp, i) => (
-                  <ListRow
-                    key={i}
-                    icon={<Ic name="check" size={18} sw={2.4} color={colors.success} />}
-                    iconBg={colors.successSoft}
-                    title={`Leap ${lp.n} · ${lp.world}`}
-                    sub={`Tuần ${lp.wk} · đã vượt qua`}
-                  />
-                ))
-              ) : (
-                <EmptyState emotion="curious" onesie="sage" heading="Đây là leap đầu tiên!" helper="Bé đang bắt đầu hành trình kỳ diệu." />
-              )}
-            </View>
-          ) : null}
-
-          <Banner icon="💛" tone="soft" style={{ marginTop: 18 }}>Mỗi leap rồi sẽ qua. Bé đang lớn lên ngay trong vòng tay mama.</Banner>
-        </View>
+            <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Mở khóa trọn đời — 199.000đ</Txt>
+            <PillButton label="Mở khóa" onPress={() => ctx.openPaywall('Mở khóa Leap đầy đủ')} />
+          </View>
+        ) : null}
       </ScrollView>
     </View>
+  );
+}
+
+/** One checklist line: a 26pt tick that springs in when it is earned. */
+function MilestoneRow({ text, at, onToggle }: { text: string; at: number | null; onToggle: () => void }) {
+  const { colors } = useTheme();
+  const done = at != null;
+  const pop = usePopIn(done);
+  const press = usePressScale();
+  return (
+    <Pressable
+      onPress={onToggle}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: done }}
+      accessibilityLabel={text}
+    >
+      <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }, press.style]}>
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 13,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: done ? colors.success : 'transparent',
+            borderWidth: done ? 0 : 1.5,
+            borderColor: colors.borderStrong,
+          }}
+        >
+          {done ? (
+            <Animated.View style={pop}>
+              <Ic name="check" size={16} sw={2.6} color={colors.textOnAccent} />
+            </Animated.View>
+          ) : null}
+        </View>
+        <Txt style={{ flex: 1, fontSize: 15, lineHeight: 21, color: colors.textPrimary }}>{text}</Txt>
+        <Txt style={{ fontSize: 11, fontWeight: '500', color: done ? colors.textSuccess : colors.textSecondary }}>
+          {done ? new Date(at!).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : 'Chưa'}
+        </Txt>
+      </Animated.View>
+    </Pressable>
   );
 }

@@ -1,15 +1,27 @@
 /* ============================================================
-   SCREEN 2 — Quick Log Sheet · 2B — Soothing Sheet
+   B4 v2 · GHI NHANH (quick log)  +  2B · Hộp dỗ bé
+
+   Quick log rebuilt from Figma node 42:2416. The step that changed is
+   the second one: it now asks *when* as well as *what*, because the
+   thing a mother is most often correcting is a feed she is logging
+   twenty minutes after it happened.
+
+   Two taps still finish it — the time defaults to "Vừa xong" and the
+   amount saves on tap. "Chọn giờ…" is the third tap, for when the
+   default is wrong.
    ============================================================ */
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { ButtonText, Chip, Ic, Icon3D, Sheet } from '../components';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
+import { ChipV2, Chip, Ic, Icon3D, PillButton, Sheet, TimeStepper } from '../components';
 import * as D from '../data/sampleData';
 import { BongFace, Emotion, Onesie } from '../mascot/Bong';
-import { useApp } from '../navigation/AppContext';
+import { Stack, useApp } from '../navigation/AppContext';
 import { LogType, useLogs } from '../state/LogContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
+import { usePressScale } from '../theme/motion';
+
+const MIN = 60 * 1000;
 
 const TILES: { id: string; emo: Emotion; onesie: Onesie; label: string; sub: string; icon: string }[] = [
   { id: 'feed', emo: 'eating', onesie: 'orange', label: 'Cữ ăn', sub: 'chọn lượng', icon: '🍼' },
@@ -20,12 +32,36 @@ const TILES: { id: string; emo: Emotion; onesie: Onesie; label: string; sub: str
   { id: 'play', emo: 'curious', onesie: 'orange', label: 'Sunny Play', sub: '', icon: '🌼' },
 ];
 
-/* second-tap detail options per category (v3 two-tap flow) */
-const LOG_OPTS: Record<string, { title: string; q: string; opts: string[] }> = {
-  feed: { title: 'Cữ ăn', q: 'Bé ăn bao nhiêu?', opts: ['60ml', '80ml', '100ml', '120ml', 'Bú mẹ'] },
-  sleep: { title: 'Giấc ngủ', q: 'Bé ngủ từ khi nào?', opts: ['Bắt đầu bây giờ', '15 phút trước', '30 phút trước', '1 giờ trước', 'Vừa thức dậy'] },
-  diaper: { title: 'Tã', q: 'Tã của bé thế nào?', opts: ['Ướt', 'Bẩn', 'Cả hai'] },
+interface OptionSet {
+  title: string;
+  hint: string;
+  opts: string[];
+  more?: string[];
+  timer?: { label: string; stack: Exclude<Stack, null> };
+}
+
+const LOG_OPTS: Record<string, OptionSet> = {
+  feed: {
+    title: 'Cữ ăn',
+    hint: 'Chọn lượng và lúc nào. Hai chạm là xong.',
+    opts: ['60 ml', '80 ml', '100 ml', '120 ml'],
+    more: ['20 ml', '40 ml', '140 ml', '160 ml', '180 ml', '200 ml'],
+    timer: { label: 'Bú mẹ · đếm giờ ›', stack: 'feedtimer' },
+  },
+  sleep: {
+    title: 'Giấc ngủ',
+    hint: 'Chọn độ dài và lúc bắt đầu.',
+    opts: ['30 phút', '1 giờ', '1 giờ 30', '2 giờ'],
+    more: ['15 phút', '45 phút', '2 giờ 30', '3 giờ'],
+    timer: { label: 'Đếm giờ ngủ ›', stack: 'sleeptimer' },
+  },
+  diaper: {
+    title: 'Tã',
+    hint: 'Tã của bé thế nào?',
+    opts: ['Ướt', 'Bẩn', 'Cả hai'],
+  },
 };
+
 const MOODS: [Emotion, string][] = [
   ['blissful', 'Vui lắm'],
   ['happy', 'Thoải mái'],
@@ -34,45 +70,92 @@ const MOODS: [Emotion, string][] = [
   ['crying', 'Khóc nhiều'],
 ];
 
+/** One of the 60pt option buttons, two to a row. */
+function OptionButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors, radii } = useTheme();
+  const press = usePressScale();
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      accessibilityRole="button"
+      style={{ flexBasis: '47%', flexGrow: 1 }}
+    >
+      <Animated.View
+        style={[
+          {
+            height: 60,
+            borderRadius: radii.md,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.bgSurface,
+          },
+          press.style,
+        ]}
+      >
+        <Txt style={{ fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>{label}</Txt>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function QuickLogSheet({ open }: { open: boolean }) {
   const { colors, radii } = useTheme();
   const ctx = useApp();
   const logs = useLogs();
   const [detail, setDetail] = useState<string | null>(null);
+  const [preset, setPreset] = useState<number | 'custom'>(0);
+  const [customAt, setCustomAt] = useState<number>(Date.now());
+  const [showMore, setShowMore] = useState(false);
+
   useEffect(() => {
-    if (!open) setDetail(null);
+    if (!open) {
+      setDetail(null);
+      setPreset(0);
+      setShowMore(false);
+    }
   }, [open]);
 
+  const resolveAt = () => (preset === 'custom' ? customAt : Date.now() - preset * MIN);
+
   const tap = (t: (typeof TILES)[number]) => {
-    if (t.id === 'soothe') { ctx.openSheet('soothing'); return; }
+    if (t.id === 'soothe') return ctx.openSheet('soothing');
     if (t.id === 'play') { ctx.closeSheet(); ctx.setTab('leap'); return; }
+    setPreset(0);
+    setShowMore(false);
+    setCustomAt(Date.now());
     setDetail(t.id);
   };
+
   const save = (typeId: LogType, val: string) => {
-    const tile = TILES.find((t) => t.id === typeId);
+    const tile = TILES.find(t => t.id === typeId);
     const label = tile?.label ?? typeId;
+    const at = resolveAt();
     ctx.closeSheet();
     logs
-      .addLog({ type: typeId, label, detail: val, icon: tile?.icon ?? '💛' })
+      .addLog({ type: typeId, label, detail: val, icon: tile?.icon ?? '💛', at })
       .then(() => ctx.toast(`Đã ghi ${label.toLowerCase()} · ${val}. Bạn đang làm rất tốt ❤️`))
       .catch(() => ctx.toast('Chưa lưu được — mama thử lại giúp mình nhé 💛'));
   };
+
   const OD = detail ? LOG_OPTS[detail] : undefined;
 
   return (
     <Sheet
       open={open}
       onClose={ctx.closeSheet}
-      height="66%"
+      height="72%"
       title={detail ? (OD ? OD.title : 'Cảm xúc') : 'Ghi nhanh'}
-      sub={detail ? 'Chọn một ô là xong — không cần điền gì thêm.' : 'Chọn một mục, rồi chọn chi tiết. Hai chạm là xong.'}
+      sub={detail ? OD?.hint ?? 'Chọn một ô là xong.' : 'Chọn một mục, rồi chọn chi tiết. Hai chạm là xong.'}
     >
       {!detail ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 11, marginTop: 8 }}>
-          {TILES.map((t) => (
+          {TILES.map(t => (
             <Pressable
               key={t.id}
               onPress={() => tap(t)}
+              accessibilityRole="button"
               style={({ pressed }) => ({
                 flexBasis: '31%',
                 flexGrow: 1,
@@ -80,58 +163,67 @@ export function QuickLogSheet({ open }: { open: boolean }) {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 2,
-                backgroundColor: colors.bgSunken,
-                borderRadius: radii.lg,
-                borderWidth: 1.5,
-                borderColor: colors.borderSubtle,
-                transform: [{ scale: pressed ? 0.94 : 1 }],
+                backgroundColor: colors.bgSurface,
+                borderRadius: radii.md,
+                transform: [{ scale: pressed ? 0.97 : 1 }],
               })}
             >
               <BongFace emotion={t.emo} size={48} />
-              <Txt style={{ fontSize: 13.5, fontWeight: '700', color: colors.textPrimary, marginTop: 4 }}>{t.label}</Txt>
-              {t.sub ? <Txt style={{ fontSize: 11.5, color: colors.textMuted, fontWeight: '600' }}>{t.sub}</Txt> : null}
+              <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textPrimary, marginTop: 4 }}>{t.label}</Txt>
+              {t.sub ? <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>{t.sub}</Txt> : null}
             </Pressable>
           ))}
         </View>
       ) : null}
 
       {detail && OD ? (
-        <View style={{ marginTop: 8 }}>
-          <Txt style={{ fontSize: 14.5, fontWeight: '700', marginBottom: 12 }}>{OD.q}</Txt>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {OD.opts.map((o) => (
-              <Pressable
-                key={o}
-                onPress={() => save(detail as LogType, o)}
-                style={({ pressed }) => ({
-                  flexBasis: '47%',
-                  flexGrow: 1,
-                  minHeight: 56,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: radii.md,
-                  backgroundColor: colors.bgSunken,
-                  borderWidth: 1.5,
-                  borderColor: colors.borderSubtle,
-                  transform: [{ scale: pressed ? 0.96 : 1 }],
-                })}
-              >
-                <Txt style={{ fontSize: 15, fontWeight: '700', color: colors.textPrimary }}>{o}</Txt>
-              </Pressable>
-            ))}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingBottom: 8 }}>
+          {/* Lúc nào? — the part B4 v2 adds */}
+          <View style={{ gap: 8 }}>
+            <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textPrimary }}>Lúc nào?</Txt>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <ChipV2 label="Vừa xong" selected={preset === 0} onPress={() => setPreset(0)} />
+              <ChipV2 label="15 phút trước" selected={preset === 15} onPress={() => setPreset(15)} />
+              <ChipV2 label="30 phút trước" selected={preset === 30} onPress={() => setPreset(30)} />
+              <ChipV2
+                label="Chọn giờ…"
+                selected={preset === 'custom'}
+                onPress={() => { setCustomAt(resolveAt()); setPreset('custom'); }}
+              />
+            </View>
           </View>
-          <ButtonText onPress={() => setDetail(null)} style={{ alignSelf: 'center', marginTop: 16 }}>← Quay lại</ButtonText>
-        </View>
+
+          {preset === 'custom' ? <TimeStepper value={customAt} onChange={setCustomAt} /> : null}
+
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {OD.opts.map(o => (
+              <OptionButton key={o} label={o} onPress={() => save(detail as LogType, o)} />
+            ))}
+            {showMore && OD.more
+              ? OD.more.map(o => <OptionButton key={o} label={o} onPress={() => save(detail as LogType, o)} />)
+              : null}
+            {OD.timer ? (
+              <OptionButton
+                label={OD.timer.label}
+                onPress={() => { ctx.closeSheet(); ctx.go(OD.timer!.stack); }}
+              />
+            ) : null}
+            {OD.more && !showMore ? <OptionButton label="Khác…" onPress={() => setShowMore(true)} /> : null}
+          </View>
+
+          <PillButton label="← Quay lại" variant="ghost" onPress={() => setDetail(null)} />
+        </ScrollView>
       ) : null}
 
       {detail === 'mood' ? (
         <View style={{ marginTop: 8 }}>
-          <Txt style={{ fontSize: 14.5, fontWeight: '700', marginBottom: 12 }}>Hôm nay bé thế nào?</Txt>
+          <Txt style={{ fontSize: 15, fontWeight: '600', marginBottom: 12 }}>Hôm nay bé thế nào?</Txt>
           <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>
             {MOODS.map(([emo, label]) => (
               <Pressable
                 key={emo}
                 onPress={() => save('mood', label.toLowerCase())}
+                accessibilityRole="button"
                 style={({ pressed }) => ({
                   flex: 1,
                   alignItems: 'center',
@@ -140,18 +232,16 @@ export function QuickLogSheet({ open }: { open: boolean }) {
                   paddingHorizontal: 2,
                   minHeight: 88,
                   borderRadius: radii.md,
-                  backgroundColor: colors.bgSunken,
-                  borderWidth: 1.5,
-                  borderColor: colors.borderSubtle,
-                  transform: [{ scale: pressed ? 0.95 : 1 }],
+                  backgroundColor: colors.bgSurface,
+                  transform: [{ scale: pressed ? 0.97 : 1 }],
                 })}
               >
                 <BongFace emotion={emo} size={42} />
-                <Txt numberOfLines={1} style={{ fontSize: 10.5, fontWeight: '700', color: colors.textPrimary }}>{label}</Txt>
+                <Txt numberOfLines={1} style={{ fontSize: 11, fontWeight: '600', color: colors.textPrimary }}>{label}</Txt>
               </Pressable>
             ))}
           </View>
-          <ButtonText onPress={() => setDetail(null)} style={{ alignSelf: 'center', marginTop: 16 }}>← Quay lại</ButtonText>
+          <PillButton label="← Quay lại" variant="ghost" onPress={() => setDetail(null)} />
         </View>
       ) : null}
     </Sheet>

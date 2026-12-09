@@ -15,7 +15,9 @@ export type Flow = 'auth' | 'onboard' | 'app';
 export type Tab = 'today' | 'leap' | 'growth' | 'community';
 export type Stack =
   | 'leapdetail' | 'measure' | 'history' | 'library' | 'notifications'
-  | 'easy' | 'me' | 'designsystem' | null;
+  | 'easy' | 'me' | 'designsystem'
+  /* MVP v2.1 — the two running-timer screens, opened from Ghi nhanh. */
+  | 'feedtimer' | 'sleeptimer' | null;
 export type Sheet = 'quicklog' | 'soothing' | null;
 
 export interface Route {
