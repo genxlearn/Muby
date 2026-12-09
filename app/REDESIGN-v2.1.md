@@ -327,3 +327,89 @@ App hiện **có** dark mode. Hai cách gỡ:
 2. Chốt là MVP v2.1 chỉ ra mắt light mode, tạm khoá dark.
 
 Cần bạn quyết định trước khi viết lại `tokens.ts` phần dark.
+
+## 11. Trang "IA · MVP v2.1" — đọc đủ qua API (2026-12-09)
+
+Bản §4 trước đây đọc từ ảnh chụp nên cột trái bị cắt. Đây là bản đầy đủ, lấy
+qua `GET /nodes?ids=38:39` — thay thế §4.
+
+### 11.1 Kiểm kê màn Hôm nay: 14 khối → 6
+
+Mỗi khối bị hỏi một câu: *mẹ có cần nó trong 5 giây đầu mở app không?*
+
+| Khối | Quyết định | Đi đâu / vì sao |
+|---|---|---|
+| Đầu trang: chào, ảnh đại diện, chuông | **Giữ** | Ảnh đại diện mở trang Mama |
+| Thanh tiến độ leap | **Giữ (gộp)** | Gộp vào thẻ Leap hôm nay |
+| Thẻ Leap hôm nay + dự báo 7 ngày | **Giữ** | Lõi giá trị của Muby |
+| Chúc mừng hết 10 leap | **Giữ (có điều kiện)** | Chỉ khi trạng thái đã xong |
+| Thẻ "Sau leap" / "Chuẩn bị leap" | Chuyển | Leap › Hôm nay (thẻ ngữ cảnh) |
+| Bống nhận thấy | Chuyển | Leap › Hôm nay, đầu trang |
+| Hôm nay của bé (gợi ý ngày nắng) | Chuyển | Lớn khôn |
+| Hôm nay đến giờ (thống kê) | **Giữ (thu gọn)** | 3 ô: ăn, ngủ, tã; chạm để ghi |
+| Biểu hiện thường thấy | Chuyển | Leap › Hôm nay |
+| Giúp bé ở Leap N (nhiều thẻ) | **Thu gọn** | 1 việc nên làm, còn lại ở Leap |
+| Sunny Play / Bloom | Chuyển | Leap › Hôm nay (ngày nắng) |
+| Thẻ giới thiệu EASY | Chuyển | Lớn khôn › Thư viện |
+| Vừa ghi (3 dòng) | **Giữ (2 dòng)** | "Xem tất cả" mở Nhật ký |
+| Banner nhắc nhở | **Bỏ** | Thay bằng thông báo đẩy |
+| 🆕 Trạng thái sống | **Thêm** | Đang thức/ngủ, lần bú, tã gần nhất |
+| 🆕 Đồng hồ đang chạy | **Thêm** | Khi đang đếm giờ bú hoặc ngủ |
+
+### 11.2 Điều hướng sau v2.1
+
+| Tab | Chứa |
+|---|---|
+| **Hôm nay** | Trạng thái sống · Đồng hồ đang chạy · Leap hôm nay + 7 ngày · 1 việc nên làm · Thống kê 3 ô · Vừa ghi (2) |
+| **Leap** | Bống nhận thấy · Biểu hiện, việc nên làm · Sunny Play · Lịch, Hành trình · Chi tiết: Bé đang học 🆕 |
+| **Lớn khôn** | Biểu đồ · Hôm nay của bé · Thư viện, EASY · Nhật ký |
+| **Cộng đồng** | Sắp ra mắt · Đăng ký nhận tin · Nhóm Zalo theo leap |
+| **Nút + (phải)** | Ghi nhanh + chọn giờ · Đếm giờ bú mẹ 🆕 · Đếm giờ ngủ 🆕 · Hộp dỗ bé |
+
+> Vấn đề đang chữa: *Hôm nay ôm cả nội dung của Leap và Lớn khôn nên dài; Mama
+> chiếm một tab dù ít dùng.*
+
+### 11.3 Năm nguyên tắc cho màn Hôm nay
+
+1. **Trả lời 2 câu hỏi trong 5 giây** — *Bé đang thế nào?* (trạng thái sống +
+   thẻ Leap, mọi thứ khác là phụ) và *Mình nên làm gì tiếp?* (một việc nên làm,
+   nút ghi nhanh bên phải thanh điều hướng).
+2. **Tối đa 6 khối** — đếm cả khối có điều kiện. Khối thứ 7 phải thay một khối cũ.
+3. **Mỗi khối một lối sâu hơn** — "Thêm ở Leap", "Xem tất cả" thay vì kéo dài màn.
+4. **Không bán hàng ở Hôm nay** — không paywall, không sản phẩm khi bé đang khóc
+   nhiều (mức 4–5).
+5. **Đo sau khi ra mắt** — chiều dài màn từ ~4–5 xuống **~1,6 màn hình**; tỷ lệ
+   chạm vào trạng thái sống hoặc nút + trong phiên đầu ngày; số ngày có ≥3 ghi chép.
+
+### 11.4 Motion — "chuyển động có việc để làm"
+
+Mỗi chuyển động phải phản hồi một cú chạm, báo một trạng thái, hoặc dẫn mắt tới
+nội dung mới. Không chạy liên tục ở chỗ mẹ đang đọc. **Tắt hết khi máy bật
+"Giảm chuyển động".**
+
+| Loại | Thông số | Dùng ở |
+|---|---|---|
+| Chạm (press) | thu nhỏ 0.97 trong 90ms, trả về 160ms | Thẻ, dải trạng thái, nút + |
+| Vào màn (enter) | mờ→rõ, trượt lên 10px, 280ms, lệch 50ms mỗi khối | Hôm nay lần đầu mở; đổi tab 200ms |
+| Đổi tab | tab đang chọn giãn ra, chữ hiện dần, 220ms | Thanh điều hướng |
+| Trạng thái sống | nhịp thở 1,6s, phóng 1,35 và mờ dần | Chấm đồng hồ đang chạy, vòng quanh nút bên đang bú |
+| Ru ngủ | **đứng yên** (bỏ nhịp thở 4s theo unslop) | Vòng tròn Bống khi bé đang ngủ |
+| Hoàn thành | lò xo 0.6 → 1 (friction 5, tension 160) | Dấu tích "Bé đang học" |
+| Easing | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Mọi chuyển động vào |
+
+**Không làm:** không nảy, không trôi lặp (Bống đứng yên), không animate độ rộng.
+Dấu tích hiện mượt ease-out, tab chỉ hiện dần chữ. Không animate chữ đang đọc,
+biểu đồ, hay khi bé đang khóc nhiều (mức 4–5).
+
+### 11.5 Node ID của các khung MVP v2.1
+
+| Khung | Node | Kích thước |
+|---|---|---|
+| B1 v2 · Hôm nay (trong leap) | `39:2152` | 390×1538 |
+| B4 v2 · Ghi nhanh · Cữ ăn + chọn giờ | `42:2416` | 390×844 |
+| C4 v2 · Leap chi tiết + Bé đang học | `42:2468` | 390×1418 |
+| B9 · Đếm giờ bú mẹ | `42:2603` | 390×844 |
+| B10 · Đếm giờ ngủ (đang chạy) | `42:2671` | 390×844 |
+| F1 · Cộng đồng (sắp ra mắt) | `42:2723` | 390×844 |
+
+1538 ÷ 844 = **1,82 màn hình** — khớp mục tiêu "~1,6 màn" ở §11.3.
