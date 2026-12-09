@@ -18,6 +18,8 @@ import React, { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, Pressable, ScrollView, View } from 'react-native';
 import {
+  ButtonPrimary,
+  EmptyState,
   Ic,
   NAV_CLEARANCE,
   PressCard,
@@ -447,8 +449,45 @@ function Block({ i, children }: { i: number; children: React.ReactNode }) {
 
 export function TodayScreen() {
   const { colors } = useTheme();
+  const ctx = useApp();
   const { state } = useBaby();
+  const logs = useLogs();
   const inLeap = state.status === 'in-leap';
+  /* E4 - the first day. Before a mother has written anything at all,
+     the screen is one invitation rather than five cards of zeroes.
+     It is her first record that ends this, not the clock, so it never
+     comes back on a later quiet day. */
+  const firstDay = logs.logs.length === 0;
+
+  if (firstDay) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bgCanvas }}>
+        <Glow />
+        <ScrollView
+          style={{ flex: 1 }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: NAV_CLEARANCE + 24, flexGrow: 1 }}
+        >
+          <Header />
+          <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 20 }}>
+            <EmptyState
+              emotion="snug"
+              onesie="lavender"
+              heading="Chưa có gì hôm nay"
+              helper="Cứ thong thả mama. Khi nào sẵn sàng, mình ghi lại khoảnh khắc đầu tiên nhé."
+              /* The frame sizes this to its words, not to the screen: it is
+                 an invitation, not the only thing she can do. */
+              action={
+                <View style={{ alignSelf: 'center', minWidth: 150 }}>
+                  <ButtonPrimary onPress={() => ctx.openSheet('quicklog')}>Ghi nhanh</ButtonPrimary>
+                </View>
+              }
+            />
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgCanvas }}>

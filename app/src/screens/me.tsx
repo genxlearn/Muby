@@ -18,6 +18,7 @@ import {
   Ic,
   IconTile,
   Input,
+  Tag,
   NAV_CLEARANCE,
   Sheet,
   Toggle,
@@ -394,11 +395,11 @@ export function MeScreen() {
     </ScrollView>
 
     {/* --- Sheets --- */}
-    <Sheet open={sheet === 'baby'} onClose={() => setSheet(null)} height="72%" title={displayName} sub="Thông tin bé">
+    {/* E3: the sheet names the baby in its title and goes straight to the
+        fields. The avatar that used to sit on top is already on the screen
+        behind it, and it pushed the save button off a small phone. */}
+    <Sheet open={sheet === 'baby'} onClose={() => setSheet(null)} height="66%" title={`Thông tin của ${displayName}`}>
       <View style={{ gap: 14, paddingTop: 6 }}>
-        <View style={{ alignItems: 'center' }}>
-          <BongFace emotion="happy" size={72} ring />
-        </View>
         <Input label="Tên bé" value={babyName} onChange={setBabyName} placeholder="VD: Bống" />
         <DateField
           label="Ngày sinh"
@@ -465,11 +466,13 @@ export function MeScreen() {
 /* ============================================================
    MUBY PREMIUM PAYWALL (one-time 199k)
    ============================================================ */
-const PAYWALL_BENEFITS: [string, string, string][] = [
-  ['📖', '10 leaps đầy đủ', 'Dấu hiệu, mẹo & cách đồng hành cho từng leap'],
-  ['🌼', 'Sunny Play từng bước', 'Hướng dẫn chi tiết cho mỗi hoạt động'],
-  ['🌧️', '3 âm thanh dỗ bé', 'Mưa, suối & shh-shh, phát không cần mạng'],
-  ['👨‍👩‍👧', 'Đồng bộ gia đình', 'Sắp có — cả nhà cùng chăm bé'],
+/* E2 names each benefit by what it gives, in one short line under the
+   title, and marks it with a drawn tile rather than an emoji. */
+const PAYWALL_BENEFITS: [IconName, string, string][] = [
+  ['sparkle', '10 leaps đầy đủ', 'Dấu hiệu & cách đồng hành từng leap'],
+  ['sun', 'Sunny Play từng bước', 'Trò chơi đúng kỹ năng bé đang học'],
+  ['music', '3 âm thanh dỗ bé', 'Tiếng mưa, suối, nhịp tim mẹ'],
+  ['users', 'Đồng bộ gia đình', 'Sắp có — cả nhà cùng chăm bé'],
 ];
 
 export function Paywall() {
@@ -525,24 +528,65 @@ export function Paywall() {
   };
 
   return (
-    <Sheet open={open} onClose={ctx.closePaywall} height="76%" title="Muby Premium" sub="199.000đ · Một lần · Trọn đời">
-      <View style={{ alignItems: 'center', paddingTop: 4 }}>
-        <Bong emotion="excited" onesie="orange" size={124} float />
-        <Txt style={{ fontSize: 13.5, color: colors.textMuted, marginTop: 8 }}>{ctx.paywall?.title || ''}</Txt>
+    <Sheet open={open} onClose={ctx.closePaywall} height="88%">
+      {/* E2 leads with the mark, the name and one line on what the app
+          becomes - not with Bống, who sells nothing here. */}
+      <View style={{ alignItems: 'center', paddingTop: 2 }}>
+        <View style={{ width: 64, height: 64, borderRadius: radii.lg, backgroundColor: colors.accentPrimary, alignItems: 'center', justifyContent: 'center' }}>
+          <Ic name="crown" size={30} sw={2} color="#fff" />
+        </View>
+        {/* The trigger line says why this opened now; the line under the
+            title says what the app becomes. They are different things, so
+            the frame's promise stays put and the trigger sits above it. */}
+        {ctx.paywall?.title ? (
+          <Txt style={{ fontSize: 12.5, fontWeight: '700', color: colors.textBrand, marginTop: 12, letterSpacing: 0.2 }}>
+            {ctx.paywall.title}
+          </Txt>
+        ) : null}
+        <Txt serif style={{ fontSize: 28, color: colors.textPrimary, marginTop: 6 }}>Muby Premium</Txt>
+        <Txt style={{ fontSize: 14, lineHeight: 21, color: colors.textSecondary, textAlign: 'center', marginTop: 6, maxWidth: 290 }}>
+          Hiểu bé sâu hơn qua từng leap — nhẹ nhàng, không vội vã.
+        </Txt>
       </View>
 
-      <View style={{ gap: 10, marginTop: 18 }}>
-        {PAYWALL_BENEFITS.map(([e, t, d], i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 4, paddingHorizontal: 2 }}>
-            <View style={{ width: 42, height: 42, borderRadius: radii.md, backgroundColor: colors.bgSunken, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontSize: 19 }}>{e}</Txt>
-            </View>
+      <Card pad={16} style={{ marginTop: 18, gap: 14 }}>
+        {PAYWALL_BENEFITS.map(([icon, t, d], i) => (
+          <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <IconTile name={icon} bg={colors.aiTonal} fg={colors.ai} />
             <View style={{ flex: 1 }}>
               <Txt style={{ fontSize: 14.5, fontWeight: '700', color: colors.textPrimary }}>{t}</Txt>
-              <Txt style={{ fontSize: 12.5, color: colors.textSecondary }}>{d}</Txt>
+              <Txt style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 1 }}>{d}</Txt>
             </View>
           </View>
         ))}
+      </Card>
+
+      {/* The one thing on sale, stated as a chosen option: there is no
+          subscription to compare it against, and that is the point. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          marginTop: 16,
+          padding: 14,
+          borderRadius: radii.lg,
+          borderWidth: 1.5,
+          borderColor: colors.accentPrimary,
+          backgroundColor: colors.bgAccentSoft,
+        }}
+      >
+        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.accentPrimary, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accentPrimary }} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Txt style={{ fontSize: 15, fontWeight: '700', color: colors.textPrimary }}>Trọn đời</Txt>
+            <Tag label="Một lần" bg={colors.bgElevated} fg={colors.textBrand} />
+          </View>
+          <Txt style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 2 }}>Không gia hạn · không trừ tiền tự động</Txt>
+        </View>
+        <Txt style={{ fontSize: 19, fontWeight: '700', color: colors.textPrimary }}>{formatVnd(price)}</Txt>
       </View>
 
       {/* ---- Mã giảm giá ---- */}
@@ -619,14 +663,26 @@ export function Paywall() {
         <ButtonPrimary onPress={buy}>
           {isFree ? 'Mở khoá trọn đời — miễn phí' : `Mở khóa trọn đời — ${formatVnd(price)}`}
         </ButtonPrimary>
-        <ButtonText onPress={ctx.closePaywall} style={{ alignSelf: 'center' }} textStyle={{ textAlign: 'center' }}>
-          Để sau
-        </ButtonText>
       </View>
 
-      <Txt style={{ textAlign: 'center', fontSize: 11.5, color: colors.textMuted, marginTop: 8, paddingBottom: 8, lineHeight: 17 }}>
+      <Txt style={{ textAlign: 'center', fontSize: 11.5, color: colors.textMuted, marginTop: 10, lineHeight: 17 }}>
         Trả một lần. Không gia hạn. Không trừ tiền tự động. Kỷ niệm của bé luôn miễn phí.
       </Txt>
+      {/* App Store requires restore to be reachable from the purchase
+          screen, and the frame puts it here beside the two policies. */}
+      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 12, paddingBottom: 10 }}>
+        {/* The frame has this link, and the App Store requires one on a
+            non-consumable purchase screen. There is no IAP library in the
+            project yet, so it says so rather than pretending to restore. */}
+        <Txt
+          onPress={() => ctx.toast('Thanh toán trong ứng dụng chưa mở — sẽ có ngay khi Premium lên App Store 💛')}
+          style={{ fontSize: 12.5, fontWeight: '600', color: colors.textBrand }}
+        >
+          Khôi phục giao dịch
+        </Txt>
+        <Txt style={{ fontSize: 12.5, color: colors.textMuted }}>·</Txt>
+        <Txt onPress={ctx.closePaywall} style={{ fontSize: 12.5, fontWeight: '600', color: colors.textBrand }}>Để sau</Txt>
+      </View>
     </Sheet>
   );
 }
