@@ -39,7 +39,9 @@
   "submit": {
     "production": {
       "ios": {
-        "language": "vi"
+        "language": "vi",
+        "ascAppId": "6844614621",
+        "appleTeamId": "SU9CR23SFP"
       }
     }
   }
