@@ -1,0 +1,390 @@
+
+########## 39:2152  B1 v2 · Hôm nay (trong leap) ##########
+FRAME    390x1538  vert p0/0/132/0 #FAFAFA  B1 v2 · Hôm nay (trong leap)
+  RECTANGL 390x280   grad[#FFD6C2@0.65,#FFBDBE@0.18,#FFFFFF@0.00]  Glow
+  INSTANCE 390x47    hori p14/26/0/32  Status Bar
+  FRAME    390x127   vert g8 p8/20/0/20  Header
+    FRAME    350x44    hori g10  Frame
+      FRAME     44x44    hori r22 #FFFFFF  Frame
+        INSTANCE  34x30.1613   Bong/Face/happy
+      · [Inter 13/500 ls0.00] Chào buổi sáng, mama 💛
+      FRAME     44x44      Bell
+        INSTANCE  44x44    hori r9999 #FFFFFF  Icon Button
+          INSTANCE  24x24      Icon/bell
+        ELLIPSE   10x10    #F2646C  Badge
+    FRAME    324x41    hori g6  Frame
+      · [Fraun 34/400 ls0.00] Thứ Năm của Bống
+      INSTANCE  20x20      Icon/chevron
+    · [Inter 13/400 ls0.00] Bống · 15 tuần 2 ngày
+  FRAME    390x1232  vert g28 p20/20/0/20  Content
+    INSTANCE 350x72    hori g12 p12/14/12/14 r16 #FFFFFF  Status Strip
+      FRAME     40x40    hori r12 #F0F7FE  Icon
+        INSTANCE  20x20      Icon/sun
+      FRAME    240x48    vert g2  Text
+        · [Inter 15/600 ls0.00] Đang thức · 1 giờ 20 phút
+        · [Inter 11/500 ls0.00] Bú lần cuối 2 giờ trước (bên trái) · Tã 45 phút trước
+      INSTANCE  18x18      Icon/chevron
+    FRAME    350x360   vert g16 p20/20/20/20 r24 #FFFFFF  Frame
+      FRAME    310x108   hori g12  Frame
+        FRAME    226x108   vert g8  Frame
+          FRAME    190x30    hori g8  Frame
+            · [Inter 15/500 ls0.00] Leap 4
+            INSTANCE 133x30    hori g6 p5/12/5/10 r9999 #FFFFFF  Intensity Badge
+              ELLIPSE    8x8     #EF8C0F  Ellipse
+              · [Inter 13/600 ls0.00] Có thể khá khó
+          FRAME    169x44    hori g6  Frame
+            · [Inter 40/600 ls-0.80] Ngày 5
+            · [Inter 17/600 ls0.00] / 14
+          FRAME    226x18    hori g6  Frame
+            INSTANCE  16x16      Icon/cloud
+            · [Inter 13/500 ls0.00] Cao điểm · còn khoảng 9 ngày
+        FRAME     72x72    hori r36 #FFF0F0  Frame
+          INSTANCE  54x47.9032   Bong/Face/crying
+      FRAME    310x35    vert g8  Frame
+        FRAME    310x14    r7 #F5F5F5  Track
+          RECTANGL 111.6x14    r7 grad[#FFE4E5@1.00,#F2646C@1.00]  Rectangle
+          RECTANGL   3x22    r2 #222222  Rectangle
+        FRAME    310x13    hori  Frame
+          · [Inter 11/500 ls0.00] Bắt đầu 16/11
+          · [Inter 11/600 ls0.00] Hôm nay
+          · [Inter 11/500 ls0.00] ~29/11
+      RECTANGL 310x1     #E7E7E7  Rectangle
+      FRAME    310x20    hori  Frame
+        · [Inter 15/600 ls0.00] 7 ngày tới
+        · [Inter 13/600 ls0.00] Xem chi tiết
+      FRAME    310x92    hori g2  Frame
+        INSTANCE  42x92    vert g10 p8/0/0/0 r16 #FFF0F0  Forecast Day
+          · [Inter 11/500 ls0.00] Nay
+          INSTANCE  32x28.3871   Bong/Face/crying
+          RECTANGL  20x4     r2 #EF8C0F  Rectangle
+        INSTANCE  42x92    vert g10 p8/0/0/0 r16  Forecast Day
+          · [Inter 11/500 ls0.00] T6
+          INSTANCE  32x28.3871   Bong/Face/crying
+          RECTANGL  20x4     r2 #F2646C  Rectangle
+        INSTANCE  42x92    vert g10 p8/0/0/0 r16  Forecast Day
+          · [Inter 11/500 ls0.00] T7
+          INSTANCE  32x28.3871   Bong/Face/crying
+          RECTANGL  20x4     r2 #EF8C0F  Rectangle
+        INSTANCE  42x92    vert g10 p8/0/0/0 r16  Forecast Day
+          · [Inter 11/500 ls0.00] CN
+          INSTANCE  32x28.3871   Bong/Face/crying
+          RECTANGL  20x4     r2 #EF8C0F  Rectangle
+        INSTANCE  42x92    vert g10 p8/0/0/0 r16  Forecast Day
+          · [Inter 11/500 ls0.00] T2
+          INSTANCE  32x28.3871   Bong/Face/uncertain
+          RECTANGL  20x4     r2 #F2BE3A  Rectangle
+        INSTANCE  42x92    vert g10 p8/0/0/0 r16  Forecast Day
+          · [Inter 11/500 ls0.00] T3
+          INSTANCE  32x28.3871   Bong/Face/uncertain
+          RECTANGL  20x4     r2 #F2BE3A  Rectangle
+        INSTANCE  42x92    vert g10 p8/0/0/0 r16  Forecast Day
+          · [Inter 11/500 ls0.00] T4
+          INSTANCE  32x28.3871   Bong/Face/happy
+          RECTANGL  20x4     r2 #7CE2BD  Rectangle
+    FRAME    350x264   vert g12  Frame
+      INSTANCE 350x28    hori  Section Header
+        · [Fraun 22/400 ls0.00] Việc nên làm hôm nay
+        · [Inter 15/500 ls0.00] Thêm ở Leap
+      FRAME    350x224   vert g12 p20/20/20/20 r16 #FFFFFF  Frame
+        FRAME    310x40    hori g12  Frame
+          INSTANCE  40x40    hori r12 #FFF0F0  Icon Tile
+            INSTANCE  22x22      Icon
+              VECTOR   13.75x12.9778   Vector
+          · [Inter 17/600 ls0.00] Ôm & địu bé nhiều hơn
+        · [Inter 15/400 ls0.00] Vì sao? Bé đang nhận ra “chuỗi sự kiện” - thế giới đổi nhanh quá nên con cần mam
+        FRAME    310x60    hori g8 p12/14/12/14 r12 #FFF0F0  Frame
+          · [Inter 13/400 ls0.00] Nên làm: địu bé 20-30 phút khi bé cáu, vừa đi vừa kể bé nghe mình đang làm gì.
+    FRAME    350x160   vert g12  Frame
+      INSTANCE 350x28    hori  Section Header
+        · [Fraun 22/400 ls0.00] Hôm nay đến giờ
+        · [Inter 15/500 ls0.00] Xem tất cả
+      FRAME    350x120   hori g12  Frame
+        INSTANCE 164x120   vert g12 p16/16/16/16 r16 #FFFFFF  Stat Tile
+          FRAME     83x32    hori g8  Head
+            INSTANCE  32x32    hori r12 #FEF4EB  Leading
+              INSTANCE  22x22      Icon
+                VECTOR   7.33333x16.5    Vector
+            · [Inter 15/500 ls0.00] Cữ ăn
+          · [Inter 20/600 ls-0.20] 5 cữ
+          · [Inter 13/400 ls0.00] 470 ml · 2g15 trước
+        INSTANCE 164x120   vert g12 p16/16/16/16 r16 #FFFFFF  Stat Tile
+          FRAME    104x32    hori g8  Head
+            INSTANCE  32x32    hori r12 #F0F7FE  Leading
+              INSTANCE  22x22      Icon
+                VECTOR   15.2484x15.2484   Vector
+            · [Inter 15/500 ls0.00] Giấc ngủ
+          · [Inter 20/600 ls-0.20] 9g40
+          · [Inter 13/400 ls0.00] Thường 12-16 giờ
+        INSTANCE 164x120   vert g12 p16/16/16/16 r16 #FFFFFF  Stat Tile
+          FRAME     58x32    hori g8  Head
+            INSTANCE  32x32    hori r12 #E3FDF2  Leading
+              INSTANCE  22x22      Icon
+                VECTOR   16.5x11.4583   Vector
+            · [Inter 15/500 ls0.00] Tã
+          · [Inter 20/600 ls-0.20] 4 lần
+          · [Inter 13/400 ls0.00] Gần nhất 1g35 trước
+    FRAME    350x244   vert g12  Frame
+      INSTANCE 350x28    hori  Section Header
+        · [Fraun 22/400 ls0.00] Vừa ghi
+        · [Inter 15/500 ls0.00] Xem tất cả
+      FRAME    350x96    vert p16/16/16/16 r16 #FFFFFF  Frame
+        INSTANCE 318x64    hori g12  List Row
+          INSTANCE  40x40    hori r12 #E3FDF2  Leading
+            INSTANCE  22x22      Icon
+              VECTOR   16.5x11.4583   Vector
+          FRAME    213x40    vert g2  Text
+            · [Inter 15/600 ls0.00] Tã · Ướt
+            · [Inter 13/400 ls0.00] bởi mama
+          · [Inter 15/600 ls0.00] 12:30
+      FRAME    350x96    vert p16/16/16/16 r16 #FFFFFF  Frame
+        INSTANCE 318x64    hori g12  List Row
+          INSTANCE  40x40    hori r12 #F0F7FE  Leading
+            INSTANCE  22x22      Icon
+              VECTOR   15.2484x15.2484   Vector
+          FRAME    216x40    vert g2  Text
+            · [Inter 15/600 ls0.00] Giấc ngủ trưa
+            · [Inter 13/400 ls0.00] 30 phút · trong nôi
+          · [Inter 15/600 ls0.00] 11:55
+  INSTANCE 358x64    hori g12  Bottom Nav v2
+  INSTANCE 390x34      Home Indicator
+
+########## 42:2416  B4 v2 · Ghi nhanh · Cữ ăn + chọn giờ ##########
+FRAME    390x844   #FAFAFA  B4 v2 · Ghi nhanh · Cữ ăn + chọn giờ
+  INSTANCE 390x47    hori p14/26/0/32  Status Bar
+  · [Fraun 34/400 ls0.00] Thứ Năm của Bống
+  RECTANGL 350x240   r24 #FFFFFF  Rectangle
+  RECTANGL 390x844   #171717@0.40  Scrim
+  FRAME    390x578   vert g16 p0/0/56/0 r32,32,0,0 #FFFFFF  Sheet
+    INSTANCE 390x70    vert g14 p8/20/0/20  Sheet Header
+      FRAME    350x5     hori  Handle row
+        RECTANGL  36x5     r3 #E7E7E7  Handle
+      · [Fraun 22/400 ls0.00] Cữ ăn
+    FRAME    390x436   vert g16 p0/20/0/20  Body
+      · [Inter 13/400 ls0.00] Chọn lượng và lúc nào. Hai chạm là xong.
+      FRAME    350x106   vert g8  Lúc nào
+        · [Inter 13/600 ls0.00] Lúc nào?
+        FRAME    350x80    hori g8  Time chips
+          INSTANCE  91x36    hori p0/16/0/16 r8 #FFE4E5  Chip
+            · [Inter 13/500 ls0.00] Vừa xong
+          INSTANCE 116x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+            · [Inter 13/500 ls0.00] 15 phút trước
+          INSTANCE 118x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+            · [Inter 13/500 ls0.00] 30 phút trước
+          INSTANCE  99x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+            · [Inter 13/500 ls0.00] Chọn giờ…
+      FRAME    350x60    hori g12  Frame
+        FRAME    169x60    hori r16 #F5F5F5  Frame
+          · [Inter 17/600 ls0.00] 60 ml
+        FRAME    169x60    hori r16 #F5F5F5  Frame
+          · [Inter 17/600 ls0.00] 80 ml
+      FRAME    350x60    hori g12  Frame
+        FRAME    167.5x60    hori r16 #F5F5F5  Frame
+          · [Inter 17/600 ls0.00] 100 ml
+        FRAME    170.5x60    hori r16 #FFE4E5  Frame
+          · [Inter 17/600 ls0.00] 120 ml
+      FRAME    350x60    hori g12  Frame
+        FRAME    169x60    hori r16 #F5F5F5  Frame
+          · [Inter 17/600 ls0.00] Bú mẹ · đếm giờ ›
+        FRAME    169x60    hori r16 #F5F5F5  Frame
+          · [Inter 17/600 ls0.00] Khác…
+      INSTANCE 350x52    hori g8 p0/24/0/24 r9999  Button
+        · [Inter 15/600 ls0.00] ← Quay lại
+  INSTANCE 390x34      Home Indicator
+
+########## 42:2603  B9 · Đếm giờ bú mẹ ##########
+FRAME    390x844   vert #FAFAFA  B9 · Đếm giờ bú mẹ
+  INSTANCE 390x47    hori p14/26/0/32  Status Bar
+  INSTANCE 390x52    hori g12 p0/20/0/20  Top Bar
+    INSTANCE  24x24      Back
+      VECTOR     6x12      Vector
+    · [Inter 17/600 ls0.00] Cữ ăn
+    INSTANCE  24x24      Action
+      VECTOR   14.01x0       Vector
+  FRAME    390x745   vert g18 p12/20/40/20  Body
+    FRAME    246x36    hori g8  Loại
+      INSTANCE  71x36    hori p0/16/0/16 r8 #FFE4E5  Chip
+        · [Inter 13/500 ls0.00] Bú mẹ
+      INSTANCE  79x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+        · [Inter 13/500 ls0.00] Bú bình
+      INSTANCE  80x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+        · [Inter 13/500 ls0.00] Ăn dặm
+    INSTANCE 120x106.452   Bong/Face/eating
+    · [Inter 64/600 ls0.00] 00:00
+    FRAME    299x29    hori g6 p8/12/8/12 r999 #FFE4E5  Gợi ý
+      · [Inter 11/600 ls0.00] Lần trước bú bên trái lúc 9:10 · bắt đầu bên phải nhé
+    FRAME    288x132   hori g24  Hai bên
+      INSTANCE 132x132   vert g6 r66 #FFE4E5  Timer Side Button
+        INSTANCE  28x28      Icon/play
+        · [Inter 15/600 ls0.00] Bên trái
+        · [Inter 11/500 ls0.00] Lần trước
+      INSTANCE 132x132   vert g6 r66 #F5F5F5  Timer Side Button
+        INSTANCE  28x28      Icon/play
+        · [Inter 15/600 ls0.00] Bên phải
+        · [Inter 11/500 ls0.00] 00:00
+    · [Inter 13/400 ls0.00] Chạm một bên để bắt đầu. Chạm bên kia để đổi bên.
+    FRAME     10x1       Frame
+    FRAME    245x36    hori g8  Lúc nào
+      · [Inter 13/500 ls0.00] Bắt đầu:
+      INSTANCE  78x36    hori p0/16/0/16 r8 #FFE4E5  Chip
+        · [Inter 13/500 ls0.00] Bây giờ
+      INSTANCE  99x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+        · [Inter 13/500 ls0.00] Chọn giờ…
+    INSTANCE 350x52    hori g8 p0/24/0/24 r9999 #E7E7E7  Button
+      · [Inter 15/600 ls0.00] Lưu cữ bú
+    INSTANCE 350x52    hori g8 p0/24/0/24 r9999  Button
+      · [Inter 15/600 ls0.00] Nhập tay số phút
+  INSTANCE 390x34      Home Indicator
+
+########## 42:2671  B10 · Đếm giờ ngủ (đang chạy) ##########
+FRAME    390x844   vert #FAFAFA  B10 · Đếm giờ ngủ (đang chạy)
+  INSTANCE 390x47    hori p14/26/0/32  Status Bar
+  INSTANCE 390x52    hori g12 p0/20/0/20  Top Bar
+    INSTANCE  24x24      Back
+      VECTOR     6x12      Vector
+    · [Inter 17/600 ls0.00] Giấc ngủ
+    INSTANCE  24x24      Action
+      VECTOR   14.01x0       Vector
+  FRAME    390x745   vert g18 p12/20/40/20  Body
+    FRAME    200x200   vert r100 #F0F7FE  Bống ngủ
+      INSTANCE 130x115.323   Bong/Face/sleeping
+    · [Inter 15/600 ls0.00] Bống đang ngủ
+    · [Inter 64/600 ls0.00] 47:12
+    FRAME    350x61    hori g12  Giờ
+      FRAME    169x61    vert g2 p12/14/12/14 r16 #FFFFFF  Bắt đầu
+        · [Inter 11/500 ls0.00] Bắt đầu
+        · [Inter 15/600 ls0.00] 13:05 · sửa
+      FRAME    169x61    vert g2 p12/14/12/14 r16 #FFFFFF  Thức dậy
+        · [Inter 11/500 ls0.00] Thức dậy
+        · [Inter 15/600 ls0.00] -
+    · [Inter 13/400 ls0.00] Muby tính tổng giờ ngủ trong ngày và dùng nó cho dự báo leap.
+    FRAME     10x74      Frame
+    INSTANCE 350x52    hori g8 p0/24/0/24 r9999 #F2646C  Button
+      · [Inter 15/600 ls0.00] Bé dậy rồi
+    INSTANCE 350x52    hori g8 p0/24/0/24 r9999  Button
+      · [Inter 15/600 ls0.00] Huỷ giấc này
+  INSTANCE 390x34      Home Indicator
+
+########## 42:2723  F1 · Cộng đồng (sắp ra mắt) ##########
+FRAME    390x844   vert #FAFAFA  F1 · Cộng đồng (sắp ra mắt)
+  INSTANCE 390x47    hori p14/26/0/32  Status Bar
+  FRAME    390x60    hori p12/20/4/20  Header
+    · [Fraun 40/400 ls-0.40] Cộng đồng
+    FRAME     40x40    hori r20 #FFFFFF  Avatar → Mama
+  FRAME    390x737   vert g10 p4/20/12/20  Body
+    INSTANCE  90x108     Bong/Full/excited-orange
+    INSTANCE  83x24    hori p3/8/3/8 r8 #E3DEFF  Tag
+      · [Inter 13/500 ls0.00] Sắp ra mắt
+    · [Fraun 28/400 ls0.00] Nơi các mẹ cùng leap gặp nhau
+    · [Inter 15/400 ls0.00] Muby đang chuẩn bị một góc nhỏ để mẹ hỏi, kể và học từ những mẹ có bé cùng tuổi,
+    FRAME    350x182   vert p4/16/4/16 r16 #FFFFFF  Sẽ có
+      FRAME    318x58    hori g12 p9/0/9/0  Nhóm của bé
+        FRAME     40x40    hori r12 #F0F7FE  Tile
+          INSTANCE  20x20      Icon/users
+        FRAME    161x35    vert g2  Text
+          · [Inter 15/600 ls0.00] Nhóm của bé
+          · [Inter 11/500 ls0.00] Tự xếp theo leap và tháng sinh
+      FRAME    318x58    hori g12 p9/0/9/0  Hỏi đáp có chuyên gia
+        FRAME     40x40    hori r12 #E3FDF2  Tile
+          INSTANCE  20x20      Icon/shield
+        FRAME    167x35    vert g2  Text
+          · [Inter 15/600 ls0.00] Hỏi đáp có chuyên gia
+          · [Inter 11/500 ls0.00] Câu hỏi sức khoẻ được kiểm tra
+      FRAME    318x58    hori g12 p9/0/9/0  Mẹ tin dùng
+        FRAME     40x40    hori r12 #FEF4EB  Tile
+          INSTANCE  20x20      Icon/heart
+        FRAME    207x35    vert g2  Text
+          · [Inter 15/600 ls0.00] Mẹ tin dùng
+          · [Inter 11/500 ls0.00] Đồ chơi, sách hợp kỹ năng bé đang học
+    INSTANCE 350x52    hori g8 p0/24/0/24 r9999 #F2646C  Button
+      · [Inter 15/600 ls0.00] Báo cho mình khi mở
+    INSTANCE 350x52    hori g8 p0/24/0/24 r9999  Button
+      · [Inter 15/600 ls0.00] Tham gia nhóm Zalo Leap 5
+  INSTANCE 358x64    hori g12  Bottom Nav v2
+  INSTANCE 390x34      Home Indicator
+
+########## 42:2468  C4 v2 · Leap chi tiết + Bé đang học ##########
+FRAME    390x1418  vert p0/0/48/0 #FAFAFA  C4 v2 · Leap chi tiết + Bé đang học
+  INSTANCE 390x47    hori p14/26/0/32  Status Bar
+  INSTANCE 390x52    hori g12 p0/20/0/20  Top Bar
+    INSTANCE  24x24      Back
+      VECTOR     6x12      Vector
+    · [Inter 17/600 ls0.00] Leap 4
+    INSTANCE  24x24      Action
+      VECTOR   14.01x0       Vector
+  FRAME    390x1271  vert g24 p8/20/0/20  Frame
+    FRAME    350x200   vert p20/0/12/0 r24 #FFF0F0  Frame
+      INSTANCE 140x168     Bong/Full/crying-lavender
+    FRAME    350x99    vert g8  Frame
+      INSTANCE 167x24    hori p3/8/3/8 r8 #FFE4E5  Tag
+        · [Inter 13/500 ls0.00] Đang diễn ra · ngày 5/14
+      · [Fraun 34/400 ls0.00] Thế giới sự kiện
+      · [Inter 13/400 ls0.00] Tuần 15-19 · cao điểm quanh tuần 17
+    FRAME    350x250   vert g4  Frame
+      · [Inter 17/600 ls0.00] Về leap này
+      FRAME    350x224   vert p16/16/16/16 r16 #FFFFFF  Frame
+        INSTANCE 318x64    hori g12 p12/0/12/0  List Row
+          INSTANCE  40x40    hori r12 #FEF5E0  Leading
+            INSTANCE  22x22      Icon
+              VECTOR   16.5x16.5    Vector
+          FRAME    234x40    vert g2  Text
+            · [Inter 15/600 ls0.00] Bé đang học
+            · [Inter 13/400 ls0.00] Chuỗi hành động = một câu chuyện
+          INSTANCE  20x20      Icon/chevron
+        INSTANCE 318x64    hori g12 p12/0/12/0  List Row
+          INSTANCE  40x40    hori r12 #FFF0F0  Leading
+            INSTANCE  22x22      Icon
+              VECTOR   13.75x12.9778   Vector
+          FRAME    187x40    vert g2  Text
+            · [Inter 15/600 ls0.00] Kéo dài
+            · [Inter 13/400 ls0.00] Khoảng 5 tuần · 3 đoạn
+          · [Inter 15/600 ls0.00] ~14 ngày
+        INSTANCE 318x64    hori g12 p12/0/12/0  List Row
+          INSTANCE  40x40    hori r12 #F6F4FF  Leading
+            INSTANCE  22x22      Icon
+              VECTOR   15.4x15.4    Vector
+          FRAME    185x40    vert g2  Text
+            · [Inter 15/600 ls0.00] Tiếp theo
+            · [Inter 13/400 ls0.00] Leap 5 · Quan hệ
+          · [Inter 15/600 ls0.00] ~ tuần 22
+    FRAME    350x114   vert g12  Frame
+      · [Inter 17/600 ls0.00] Dấu hiệu
+      FRAME    350x80    hori g8  Frame
+        INSTANCE 109x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+          · [Inter 13/500 ls0.00] Bám mẹ hơn
+        INSTANCE 129x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+          · [Inter 13/500 ls0.00] Khóc nhiều hơn
+        INSTANCE 126x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+          · [Inter 13/500 ls0.00] Ngủ chập chờn
+        INSTANCE 121x36    hori p0/16/0/16 r8 #F5F5F5  Chip
+          · [Inter 13/500 ls0.00] Đòi bú liên tục
+    FRAME    350x304   vert g12  Bé đang học
+      FRAME    350x22    hori g8  Header
+        · [Inter 17/600 ls0.00] Bé đang học
+        · [Inter 11/600 ls0.00] 1/4 đã làm được
+      · [Inter 13/400 ls0.00] Leap này mở ra kỹ năng mới. Chạm khi bé làm được để lưu lại ngày đó.
+      FRAME    350x222   vert p4/16/4/16 r16 #FFFFFF  Checklist
+        INSTANCE 318x64    hori g12 p12/0/12/0  Milestone Row
+          FRAME     26x26    hori r13 #07C496  Check
+            INSTANCE  16x16      Icon/check
+          · [Inter 15/400 ls0.00] Nhận ra một chuỗi việc quen (tắm → ngủ)
+          · [Inter 11/500 ls0.00] 12/11
+        INSTANCE 318x50    hori g12 p12/0/12/0  Milestone Row
+          FRAME     26x26    hori r13  Check
+          · [Inter 15/400 ls0.00] Lắc đồ chơi để nghe tiếng
+          · [Inter 11/500 ls0.00] Chưa
+        INSTANCE 318x50    hori g12 p12/0/12/0  Milestone Row
+          FRAME     26x26    hori r13  Check
+          · [Inter 15/400 ls0.00] Nhìn theo đồ vật rơi
+          · [Inter 11/500 ls0.00] Chưa
+        INSTANCE 318x50    hori g12 p12/0/12/0  Milestone Row
+          FRAME     26x26    hori r13  Check
+          · [Inter 15/400 ls0.00] Phản ứng khi gọi tên
+          · [Inter 11/500 ls0.00] Chưa
+    FRAME    350x176   vert g12 p20/20/20/20 r16 #FFF0F0  Frame
+      FRAME    308x40    hori g10  Frame
+        INSTANCE  20x20      Icon/lock
+        · [Inter 15/600 ls0.00] Đọc đầy đủ dấu hiệu & cách đồng hành cùng bé qua Leap 4…
+      · [Inter 13/400 ls0.00] Mở khóa trọn đời - 79.000đ
+      INSTANCE 308x52    hori g8 p0/24/0/24 r9999 #F2646C  Button
+        · [Inter 15/600 ls0.00] Mở khóa
+  INSTANCE 390x34      Home Indicator

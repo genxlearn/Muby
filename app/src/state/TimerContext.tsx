@@ -1,0 +1,210 @@
+/* ============================================================
+   RUNNING TIMERS + MILESTONES — MVP v2.1
+
+   Two things the v1 app had nowhere to put:
+
+   · A timer that is *running* (B9 Đếm giờ bú mẹ, B10 Đếm giờ ngủ).
+     It has to survive the app being backgrounded or killed, so only
+     the start instants are stored and elapsed time is derived from the
+     clock. Storing a ticking number would drift and would be wrong
+     after a cold start.
+
+   · Which "Bé đang học" milestones the baby has reached, and on what
+     day — C4 shows the date next to each one.
+
+   Both are persisted per account, matching LogContext's pattern.
+   ============================================================ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
+
+export type Side = 'left' | 'right';
+
+/** A feed in progress. `side` is null while paused between sides. */
+export interface FeedTimer {
+  kind: 'feed';
+  startedAt: number;
+  side: Side | null;
+  /** When the current side started counting. */
+  sideSince: number;
+  /** Time banked on each side before the current run. */
+  leftMs: number;
+  rightMs: number;
+}
+
+export interface SleepTimer {
+  kind: 'sleep';
+  startedAt: number;
+}
+
+export type RunningTimer = FeedTimer | SleepTimer | null;
+
+/** key → epoch ms the milestone was marked done. */
+export type MilestoneMap = Record<string, number>;
+
+export interface TimerApi {
+  ready: boolean;
+  timer: RunningTimer;
+
+  startSleep: (at?: number) => Promise<void>;
+  startFeed: (side: Side, at?: number) => Promise<void>;
+  /** Tap the other side: bank the current one and start the new one. */
+  switchSide: (side: Side) => Promise<void>;
+  /** Move the start instant (the "sửa" affordance on B10). */
+  setStartedAt: (at: number) => Promise<void>;
+  /** Drop the timer without logging anything. */
+  cancel: () => Promise<void>;
+
+  milestones: MilestoneMap;
+  toggleMilestone: (key: string) => Promise<void>;
+}
+
+const timerKey = (a: string) => `bww.timer.v1.${a}`;
+const stoneKey = (a: string) => `bww.milestones.v1.${a}`;
+
+const Ctx = createContext<TimerApi | null>(null);
+
+export function useTimers(): TimerApi {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useTimers must be used within <TimerProvider>');
+  return c;
+}
+
+/** Milliseconds banked on a side, including the run in progress. */
+export function sideMs(t: FeedTimer, side: Side, now = Date.now()): number {
+  const banked = side === 'left' ? t.leftMs : t.rightMs;
+  return t.side === side ? banked + Math.max(0, now - t.sideSince) : banked;
+}
+
+/** Total elapsed for either kind of timer. */
+export function elapsedMs(t: RunningTimer, now = Date.now()): number {
+  if (!t) return 0;
+  if (t.kind === 'sleep') return Math.max(0, now - t.startedAt);
+  return sideMs(t, 'left', now) + sideMs(t, 'right', now);
+}
+
+/** mm:ss, rolling over to h:mm:ss past an hour. */
+export function clockOf(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`;
+}
+
+/** Re-renders once a second while `active`, so a running clock ticks. */
+export function useTick(active: boolean): number {
+  const [, set] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => set(n => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  return Date.now();
+}
+
+export function TimerProvider({ children }: { children: React.ReactNode }) {
+  const auth = useAuth();
+  const account = auth.session?.phone ?? 'local';
+  const [ready, setReady] = useState(false);
+  const [timer, setTimer] = useState<RunningTimer>(null);
+  const [milestones, setMilestones] = useState<MilestoneMap>({});
+
+  useEffect(() => {
+    let alive = true;
+    setReady(false);
+    Promise.all([AsyncStorage.getItem(timerKey(account)), AsyncStorage.getItem(stoneKey(account))])
+      .then(([rawTimer, rawStones]) => {
+        if (!alive) return;
+        setTimer(rawTimer ? (JSON.parse(rawTimer) as RunningTimer) : null);
+        setMilestones(rawStones ? (JSON.parse(rawStones) as MilestoneMap) : {});
+      })
+      .catch(() => {
+        if (alive) {
+          setTimer(null);
+          setMilestones({});
+        }
+      })
+      .finally(() => alive && setReady(true));
+    return () => {
+      alive = false;
+    };
+  }, [account]);
+
+  const save = useCallback(
+    async (next: RunningTimer) => {
+      setTimer(next);
+      if (next) await AsyncStorage.setItem(timerKey(account), JSON.stringify(next));
+      else await AsyncStorage.removeItem(timerKey(account));
+    },
+    [account],
+  );
+
+  const startSleep = useCallback<TimerApi['startSleep']>(
+    async at => save({ kind: 'sleep', startedAt: at ?? Date.now() }),
+    [save],
+  );
+
+  const startFeed = useCallback<TimerApi['startFeed']>(
+    async (side, at) => {
+      const t = at ?? Date.now();
+      await save({ kind: 'feed', startedAt: t, side, sideSince: t, leftMs: 0, rightMs: 0 });
+    },
+    [save],
+  );
+
+  const switchSide = useCallback<TimerApi['switchSide']>(
+    async side => {
+      setTimer(cur => {
+        if (!cur || cur.kind !== 'feed') return cur;
+        const now = Date.now();
+        const run = cur.side ? Math.max(0, now - cur.sideSince) : 0;
+        const next: FeedTimer = {
+          ...cur,
+          leftMs: cur.leftMs + (cur.side === 'left' ? run : 0),
+          rightMs: cur.rightMs + (cur.side === 'right' ? run : 0),
+          side,
+          sideSince: now,
+        };
+        AsyncStorage.setItem(timerKey(account), JSON.stringify(next)).catch(() => {});
+        return next;
+      });
+    },
+    [account],
+  );
+
+  const setStartedAt = useCallback<TimerApi['setStartedAt']>(
+    async at => {
+      setTimer(cur => {
+        if (!cur) return cur;
+        const next = cur.kind === 'sleep' ? { ...cur, startedAt: at } : { ...cur, startedAt: at };
+        AsyncStorage.setItem(timerKey(account), JSON.stringify(next)).catch(() => {});
+        return next;
+      });
+    },
+    [account],
+  );
+
+  const cancel = useCallback<TimerApi['cancel']>(async () => save(null), [save]);
+
+  const toggleMilestone = useCallback<TimerApi['toggleMilestone']>(
+    async key => {
+      setMilestones(cur => {
+        const next = { ...cur };
+        if (next[key]) delete next[key];
+        else next[key] = Date.now();
+        AsyncStorage.setItem(stoneKey(account), JSON.stringify(next)).catch(() => {});
+        return next;
+      });
+    },
+    [account],
+  );
+
+  const api = useMemo<TimerApi>(
+    () => ({ ready, timer, startSleep, startFeed, switchSide, setStartedAt, cancel, milestones, toggleMilestone }),
+    [ready, timer, startSleep, startFeed, switchSide, setStartedAt, cancel, milestones, toggleMilestone],
+  );
+
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+}

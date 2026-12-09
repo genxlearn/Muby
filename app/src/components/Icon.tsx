@@ -5,7 +5,10 @@ import { useTheme } from '../theme/ThemeContext';
 export type IconName =
   | 'home' | 'leap' | 'growth' | 'me' | 'market' | 'back' | 'bell' | 'close' | 'plus'
   | 'chevron' | 'eye' | 'eyeOff' | 'mic' | 'play' | 'pause' | 'lock'
-  | 'check' | 'music' | 'camera' | 'cal' | 'faceid' | 'users';
+  | 'check' | 'music' | 'camera' | 'cal' | 'faceid' | 'users'
+  /* MVP v2.1 — flat tile icons replacing Icon3D on Hôm nay, Leap and Cộng đồng */
+  | 'sun' | 'moon' | 'cloud' | 'bottle' | 'diaper' | 'heart' | 'shield'
+  | 'sparkle' | 'timer' | 'edit';
 
 /* Untitled UI free-set style — 24×24, 2px stroke, round caps (Muby App Final) */
 const PATHS: Record<IconName, string> = {
@@ -31,6 +34,16 @@ const PATHS: Record<IconName, string> = {
   cal: 'M21 10H3M16 2v4M8 2v4M7.8 22h8.4c1.68 0 2.52 0 3.16-.33a3 3 0 0 0 1.31-1.31c.33-.64.33-1.48.33-3.16V8.8c0-1.68 0-2.52-.33-3.16a3 3 0 0 0-1.31-1.31C18.72 4 17.88 4 16.2 4H7.8c-1.68 0-2.52 0-3.16.33a3 3 0 0 0-1.31 1.31C3 6.28 3 7.12 3 8.8v8.4c0 1.68 0 2.52.33 3.16a3 3 0 0 0 1.31 1.31c.64.33 1.48.33 3.16.33Z',
   users: 'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M17 21c0-1.86 0-2.8-.23-3.55a5.3 5.3 0 0 0-3.55-3.55c-.75-.23-1.69-.23-3.55-.23H8.33c-1.86 0-2.8 0-3.55.23a5.3 5.3 0 0 0-3.55 3.55C1 18.2 1 19.14 1 21M13.5 7.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z',
   faceid: 'M3 8V6.5C3 4.6 4.6 3 6.5 3H8M16 3h1.5C19.4 3 21 4.6 21 6.5V8M21 16v1.5c0 1.9-1.6 3.5-3.5 3.5H16M8 21H6.5C4.6 21 3 19.4 3 17.5V16M8.6 14.5a4.5 4.5 0 0 0 6.8 0M8.75 9.2v1M15.25 9.2v1',
+  sun: 'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  moon: 'M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z',
+  cloud: 'M6.5 19.5a4.5 4.5 0 0 1-.56-8.97 6 6 0 0 1 11.64-1.53 4.5 4.5 0 0 1-.08 10.5H6.5Z',
+  bottle: 'M10 2h4M11 2v1.6a2 2 0 0 1-.59 1.42l-.82.82A3 3 0 0 0 8.7 7.96V18a3 3 0 0 0 3 3h.6a3 3 0 0 0 3-3V7.96a3 3 0 0 0-.88-2.12l-.82-.82A2 2 0 0 1 13 3.6V2M8.7 10.5h6.6M8.7 14h6.6',
+  diaper: 'M3 7h18v2.2c0 5.1-3.6 9.3-9 9.3s-9-4.2-9-9.3V7ZM8.5 13.5h7',
+  heart: 'M12 20.7 4.3 13a4.9 4.9 0 0 1 0-7 4.9 4.9 0 0 1 7 0l.7.7.7-.7a4.9 4.9 0 0 1 7 0 4.9 4.9 0 0 1 0 7L12 20.7Z',
+  shield: 'M12 22s8-4 8-10V5.5l-8-3-8 3V12c0 6 8 10 8 10Z',
+  sparkle: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z',
+  timer: 'M12 8.5V12l2.4 2.4M9 2h6M21 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  edit: 'M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4Z',
 };
 
 export function Ic({
@@ -48,7 +61,7 @@ export function Ic({
 }) {
   const { colors } = useTheme();
   const stroke = color || colors.textPrimary;
-  const filled = name === 'play';
+  const filled = name === 'play' || name === 'sparkle';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>
       <Path
