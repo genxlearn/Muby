@@ -84,7 +84,11 @@ function GrowthChart({ set: d }: { set: MetricSet }) {
           strokeDasharray="3 4"
         />
       ))}
-      <Polygon points={`${bandTop} ${bandBot}`} fill={colors.intensity[1]} opacity={0.5} />
+      {/* The healthy band is a backdrop, so it takes the success tint that
+          flips with the theme - not intensity[1], a leap-ramp green meant
+          for a 4pt bar, which in dark mode painted a solid teal slab over
+          the baby's own line. */}
+      <Polygon points={`${bandTop} ${bandBot}`} fill={colors.successSoft} opacity={0.9} />
       <Polyline points={d.hi.map((v, i) => `${xs(i, n)},${ys(v)}`).join(' ')} fill="none" stroke={colors.success} strokeWidth={1.5} opacity={0.5} />
       <Polyline points={d.lo.map((v, i) => `${xs(i, n)},${ys(v)}`).join(' ')} fill="none" stroke={colors.success} strokeWidth={1.5} opacity={0.5} />
       {pts.length > 1 ? (
