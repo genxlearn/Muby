@@ -11,7 +11,7 @@
    not the coral fill — the fill is reserved for things you press.
    ============================================================ */
 import React from 'react';
-import { Animated, Pressable, View, ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { Ic, IconName } from './Icon';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
@@ -160,8 +160,19 @@ export function PressCard({
     <Animated.View style={[base, style as ViewStyle, onPress ? press.style : null]}>{children}</Animated.View>
   );
   if (!onPress) return inner;
+  /* The Pressable is the outer box, so it — not the Animated.View inside it —
+     is what the parent row lays out. Without copying the sizing props up, a
+     `flex: 1` card sizes to its text and a row of three overflows. */
+  const flat = (StyleSheet.flatten(style) || {}) as ViewStyle;
   return (
-    <Pressable onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+    <Pressable
+      onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={{ flex: flat.flex, flexGrow: flat.flexGrow, flexBasis: flat.flexBasis, width: flat.width, alignSelf: flat.alignSelf, minWidth: 0 }}
+    >
       {inner}
     </Pressable>
   );
@@ -227,7 +238,7 @@ export function StatTile({
 }) {
   const { colors } = useTheme();
   return (
-    <PressCard onPress={onPress} accessibilityLabel={`${label}: ${value}. ${sub}`} style={{ flex: 1, padding: 16, gap: 12 }}>
+    <PressCard onPress={onPress} accessibilityLabel={`${label}: ${value}. ${sub}`} style={{ width: 164, padding: 16, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <ActivityTile kind={kind} size={32} />
         <Txt numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: '500', color: colors.textPrimary }}>{label}</Txt>

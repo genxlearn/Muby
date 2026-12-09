@@ -673,7 +673,7 @@ function MilestoneRow({ text, at, onToggle }: { text: string; at: number | null;
         </View>
         <Txt style={{ flex: 1, fontSize: 15, lineHeight: 21, color: colors.textPrimary }}>{text}</Txt>
         <Txt style={{ fontSize: 11, fontWeight: '500', color: done ? colors.textSuccess : colors.textSecondary }}>
-          {done ? new Date(at!).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : 'Chưa'}
+          {done ? `${String(new Date(at!).getDate()).padStart(2, '0')}/${String(new Date(at!).getMonth() + 1).padStart(2, '0')}` : 'Chưa'}
         </Txt>
       </Animated.View>
     </Pressable>

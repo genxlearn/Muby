@@ -16,7 +16,7 @@
    ============================================================ */
 import React, { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import {
   Ic,
   NAV_CLEARANCE,
@@ -34,6 +34,7 @@ import { agoOf, timeOf, useLogs } from '../state/LogContext';
 import { elapsedMs, useTick, useTimers } from '../state/TimerContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
+import { useEnter } from '../theme/motion';
 import { MamaAvatarButton } from './shared';
 import type { ActivityKind } from '../theme/tokens';
 
@@ -112,7 +113,7 @@ function Header() {
         <Txt serif style={{ fontSize: 34, color: colors.textPrimary }}>
           {dow} của {displayName}
         </Txt>
-        <Ic name="chevron" size={20} color={colors.iconSecondary} />
+        <Ic name="chevron" size={20} color={colors.iconSecondary} style={{ transform: [{ rotate: '90deg' }] }} />
       </Pressable>
 
       <Txt style={{ fontSize: 13, color: colors.textSecondary }}>
@@ -209,6 +210,19 @@ function LeapCard() {
   const ctx = useApp();
   const { state } = useBaby();
   const pct = state.leapTotal > 0 ? Math.min(1, Math.max(0, state.leapDay / state.leapTotal)) : 0;
+  /* Figma labels the rail with the dates the leap opened and is due to
+     close, not week numbers — a date is something a mother can place
+     against her own week. Both are derived from how far into the leap
+     today is. */
+  const dayMs = 24 * 60 * 60 * 1000;
+  /* Built by hand rather than with toLocaleDateString: the vi-VN short date
+     comes back as "06-12", and the design writes 16/11. */
+  const dmy = (t: number) => {
+    const d = new Date(t);
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+  const startLabel = dmy(Date.now() - (state.leapDay - 1) * dayMs);
+  const endLabel = dmy(Date.now() + Math.max(0, state.leapTotal - state.leapDay) * dayMs);
 
   return (
     <View style={[{ backgroundColor: colors.bgElevated, borderRadius: radii.lg, padding: 20, gap: 16 }, shadows.card]}>
@@ -269,9 +283,9 @@ function LeapCard() {
           />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Tuần {state.leap.range[0]}</Txt>
+          <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Bắt đầu {startLabel}</Txt>
           <Txt style={{ fontSize: 11, fontWeight: '600', color: colors.textPrimary }}>Hôm nay</Txt>
-          <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Tuần {state.leap.range[1]}</Txt>
+          <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>~{endLabel}</Txt>
         </View>
       </View>
 
@@ -337,51 +351,79 @@ function TodayAction() {
   );
 }
 
-/* ---------- Block 4 · Three stat tiles ---------- */
+/* ---------- Block 4 · Three stat tiles ----------
+   Figma shows a count, then one line of context: "5 cữ" over
+   "470 ml · 2g15 trước". The engine's own stat strings are a sentence
+   long and were written for the old full-width rows, so the numbers
+   here come from the logs and the normal range is the fallback when
+   nothing has been recorded yet. */
+const H_MIN = /(\d+)\s*gi[ờo]/i;
+const M_MIN = /(\d+)\s*ph[uú]t/i;
+
+/** Minutes encoded in a sleep entry's detail, e.g. "1 giờ 30 phút". */
+function minutesOf(detail: string): number {
+  const h = H_MIN.exec(detail);
+  const m = M_MIN.exec(detail);
+  if (!h && !m) return 0;
+  return (h ? parseInt(h[1], 10) * 60 : 0) + (m ? parseInt(m[1], 10) : 0);
+}
+
 function StatsRow() {
-  const { colors } = useTheme();
   const ctx = useApp();
   const { state } = useBaby();
   const { todayCount, logs } = useLogs();
 
-  const lastAgo = (type: string) => {
-    const l = logs.find(e => e.type === type);
-    return l ? agoOf(l.at) : null;
-  };
-
   const tiles = useMemo(() => {
-    const byId = (id: string) => state.dailyStats.find(s => s.id === id);
-    const feed = byId('feed');
-    const sleep = byId('sleep');
-    const diaper = byId('diaper');
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const today = logs.filter(l => l.at >= startOfDay.getTime());
+    const lastAgo = (type: string) => {
+      const l = logs.find(e => e.type === type);
+      return l ? agoOf(l.at) : null;
+    };
+
+    const r = state.statRanges;
+    const feedN = todayCount('feed');
+    const sleepMin = today.filter(l => l.type === 'sleep').reduce((n, l) => n + minutesOf(l.detail), 0);
+    const diaperN = todayCount('diaper');
     const feedAgo = lastAgo('feed');
     const diaperAgo = lastAgo('diaper');
+
     return [
       {
         kind: 'feed' as ActivityKind,
         label: 'Cữ ăn',
-        value: `${todayCount('feed')} cữ`,
-        sub: feedAgo ? `${feed?.note ?? ''} ${feedAgo}`.trim() : feed?.range ?? '—',
+        value: `${feedN} cữ`,
+        sub: feedAgo ? `Gần nhất ${feedAgo}` : `Thường ${r.feed.lo}–${r.feed.hi} cữ`,
       },
       {
         kind: 'sleep' as ActivityKind,
         label: 'Giấc ngủ',
-        value: sleep?.value ?? '—',
-        sub: sleep?.range ? `Thường ${sleep.range}` : '—',
+        value: sleepMin > 0 ? `${Math.floor(sleepMin / 60)}g${String(sleepMin % 60).padStart(2, '0')}` : `${todayCount('sleep')} giấc`,
+        sub: `Thường ${r.sleep.lo}–${r.sleep.hi} giờ`,
       },
       {
         kind: 'diaper' as ActivityKind,
         label: 'Tã',
-        value: `${todayCount('diaper')} lần`,
-        sub: diaperAgo ? `Gần nhất ${diaperAgo}` : diaper?.range ?? '—',
+        value: `${diaperN} lần`,
+        sub: diaperAgo ? `Gần nhất ${diaperAgo}` : `Thường ${r.diaper.lo}–${r.diaper.hi} lần`,
       },
     ];
-  }, [state.dailyStats, todayCount, logs]);
+  }, [state.statRanges, todayCount, logs]);
 
   return (
     <View style={{ gap: 12 }}>
       <SectionHeader title="Hôm nay đến giờ" action="Xem tất cả" onAction={() => ctx.go('history')} />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      {/* Three 164pt tiles do not fit 350pt of screen, and the Figma frame
+          shows the third one cut off at the edge: the row scrolls. Squeezing
+          them to a third each left no room beside a 32pt icon for the word
+          "Giấc ngủ". */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 12, paddingRight: 20 }}
+        style={{ marginHorizontal: -20, paddingHorizontal: 20 }}
+      >
         {tiles.map(t => (
           <StatTile
             key={t.kind}
@@ -392,7 +434,7 @@ function StatsRow() {
             onPress={() => ctx.openSheet('quicklog')}
           />
         ))}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -429,7 +471,15 @@ function RecentList() {
   );
 }
 
-/* ---------- Screen ---------- */
+/* ---------- Screen ----------
+   Blocks fade up 10px, 50ms apart, exactly once per mount — the spec's
+   "vào màn". Reduce Motion is handled inside useEnter. */
+function Block({ i, children }: { i: number; children: React.ReactNode }) {
+  const enter = useEnter(i);
+  return <Animated.View style={enter}>{children}</Animated.View>;
+}
+
+
 export function TodayScreen() {
   const { colors } = useTheme();
   const { state } = useBaby();
@@ -445,11 +495,11 @@ export function TodayScreen() {
       >
         <Header />
         <View style={{ paddingTop: 20, paddingHorizontal: 20, gap: 28 }}>
-          <StatusStrip />
-          {inLeap ? <LeapCard /> : <BetweenLeaps />}
-          <TodayAction />
-          <StatsRow />
-          <RecentList />
+          <Block i={0}><StatusStrip /></Block>
+          <Block i={1}>{inLeap ? <LeapCard /> : <BetweenLeaps />}</Block>
+          <Block i={2}><TodayAction /></Block>
+          <Block i={3}><StatsRow /></Block>
+          <Block i={4}><RecentList /></Block>
         </View>
       </ScrollView>
     </View>

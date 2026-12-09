@@ -11,7 +11,7 @@
    per-second re-render here only drives the display.
    ============================================================ */
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { AppBar, ChipV2, Ic, PillButton, TimeStepper } from '../components';
 import { BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
@@ -36,7 +36,9 @@ function Clock({ ms, running }: { ms: number; running: boolean }) {
       {running ? (
         <View style={{ width: 10, height: 10, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accentPrimary }} />
-          <View
+          {/* Animated.View, not View: the breath style carries interpolations,
+              and a plain View rejects them with "scale must be a number". */}
+          <Animated.View
             style={[
               { position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accentPrimary },
               breath,

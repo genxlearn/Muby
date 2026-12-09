@@ -1,10 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { Ic, IconName } from './Icon';
+import { DUR, EASE, usePressScale, useReduceMotion } from '../theme/motion';
 import type { Tab } from '../navigation/AppContext';
 
 /* ---------- Bottom Nav v2 (Figma: Components › 03 · MVP v2.1 › Bottom Nav v2) ----------
@@ -18,6 +19,30 @@ const NAV_TABS: { id: Tab; icon: IconName; label: string }[] = [
   { id: 'growth', icon: 'growth', label: 'Lớn khôn' },
   { id: 'community', icon: 'users', label: 'Cộng đồng' },
 ];
+
+/* The selected tab's width snaps rather than animating. That looks like a
+   contradiction with "tab đang chọn giãn ra, 220ms" in the motion spec until
+   you read its Không-làm list, which settles it twice over: "không animate độ
+   rộng" and "tab chỉ hiện dần chữ". So the pill resizes at once and only the
+   label fades in. */
+function TabLabel({ children }: { children: string }) {
+  const { colors } = useTheme();
+  const reduce = useReduceMotion();
+  const v = React.useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  React.useEffect(() => {
+    if (reduce) { v.setValue(1); return; }
+    const a = Animated.timing(v, { toValue: 1, duration: DUR.tab, easing: EASE, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [reduce, v]);
+  return (
+    <Animated.View style={{ opacity: v }}>
+      <Txt numberOfLines={1} style={{ fontSize: 11, lineHeight: 13, fontWeight: '500', color: colors.accentPrimary }}>
+        {children}
+      </Txt>
+    </Animated.View>
+  );
+}
 
 const BAR_H = 64; // 52px items + 6px vertical padding
 const FAB_SIZE = 56;
@@ -107,11 +132,7 @@ export function BottomNav({
                 }}
               >
                 <Ic name={it.icon} size={24} color={on ? colors.accentPrimary : colors.textPrimary} />
-                {on ? (
-                  <Txt numberOfLines={1} style={{ fontSize: 11, lineHeight: 13, fontWeight: '500', color: colors.accentPrimary }}>
-                    {it.label}
-                  </Txt>
-                ) : null}
+                {on ? <TabLabel>{it.label}</TabLabel> : null}
               </Pressable>
             );
           })}
