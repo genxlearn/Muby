@@ -52,10 +52,22 @@ function greeting(h = new Date().getHours()): string {
 }
 
 /* ---------- Glow: the warm wash behind the header ---------- */
+/** #RRGGBB plus an alpha, as the rgba() string LinearGradient wants. */
+function alpha(hex: string, a: number): string {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+/* The warm wash behind the header. Figma gives it its own value per mode
+   - peach over white, a near-black warm tint over the dark canvas - so it
+   reads from the tokens rather than carrying the light colours in code,
+   where in dark mode they turned the whole top band muddy and swallowed
+   the greeting. */
 function Glow() {
+  const { colors } = useTheme();
   return (
     <LinearGradient
-      colors={['rgba(255,214,194,0.65)', 'rgba(255,189,190,0.18)', 'rgba(255,255,255,0)']}
+      colors={[alpha(colors.glowPeach, 0.65), alpha(colors.glowPink, 0.18), alpha(colors.glowPink, 0)]}
       locations={[0, 0.55, 1]}
       style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 280 }}
       pointerEvents="none"

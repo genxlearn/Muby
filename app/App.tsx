@@ -12,6 +12,7 @@ import { Paywall } from './src/screens/me';
 import { QuickLogSheet, SoothingSheet } from './src/screens/sheets';
 import { BabyProvider, useBaby } from './src/state/BabyContext';
 import { LogProvider } from './src/state/LogContext';
+import { TimerProvider } from './src/state/TimerContext';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { ThemeMode } from './src/theme/tokens';
 import { useAppFonts } from './src/theme/useAppFonts';
@@ -118,7 +119,9 @@ function Root() {
       <AuthProvider>
         <BabyProvider>
           <LogProvider>
-            <Gate mode={mode} setThemeMode={setMode} />
+            <TimerProvider>
+              <Gate mode={mode} setThemeMode={setMode} />
+            </TimerProvider>
           </LogProvider>
         </BabyProvider>
       </AuthProvider>
