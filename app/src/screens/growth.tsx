@@ -13,6 +13,11 @@ import {
   ButtonText,
   Card,
   Chip,
+  ChipV2,
+  BongInsight,
+  IconTile,
+  RowV2,
+  Tag,
   EmptyState,
   Flower,
   FlowerField,
@@ -111,17 +116,36 @@ const EMPTY_META: Record<Metric, { heading: string; helper: string; cta: string;
   diaper: { heading: 'Chưa có lần thay tã nào', helper: 'Tã ướt đều đặn là dấu hiệu bé bú đủ — ghi lại để cùng theo dõi nhé 💛', cta: '+ Ghi tã' },
 };
 
-/** Metric chip strip — shared by the normal and empty growth screens. */
+/** The screen's own header: "Lớn khôn" over the baby's age, as the D1
+ *  frame has it. The tab title says which tab you are in; the avatar
+ *  that used to sit beside it belongs on Hôm nay, which is where the
+ *  mother opens her own screen from. */
+function GrowthHeader() {
+  const { colors } = useTheme();
+  const { state: st, displayName } = useBaby();
+  return (
+    <View style={{ marginBottom: 16 }}>
+      <Txt serif style={{ fontSize: 40, letterSpacing: -0.4, color: colors.textPrimary }}>Lớn khôn</Txt>
+      <Txt style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>
+        {displayName} · {st.ageLabel}
+      </Txt>
+    </View>
+  );
+}
+
+/** Metric chip strip — shared by the normal and empty growth screens.
+ *  ChipV2, not the filled Chip: the frame keeps the coral fill for
+ *  things you press to act, and uses a tint for what is merely chosen. */
 function MetricChips({ metric, onPick }: { metric: Metric; onPick: (m: Metric) => void }) {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -20, marginTop: -8, marginBottom: 14, flexGrow: 0 }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14 }}
+      style={{ marginHorizontal: -20, marginBottom: 20, flexGrow: 0 }}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
     >
       {METRIC_TABS.map((t) => (
-        <Chip key={t.id} active={metric === t.id} onPress={() => onPick(t.id)}>{t.label}</Chip>
+        <ChipV2 key={t.id} label={t.label} selected={metric === t.id} onPress={() => onPick(t.id)} />
       ))}
     </ScrollView>
   );
@@ -142,11 +166,53 @@ const LOG_TITLE: Record<Metric, string> = {
   diaper: 'tã',
 };
 
+
+/** Vietnamese writes decimals with a comma: 6,2 kg. */
+const vn = (n: number) => String(n).replace('.', ',');
+
+/* The two measurement tiles under the chart: the current figure and how
+   far it moved since the measurement before it. */
+function MeasureTiles({
+  weight,
+  height,
+  dW,
+  dH,
+}: {
+  weight: number | null;
+  height: number | null;
+  dW: number | null;
+  dH: number | null;
+}) {
+  const { colors, radii, shadows } = useTheme();
+  const tile = (icon: 'growth', label: string, value: string, delta: number | null, unit: string) => (
+    <View style={[{ flex: 1, backgroundColor: colors.bgElevated, borderRadius: radii.lg, padding: 16, gap: 10 }, shadows.card]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <IconTile name={icon} bg={colors.activity.growth.bg} fg={colors.activity.growth.fg} />
+        <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{label}</Txt>
+      </View>
+      <Txt style={{ fontSize: 24, fontWeight: '600', color: colors.textPrimary }}>{value}</Txt>
+      {delta != null ? (
+        <Txt style={{ fontSize: 13, color: delta >= 0 ? colors.success : colors.textSecondary }}>
+          {delta >= 0 ? '↑' : '↓'} {vn(Math.abs(Math.round(delta * 10) / 10))} {unit}
+        </Txt>
+      ) : (
+        <Txt style={{ fontSize: 13, color: colors.textMuted }}>Lần đo đầu</Txt>
+      )}
+    </View>
+  );
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
+      {tile('growth', 'Cân nặng', weight != null ? `${vn(weight)} kg` : '—', dW, 'kg')}
+      {tile('growth', 'Chiều cao', height != null ? `${vn(height)} cm` : '—', dH, 'cm')}
+    </View>
+  );
+}
+
 export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {}) {
   const { colors, radii } = useTheme();
   const ctx = useApp();
   const [metric, setMetric] = useState<Metric>(initialMetric || 'weight');
-  const { state: st, baby } = useBaby();
+  const { state: st, baby, displayName } = useBaby();
   const logs = useLogs();
   const isMeasure = metric === 'weight' || metric === 'height';
   const sex = sexOf(baby?.gender);
@@ -154,9 +220,9 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
   const MEASURE_LOG = logs.measurements.map((r) => ({
     date: dayLabel(r.at),
     label: [
-      r.weight != null ? `${r.weight} kg` : null,
-      r.height != null ? `${r.height} cm` : null,
-      r.head != null ? `${r.head} cm vòng đầu` : null,
+      r.weight != null ? `${vn(r.weight)} kg` : null,
+      r.height != null ? `${vn(r.height)} cm` : null,
+      r.head != null ? `${vn(r.head)} cm vòng đầu` : null,
     ]
       .filter(Boolean)
       .join(' · '),
@@ -178,13 +244,56 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
       : undefined;
 
   const META: Record<Metric, { latest: string; sub: string; band: string }> = {
-    weight: { latest: latestW != null ? `${latestW} kg` : '—', sub: wV.text, band: 'Vùng khoẻ mạnh theo WHO' },
-    height: { latest: latestH != null ? `${latestH} cm` : '—', sub: hV.text, band: 'Vùng khoẻ mạnh theo WHO' },
+    weight: { latest: latestW != null ? `${vn(latestW)} kg` : '—', sub: wV.text, band: 'Vùng khoẻ mạnh theo WHO' },
+    height: { latest: latestH != null ? `${vn(latestH)} cm` : '—', sub: hV.text, band: 'Vùng khoẻ mạnh theo WHO' },
     feed: { latest: `${logs.todayCount('feed')} cữ hôm nay`, sub: 'Bé đang bú đủ — yên tâm nhé mama 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
     sleep: { latest: `${logs.todayCount('sleep')} giấc hôm nay`, sub: 'Ngủ ít hơn chút trong leap là bình thường 💛', band: 'Khoảng thường gặp ở bé cùng tuổi' },
     diaper: { latest: `${logs.todayCount('diaper')} tã hôm nay`, sub: 'Tã ướt đều đặn = bé bú đủ 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
   };
   const m = META[metric];
+
+  /* Everything the measurement blocks need, derived from the log rather
+     than stored: the date of the last measurement, how far each figure
+     moved since the one before it, and a one-line read on the trend. */
+  const CHART_TITLE: Record<Metric, string> = {
+    weight: 'Cân nặng theo tuổi',
+    height: 'Chiều cao theo tuổi',
+    feed: 'Cữ ăn 7 ngày qua',
+    sleep: 'Giấc ngủ 7 ngày qua',
+    diaper: 'Tã 7 ngày qua',
+  };
+  const lastMeasuredAt = logs.measurements[0]?.at;
+  const measuredOn = lastMeasuredAt
+    ? `${String(new Date(lastMeasuredAt).getDate()).padStart(2, '0')}/${String(new Date(lastMeasuredAt).getMonth() + 1).padStart(2, '0')}`
+    : '—';
+  const prevOf = (key: 'weight' | 'height') => {
+    const vals = logs.measurements.filter((r) => r[key] != null);
+    return vals.length > 1 ? (vals[1][key] as number) : null;
+  };
+  const prevW = prevOf('weight');
+  const prevH = prevOf('height');
+  const deltaW = latestW != null && prevW != null ? latestW - prevW : null;
+  const deltaH = latestH != null && prevH != null ? latestH - prevH : null;
+
+  const activeV = metric === 'height' ? hV : wV;
+  const rising = metric === 'height' ? (deltaH ?? 0) > 0 : (deltaW ?? 0) > 0;
+  const verdictTag =
+    activeV.tone === 'good'
+      ? rising
+        ? { label: 'Đều đặn', bg: colors.successSoft, fg: colors.success }
+        : { label: 'Trong vùng chuẩn', bg: colors.successSoft, fg: colors.success }
+      : activeV.tone === 'unknown'
+        ? null
+        : { label: 'Hỏi bác sĩ', bg: colors.bgAccentSoft, fg: colors.textBrand };
+
+  /* Only said once there is a trend to speak of - two points are a line,
+     one is a dot. */
+  const insight =
+    logs.measurements.length >= 2 && activeV.tone === 'good'
+      ? rising
+        ? `${displayName} đang lớn đều trong vùng chuẩn — chính sự đều đặn mới quan trọng, không phải con số.`
+        : `${displayName} vẫn ở trong vùng chuẩn. Một lần đo chững lại là bình thường; mama nhìn cả đường cong nhé.`
+      : null;
   const inRange = stat ? stat.num >= stat.lo && stat.num <= stat.hi : false;
   const pos = stat ? Math.min(100, Math.max(0, ((stat.num - stat.lo) / (stat.hi - stat.lo)) * 60 + 20)) : 0;
   const dailyLog = !isMeasure
@@ -212,8 +321,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
     return (
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: NAV_CLEARANCE }}>
         <View style={{ paddingTop: 6, paddingHorizontal: 20, paddingBottom: 16 }}>
-          <TabHeader title="Bé lớn lên" style={{ marginBottom: 24 }} />
-          <Txt style={{ fontSize: 15.5, fontWeight: '700', color: colors.textPrimary, marginBottom: 12, marginHorizontal: 2 }}>Đường lớn của bé</Txt>
+          <GrowthHeader />
           <MetricChips metric={metric} onPick={setMetric} />
           <EmptyState emotion="curious" onesie="sage" heading={em.heading} helper={em.helper} />
           <ButtonPrimary onPress={() => (em.measure ? ctx.go('measure') : ctx.openSheet('quicklog'))}>{em.cta}</ButtonPrimary>
@@ -225,9 +333,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
   return (
     <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: NAV_CLEARANCE }}>
       <View style={{ paddingTop: 6, paddingHorizontal: 20 }}>
-        <TabHeader title="Bé lớn lên" style={{ marginBottom: 24 }} />
-
-        <Txt style={{ fontSize: 15.5, fontWeight: '700', color: colors.textPrimary, marginBottom: 12, marginHorizontal: 2 }}>Đường lớn của bé</Txt>
+        <GrowthHeader />
         <MetricChips metric={metric} onPick={setMetric} />
 
         {/* HÔM NAY — chỉ số đối chiếu của tab đang chọn (cữ ăn / ngủ / tã) */}
@@ -273,40 +379,82 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
             </Banner>
           </Card>
         ) : (
-          /* Số mới nhất — cho cân nặng / chiều cao */
-          <Card pad={16} style={{ marginBottom: 24, backgroundColor: colors.bgAccentSoft }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <BongFace emotion="blissful" size={56} ring />
-              <View>
-                <Txt serif style={{ fontSize: 26, fontWeight: '600', color: colors.textPrimary }}>{m.latest}</Txt>
-                <Txt style={{ fontSize: 14, color: colors.textSecondary, marginTop: 2 }}>{m.sub}</Txt>
-              </View>
+          /* D1's opening: the date it was taken, the question a mother is
+             actually asking, the figure, and what it means.
+
+             The frame writes "Bách phân vị 52" here. The WHO table in this
+             app carries a lo-hi band per month, not the LMS parameters a
+             percentile needs, so that number cannot be computed - and a
+             made-up percentile about a real baby is worse than none. The
+             sentence says where the figure sits in the band instead. */
+          <View style={{ marginBottom: 24, gap: 6 }}>
+            <Txt style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: colors.textMuted }}>
+              ĐO NGÀY {measuredOn}
+            </Txt>
+            <Txt serif style={{ fontSize: 22, lineHeight: 30, color: colors.textPrimary }}>
+              {displayName} có đang lớn đều?
+            </Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>
+              <Txt style={{ fontSize: 40, fontWeight: '600', letterSpacing: -0.8, color: colors.textPrimary }}>
+                {m.latest}
+              </Txt>
+              {verdictTag ? (
+                <Tag label={verdictTag.label} bg={verdictTag.bg} fg={verdictTag.fg} />
+              ) : null}
             </View>
-          </Card>
+            <Txt style={{ fontSize: 14, lineHeight: 22, color: colors.textSecondary }}>{m.sub}</Txt>
+          </View>
         )}
 
         {/* CHART */}
-        <Card pad={14} style={{ marginBottom: 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: colors.intensity[1], opacity: 0.7 }} />
-            <Txt style={{ fontSize: 12.5, color: colors.textSecondary, fontWeight: '600' }}>{m.band}</Txt>
-            <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: colors.accentPrimary }} />
-              <Txt style={{ fontSize: 12.5, color: colors.accentPrimary, fontWeight: '600' }}>Bé</Txt>
-            </View>
+        <Card pad={16} style={{ marginBottom: 24 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+            <Txt style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
+              {CHART_TITLE[metric]}
+            </Txt>
+            <Pressable onPress={() => ctx.go('history')} hitSlop={8} accessibilityRole="button">
+              <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Tất cả biểu đồ</Txt>
+            </Pressable>
           </View>
           <GrowthChart set={chartSet} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingHorizontal: 2 }}>
-            <Txt style={{ fontSize: 11.5, color: colors.textMuted, fontWeight: '600' }}>Mới sinh</Txt>
-            <Txt style={{ fontSize: 11.5, color: colors.textMuted, fontWeight: '600' }}>Hiện tại · {st.ageLabel}</Txt>
+            <Txt style={{ fontSize: 11.5, color: colors.textMuted }}>Mới sinh</Txt>
+            <Txt style={{ fontSize: 11.5, color: colors.textMuted }}>Hiện tại · {st.ageLabel}</Txt>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: colors.accentPrimary }} />
+              <Txt style={{ fontSize: 12, color: colors.textSecondary }}>{displayName}</Txt>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: colors.intensity[1], opacity: 0.7 }} />
+              <Txt style={{ fontSize: 12, color: colors.textSecondary }}>{m.band}</Txt>
+            </View>
           </View>
         </Card>
+
+        {isMeasure ? (
+          <MeasureTiles weight={latestW} height={latestH} dW={deltaW} dH={deltaH} />
+        ) : null}
+
+        {isMeasure && insight ? (
+          <View style={{ marginBottom: 24 }}>
+            <BongInsight
+              label={`BỐNG NHẬN THẤY · TỪ ${logs.measurements.length} LẦN ĐO`}
+              quote={insight}
+              source="Theo chuẩn tăng trưởng WHO"
+              onPress={() => ctx.go('library')}
+            />
+          </View>
+        ) : null}
 
         {/* NHẬT KÝ theo tab */}
         <View style={{ marginBottom: 24 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 }}>
-            <Txt style={{ fontSize: 15.5, fontWeight: '700', color: colors.textPrimary }}>Nhật ký {LOG_TITLE[metric]}</Txt>
-            <ButtonText onPress={() => ctx.go('history')} style={{ padding: 0 }}>Xem tất cả →</ButtonText>
+            <Txt serif style={{ fontSize: 22, color: colors.textPrimary }}>
+              {isMeasure ? 'Các lần đo' : `Nhật ký ${LOG_TITLE[metric]}`}
+            </Txt>
+            <ButtonText onPress={() => ctx.go('history')} style={{ padding: 0 }}>Xem tất cả</ButtonText>
           </View>
           {dailyLog ? (
             dailyLog.length ? (
@@ -335,17 +483,31 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
               </Card>
             )
           ) : (
-            <Card pad={6}>
+            <Card pad={0} style={{ paddingHorizontal: 16 }}>
               {MEASURE_LOG.map((r, i) => (
                 <View key={i} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSubtle }}>
-                  <ListRow icon="📏" title={r.label} sub={r.date} right={<Ic name="chevron" size={16} color={colors.textMuted} />} />
+                  <RowV2
+                    leading={<IconTile name="growth" bg={colors.activity.growth.bg} fg={colors.activity.growth.fg} />}
+                    title={r.label}
+                    sub={r.date}
+                    chevron
+                  />
                 </View>
               ))}
             </Card>
           )}
         </View>
       </View>
-      <View style={{ paddingHorizontal: 20 }}>
+      <View style={{ paddingHorizontal: 20, gap: 24 }}>
+        <Card pad={0} style={{ paddingHorizontal: 16 }}>
+          <RowV2
+            leading={<IconTile name="sparkle" bg={colors.aiTonal} fg={colors.ai} />}
+            title="Thư viện cho mama"
+            sub={`Bài viết theo đúng tuổi của ${displayName}`}
+            chevron
+            onPress={() => ctx.go('library')}
+          />
+        </Card>
         <ButtonPrimary onPress={() => (isMeasure ? ctx.go('measure') : ctx.openSheet('quicklog'))}>
           {isMeasure ? '+ Thêm đo lường' : '+ Ghi nhanh'}
         </ButtonPrimary>
@@ -390,7 +552,7 @@ export function MeasureScreen() {
   const { colors, radii } = useTheme();
   const ctx = useApp();
   const logs = useLogs();
-  const { state: st, baby } = useBaby();
+  const { state: st, baby, displayName } = useBaby();
   const [w, setW] = useState('');
   const [h, setH] = useState('');
   const [hd, setHd] = useState('');
