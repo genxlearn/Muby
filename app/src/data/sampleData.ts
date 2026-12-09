@@ -83,7 +83,11 @@ export const LEAPS: Leap[] = [
     prepSigns: ['với tay nhưng chưa trúng', 'bi bô đổi giọng liên tục'],
   },
   {
-    n: 4, world: 'Sự kiện', fullName: 'Bé bắt đầu hiểu "chuyện gì xảy ra tiếp theo"', wk: 19, range: [14.5, 19.5],
+    /* fullName follows the same "Thế giới X" pattern as the other nine, which
+     is also what both Figma frames that show Leap 4 are titled. It used to
+     hold the sentence 'Bé bắt đầu hiểu "chuyện gì xảy ra tiếp theo"'; desc
+     below already says that, at more length. */
+  n: 4, world: 'Sự kiện', fullName: 'Thế giới sự kiện', wk: 19, range: [14.5, 19.5],
     skill: 'hiểu một chuỗi hành động là một "câu chuyện" trọn vẹn',
     desc: 'Trước đây với bé, mọi thứ là từng mảnh rời rạc. Giờ con bắt đầu hiểu chúng nối liền nhau:\nThả đồ chơi → nghe "cạch" → nhìn nó lăn đi. Với con đó là cả một khám phá!\nVì thế giới bỗng "nhiều chuyện" hơn hẳn, bé dễ mệt và cần mẹ hơn bình thường.',
     symptoms: ['Khóc nhiều hơn bình thường', 'Bám mẹ không rời', 'Ngủ ngắn, hay tỉnh giấc', 'Bú thất thường'],
@@ -317,6 +321,13 @@ export const INTENSITY_COPY: Record<number, IntensityCopy> = {
 
 /* leap phase — computed from day/total (đầu / đỉnh / cuối) */
 export interface LeapPhase { key: 'start' | 'peak' | 'end'; name: string; desc: string }
+/** The whole weeks that fall entirely inside a leap's window.
+ *  The data carries half-weeks (Leap 4 is 14.5-19.5); a mother reads
+ *  weeks as whole numbers, so 14.5-19.5 is written "Tuần 15-19". */
+export function weekRange(range: [number, number]): string {
+  return `Tuần ${Math.ceil(range[0])}\u2013${Math.floor(range[1])}`;
+}
+
 export function leapPhase(day: number, total: number): LeapPhase {
   const r = day / total;
   if (r < 0.3) return { key: 'start', name: 'những ngày đầu', desc: 'Bé có thể khóc nhiều hơn, bám mẹ hơn, cáu kỉnh hơn — 3 dấu hiệu quen thuộc báo leap bắt đầu. Không phải do bạn làm gì cả.' };

@@ -96,6 +96,14 @@ export interface ThemeColors {
   intensity: Record<1 | 2 | 3 | 4 | 5, string>;
   intensityInk: Record<1 | 2 | 3 | 4 | 5, string>;
 
+  /* ---- The same five levels as a filled calendar cell ----
+     The bar ramp above is read at 20x4pt, so levels 1-2 are saturated
+     greens. A 46pt cell carrying a number needs the quiet end of the
+     ramp to be a tint instead, which is what the Figma calendar frame
+     draws - and those two tints are already in the palette as the
+     nappy and growth activity colours, fg included. */
+  intensityCell: Record<1 | 2 | 3 | 4 | 5, ActivityColor>;
+
   /* ---- Character Bống ----
      Not part of Foundations — Bống's own art palette, carried over
      from v1 unchanged. */
@@ -194,6 +202,14 @@ const lightColors: ThemeColors = {
     growth: { bg: '#FEF5E0', fg: '#CFA101' },
   },
 
+  intensityCell: {
+    1: { bg: '#E3FDF2', fg: '#099D78' },
+    2: { bg: '#FEF5E0', fg: '#CFA101' },
+    3: { bg: leapRamp[3], fg: '#222222' },
+    4: { bg: leapRamp[4], fg: '#FFFFFF' },
+    5: { bg: leapRamp[5], fg: '#FFFFFF' },
+  },
+
   intensity: leapRamp,
   intensityInk: leapInk,
   ...character,
@@ -255,6 +271,14 @@ const darkColors: ThemeColors = {
     sleep: { bg: '#172535', fg: '#5FACFE' },
     diaper: { bg: '#112921', fg: '#07C496' },
     growth: { bg: '#28230F', fg: '#CFA101' },
+  },
+
+  intensityCell: {
+    1: { bg: '#112921', fg: '#07C496' },
+    2: { bg: '#28230F', fg: '#CFA101' },
+    3: { bg: leapRamp[3], fg: '#222222' },
+    4: { bg: leapRamp[4], fg: '#FFFFFF' },
+    5: { bg: leapRamp[5], fg: '#FFFFFF' },
   },
 
   intensity: leapRamp,

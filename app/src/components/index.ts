@@ -33,5 +33,8 @@ export {
   RowV2,
   StatTile,
   PillButton,
+  IntensityPill,
+  ForecastRowV2,
+  BongInsight,
 } from './v2';
 export { TimeStepper } from './TimeStepper';

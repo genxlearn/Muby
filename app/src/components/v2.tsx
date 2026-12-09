@@ -17,6 +17,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { usePressScale } from '../theme/motion';
 import type { ActivityKind } from '../theme/tokens';
+import { BongFace, INTENSITY_BONG } from '../mascot/Bong';
 
 /* ---------- Section header: Fraunces 22/400 + a way deeper ---------- */
 export function SectionHeader({
@@ -298,5 +299,114 @@ export function PillButton({
         <Txt style={{ fontSize: 15, fontWeight: '600', color: fg }}>{label}</Txt>
       </Animated.View>
     </Pressable>
+  );
+}
+
+/* ============================================================
+   Pieces the B1 leap card and the Leap tab both draw.
+
+   They were written inside Today.tsx for B1, but the Figma C1 frame
+   puts the same forecast row and the same intensity pill on the Leap
+   tab, so they live here rather than being drawn twice.
+   ============================================================ */
+
+const INTENSITY_LABEL: Record<number, string> = {
+  1: 'Ngày nắng',
+  2: 'Khá dễ chịu',
+  3: 'Hơi khó',
+  4: 'Có thể khá khó',
+  5: 'Có thể rất khó',
+};
+
+export function IntensityPill({ level, compact }: { level: number; compact?: boolean }) {
+  const { colors, radii } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingVertical: compact ? 3 : 5,
+        paddingLeft: 10,
+        paddingRight: 12,
+        borderRadius: radii.full,
+        backgroundColor: colors.bgElevated,
+        borderWidth: 1,
+        borderColor: colors.borderDefault,
+      }}
+    >
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.intensity[(level as 1) || 1] }} />
+      <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textPrimary }}>
+        {INTENSITY_LABEL[level] ?? INTENSITY_LABEL[3]}
+      </Txt>
+    </View>
+  );
+}
+
+/** Seven faces, each over a bar in its day's intensity colour. */
+export function ForecastRowV2({ data }: { data: { day: string; n: number; today?: boolean }[] }) {
+  const { colors, radii } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 2 }}>
+      {data.slice(0, 7).map((d, i) => (
+        <View
+          key={i}
+          style={{
+            flex: 1,
+            height: 92,
+            paddingTop: 8,
+            borderRadius: radii.md,
+            alignItems: 'center',
+            gap: 10,
+            backgroundColor: d.today ? colors.bgAccentSoft : 'transparent',
+            borderWidth: d.today ? 1 : 0,
+            borderColor: colors.accentPrimary,
+          }}
+        >
+          <Txt style={{ fontSize: 11, fontWeight: '500', color: d.today ? colors.textBrand : colors.textSecondary }}>
+            {d.today ? 'Nay' : d.day}
+          </Txt>
+          <BongFace emotion={INTENSITY_BONG[d.n]?.emotion ?? 'uncertain'} size={32} />
+          <View style={{ width: 20, height: 4, borderRadius: 2, backgroundColor: colors.intensity[(d.n as 1) || 1] }} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/* The "Bống nhận thấy" card: Muby's own voice, set apart from the app's
+   by the lavender tint and the serif italic, and always carrying the
+   source line that says where the claim comes from. */
+export function BongInsight({
+  label,
+  quote,
+  source,
+  onPress,
+}: {
+  label: string;
+  quote: string;
+  source: string;
+  onPress?: () => void;
+}) {
+  const { colors, radii } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: colors.aiTonal, borderRadius: radii.lg, overflow: 'hidden' }}>
+      <View style={{ width: 4, backgroundColor: colors.ai }} />
+      <View style={{ flex: 1, padding: 16, gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ic name="sparkle" size={14} color={colors.ai} />
+          <Txt style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.6, color: colors.ai }}>{label}</Txt>
+        </View>
+        <Txt serif style={{ fontSize: 15, lineHeight: 23, fontStyle: 'italic', color: colors.textPrimary }}>{quote}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Txt style={{ flex: 1, fontSize: 12, color: colors.textSecondary }}>{source}</Txt>
+          {onPress ? (
+            <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button">
+              <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.ai }}>Chi tiết →</Txt>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </View>
   );
 }

@@ -26,6 +26,8 @@ import {
   StatTile,
   ActivityTile,
   IconTile,
+  IntensityPill,
+  ForecastRowV2,
 } from '../components';
 import { INTENSITY_BONG, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
@@ -179,32 +181,6 @@ function StatusStrip() {
 }
 
 /* ---------- Block 2 · The leap card ---------- */
-function IntensityPill({ level }: { level: number }) {
-  const { colors, radii } = useTheme();
-  const LABEL: Record<number, string> = {
-    1: 'Ngày nắng', 2: 'Khá dễ chịu', 3: 'Hơi khó', 4: 'Có thể khá khó', 5: 'Có thể rất khó',
-  };
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        paddingVertical: 5,
-        paddingLeft: 10,
-        paddingRight: 12,
-        borderRadius: radii.full,
-        backgroundColor: colors.bgElevated,
-        borderWidth: 1,
-        borderColor: colors.borderDefault,
-      }}
-    >
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.intensity[(level as 1) || 1] }} />
-      <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textPrimary }}>{LABEL[level] ?? LABEL[3]}</Txt>
-    </View>
-  );
-}
-
 function LeapCard() {
   const { colors, radii, shadows } = useTheme();
   const ctx = useApp();
@@ -299,30 +275,7 @@ function LeapCard() {
       </View>
 
       {/* forecast */}
-      <View style={{ flexDirection: 'row', gap: 2 }}>
-        {state.forecast.slice(0, 7).map((d, i) => (
-          <View
-            key={i}
-            style={{
-              flex: 1,
-              height: 92,
-              paddingTop: 8,
-              borderRadius: radii.md,
-              alignItems: 'center',
-              gap: 10,
-              backgroundColor: d.today ? colors.bgAccentSoft : 'transparent',
-              borderWidth: d.today ? 1 : 0,
-              borderColor: colors.accentPrimary,
-            }}
-          >
-            <Txt style={{ fontSize: 11, fontWeight: '500', color: d.today ? colors.textBrand : colors.textSecondary }}>
-              {d.today ? 'Nay' : d.day}
-            </Txt>
-            <BongFace emotion={INTENSITY_BONG[d.n]?.emotion ?? 'uncertain'} size={32} />
-            <View style={{ width: 20, height: 4, borderRadius: 2, backgroundColor: colors.intensity[(d.n as 1) || 1] }} />
-          </View>
-        ))}
-      </View>
+      <ForecastRowV2 data={state.forecast} />
     </View>
   );
 }
