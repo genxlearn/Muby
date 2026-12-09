@@ -21,6 +21,7 @@ import {
   ButtonPrimary,
   ButtonText,
   Chip,
+  ChipV2,
   DateField,
   FlowerField,
   Ic,
@@ -88,6 +89,7 @@ const phoneOkRe = /^\d{9,10}$/;
 /* ---- A1 Welcome ---- */
 function A1({ go }: StepProps) {
   const { colors } = useTheme();
+  const [showTerms, setShowTerms] = useState(false);
   return (
     <AuthScaffold>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, paddingVertical: 20 }}>
@@ -104,7 +106,15 @@ function A1({ go }: StepProps) {
       </View>
       <View style={{ paddingHorizontal: 24, paddingBottom: 48 }}>
         <ButtonPrimary onPress={() => go('A2')}>Bắt đầu với số điện thoại</ButtonPrimary>
+        {/* The frame carries this line here as well as on A2: the button
+            below is where a mother first commits, so it is said there. */}
+        <Txt style={{ fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 14, lineHeight: 18 }}>
+          Khi tiếp tục, bạn đồng ý với{' '}
+          <Txt onPress={() => setShowTerms(true)} style={{ color: colors.accentPrimary, fontWeight: '600' }}>Điều khoản</Txt> &{' '}
+          <Txt onPress={() => setShowTerms(true)} style={{ color: colors.accentPrimary, fontWeight: '600' }}>Quyền riêng tư</Txt>.
+        </Txt>
       </View>
+      <TermsSheet open={showTerms} onClose={() => setShowTerms(false)} />
     </AuthScaffold>
   );
 }
@@ -514,11 +524,21 @@ function OB2({ go, draft, setDraft, finish }: ObProps) {
   };
   return (
     <AuthScaffold flowers={false}>
-      <AppBar title="Chào bé yêu!" onBack={() => go('ob1')} />
+      <AppBar title="Thông tin của bé" onBack={() => go('ob1')} />
+      {/* Two steps, and this is the second: the bar says how much is left
+          so a tired mother knows the form ends here. */}
+      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 24, marginBottom: 20 }}>
+        <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.accentPrimary }} />
+        <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.bgAccentSoft }} />
+      </View>
       <View style={{ paddingHorizontal: 24, flex: 1 }}>
-        <View style={{ alignItems: 'center', marginBottom: 16 }}>
-          <Bong emotion="curious" onesie="sage" size={104} />
-        </View>
+        {/* The frame leads with the heading and the reason, not a picture:
+            this screen asks for the one date every forecast rests on, and
+            saying why earns it. */}
+        <Txt serif style={{ fontSize: 28, lineHeight: 36, color: colors.textPrimary }}>Chào bé yêu</Txt>
+        <Txt style={{ fontSize: 15, lineHeight: 23, color: colors.textSecondary, marginTop: 4, marginBottom: 20 }}>
+          Giúp Muby tính leap và nhịp ăn ngủ đúng cho riêng bé.
+        </Txt>
         <View style={{ gap: 16 }}>
           <Input label="Tên bé (không bắt buộc)" value={draft.name} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} placeholder="VD: Bống" />
           <DateField
@@ -539,12 +559,21 @@ function OB2({ go, draft, setDraft, finish }: ObProps) {
             <Txt style={{ fontSize: 13.5, fontWeight: '600', color: colors.textSecondary, marginBottom: 7 }}>Giới tính (không bắt buộc)</Txt>
             <View style={{ flexDirection: 'row', gap: 9 }}>
               {['Bé gái', 'Bé trai', 'Chưa rõ'].map((g) => (
-                <Chip key={g} active={draft.gender === g} onPress={() => setDraft((d) => ({ ...d, gender: g }))} style={{ flex: 1 }}>{g}</Chip>
+                <View key={g} style={{ flex: 1 }}>
+                  <ChipV2 label={g} selected={draft.gender === g} onPress={() => setDraft((d) => ({ ...d, gender: g }))} />
+                </View>
               ))}
             </View>
           </View>
         </View>
-        <Banner icon="💛" tone="soft" style={{ marginTop: 18 }}>Chỉ ngày sinh là cần thiết — còn lại để sau cũng được.</Banner>
+        <Banner tone="soft" style={{ marginTop: 18, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Ic name="heart" size={18} color={colors.accentPrimary} />
+            <Txt style={{ flex: 1, fontSize: 13.5, color: colors.textSecondary, lineHeight: 20 }}>
+              Chỉ ngày sinh là cần thiết — còn lại để sau cũng được.
+            </Txt>
+          </View>
+        </Banner>
         <View style={{ paddingTop: 24, paddingBottom: 44 }}>
           <ButtonPrimary disabled={!dobIso || (!!draft.dueInput && !dueIso) || dueFar || busy} onPress={submit}>Tiếp tục</ButtonPrimary>
         </View>
