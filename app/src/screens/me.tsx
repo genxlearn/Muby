@@ -16,11 +16,13 @@ import {
   DateField,
   EmptyState,
   Ic,
+  IconTile,
   Input,
   NAV_CLEARANCE,
   Sheet,
   Toggle,
 } from '../components';
+import type { IconName } from '../components/Icon';
 import { useAuth } from '../auth/AuthContext';
 import * as D from '../data/sampleData';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
@@ -36,6 +38,7 @@ import {
 import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { useLogs } from '../state/LogContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { DueDateField, DUE_WINDOW_DAYS } from './auth';
@@ -123,15 +126,19 @@ function SettingsGroup({ title, children }: { title: string; children: React.Rea
   );
 }
 
+/** A settings row. The icon is a drawn tile, not an emoji: emoji render
+ *  differently on every OS version and cannot take the row's tint. */
 function SettingRow({
   icon,
+  tint,
   label,
   sub,
   right,
   first = false,
   onPress,
 }: {
-  icon: string;
+  icon: IconName;
+  tint?: { bg: string; fg: string };
   label: string;
   sub?: string;
   right?: React.ReactNode;
@@ -139,6 +146,7 @@ function SettingRow({
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
+  const t = tint ?? { bg: colors.bgSunken, fg: colors.iconSecondary };
   const rowStyle = {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -151,7 +159,7 @@ function SettingRow({
   };
   const content = (
     <>
-      <Txt style={{ fontSize: 18, width: 24, textAlign: 'center' }}>{icon}</Txt>
+      <IconTile name={icon} bg={t.bg} fg={t.fg} />
       <View style={{ flex: 1 }}>
         <Txt style={{ fontSize: 15, fontWeight: '500', color: colors.textPrimary }}>{label}</Txt>
         {sub ? <Txt style={{ fontSize: 12.5, color: colors.textMuted, marginTop: 1 }}>{sub}</Txt> : null}
@@ -177,6 +185,7 @@ export function MeScreen() {
   const ctx = useApp();
   const auth = useAuth();
   const { baby, displayName, state: st, saveBaby } = useBaby();
+  const logs = useLogs();
   const [reminders, setReminders] = useState(true);
   const [sheet, setSheet] = useState<null | 'baby' | 'units' | 'terms'>(null);
   const [units, setUnits] = useState('kg · cm');
@@ -234,7 +243,50 @@ export function MeScreen() {
   return (
     <View style={{ flex: 1 }}>
     <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 6, paddingHorizontal: 20, paddingBottom: NAV_CLEARANCE }}>
-      <Txt serif style={{ fontSize: 24, fontWeight: '600', color: colors.textPrimary, marginBottom: 16 }}>Mama & {displayName}</Txt>
+      {/* E1 opens centred on the pair the app is for, with the three
+          numbers that say how far they have come. */}
+      <View style={{ alignItems: 'center', gap: 8, marginBottom: 20 }}>
+        <BongFace emotion="happy" size={88} ring />
+        <Txt serif style={{ fontSize: 28, color: colors.textPrimary }}>Mama & {displayName}</Txt>
+        <Txt style={{ fontSize: 13, color: colors.textSecondary, textAlign: 'center' }}>
+          {displayName}
+          {baby?.dob ? ` · sinh ${formatDobDisplay(baby.dob)}` : ''} · {st.ageLabel}
+        </Txt>
+        <Pressable
+          onPress={openBabySheet}
+          accessibilityRole="button"
+          style={{
+            marginTop: 4,
+            paddingVertical: 8,
+            paddingHorizontal: 16,
+            minHeight: 40,
+            justifyContent: 'center',
+            borderRadius: radii.full,
+            borderWidth: 1,
+            borderColor: colors.accentPrimary,
+          }}
+        >
+          <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Sửa thông tin bé</Txt>
+        </Pressable>
+      </View>
+
+      <Card pad={16} style={{ marginBottom: 20 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {[
+            { n: String(logs.logs.length), label: 'Lần ghi' },
+            { n: String(Math.floor(st.ageWeeksFrac)), label: 'Tuần tuổi' },
+            { n: String(st.leap.n), label: 'Leap' },
+          ].map((c, i) => (
+            <React.Fragment key={c.label}>
+              {i > 0 ? <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: colors.borderSubtle }} /> : null}
+              <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                <Txt style={{ fontSize: 22, fontWeight: '600', color: colors.textPrimary }}>{c.n}</Txt>
+                <Txt style={{ fontSize: 12, color: colors.textSecondary }}>{c.label}</Txt>
+              </View>
+            </React.Fragment>
+          ))}
+        </View>
+      </Card>
 
       {/* Premium / trial state */}
       {ctx.purchased ? (
@@ -245,7 +297,7 @@ export function MeScreen() {
       ) : (
         <>
           {ctx.trial ? (
-            <Banner icon="✨" style={{ marginBottom: 12 }}>
+            <Banner icon="✨" tone="ai" style={{ marginBottom: 12 }}>
               <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 20 }}>
                 7 ngày đầu: mọi thứ đang mở · còn <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>{ctx.trial.daysLeft} ngày</Txt> · sau đó về gói Miễn phí — không trừ tiền 💛
               </Txt>
@@ -277,23 +329,15 @@ export function MeScreen() {
         </>
       )}
 
-      {/* Baby card */}
-      <Card pad={16} style={{ marginBottom: 24 }}>
-        <Pressable onPress={openBabySheet} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1 }]}>
-          <BongFace emotion="happy" size={54} ring />
-          <View style={{ flex: 1 }}>
-            <Txt style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary }}>{displayName}</Txt>
-            <Txt style={{ fontSize: 13, color: colors.textMuted, marginTop: 2 }}>{(baby?.gender || 'Chưa rõ')} · {st.ageLabel}</Txt>
-          </View>
-          <Ic name="chevron" size={18} color={colors.textMuted} />
-        </Pressable>
-      </Card>
+      {/* The baby row that used to sit here said the same thing as the
+          header and its "Sửa thông tin bé" button, so the frame drops it. */}
 
       {/* Caregivers */}
-      <SettingsGroup title="Người chăm bé">
-        <SettingRow first icon="👩" label="Mama (bạn)" sub="Chủ tài khoản" />
+      <SettingsGroup title="Gia đình">
+        <SettingRow first icon="users" label="Mama (bạn)" sub="Chủ tài khoản" />
         <SettingRow
-          icon="➕"
+          icon="users"
+          tint={colors.activity.feed}
           label="Mời bố vào cùng"
           sub="Đồng bộ gia đình — sắp có"
           onPress={() => ctx.toast('Sắp có rồi — mình sẽ báo mama ngay khi mở nhé 💛')}
@@ -301,17 +345,13 @@ export function MeScreen() {
         />
       </SettingsGroup>
 
-      {/* Display */}
-      <SettingsGroup title="Hiển thị">
-        <SettingRow first icon="🌙" label="Chế độ tối" sub="Luôn miễn phí" right={<Toggle on={dark} onPress={() => ctx.setTheme(dark ? 'light' : 'dark')} />} />
-      </SettingsGroup>
 
       {/* Security */}
       <SettingsGroup title="Bảo mật">
         {auth.faceIdSupported ? (
           <SettingRow
             first
-            icon="🙂"
+            icon="shield"
             label="Đăng nhập bằng Face ID"
             sub="Vào nhanh, không cần chờ SMS"
             right={<Toggle on={auth.faceIdEnabled} onPress={toggleFaceId} />}
@@ -319,30 +359,35 @@ export function MeScreen() {
         ) : (
           <SettingRow
             first
-            icon="🙂"
+            icon="shield"
             label="Đăng nhập bằng Face ID"
             sub="Thiết bị này chưa hỗ trợ Face ID / vân tay"
           />
         )}
       </SettingsGroup>
 
-      {/* Info & reminders */}
-      <SettingsGroup title="Thông tin & Nhắc">
-        <SettingRow first icon="🔔" label="Nhắc nhẹ nhàng" sub="Từ chính ghi chép của bạn · báo trước leap" right={<Toggle on={reminders} onPress={() => setReminders((r) => !r)} />} />
-        <SettingRow icon="📏" label="Đơn vị đo" sub={units} onPress={() => setSheet('units')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
+      {/* Settings — the frame keeps reminders, units and the theme together */}
+      <SettingsGroup title="Cài đặt">
+        <SettingRow first icon="bell" label="Nhắc nhẹ nhàng" sub="Từ chính ghi chép của bạn · báo trước leap" right={<Toggle on={reminders} onPress={() => setReminders((r) => !r)} />} />
+        <SettingRow icon="growth" tint={colors.activity.growth} label="Đơn vị đo" onPress={() => setSheet('units')} right={<Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{units}</Txt>} />
+        <SettingRow icon="moon" tint={colors.activity.sleep} label="Giao diện tối" sub="Luôn miễn phí" right={<Toggle on={dark} onPress={() => ctx.setTheme(dark ? 'light' : 'dark')} />} />
       </SettingsGroup>
 
       {/* About */}
       <SettingsGroup title="Về Muby">
-        <SettingRow first icon="💛" label="Đánh giá ứng dụng" onPress={() => ctx.toast('Cảm ơn mama! Chờ chút để mở App Store nhé 💛')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
-        <SettingRow icon="📄" label="Điều khoản & Quyền riêng tư" onPress={() => setSheet('terms')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
+        <SettingRow first icon="heart" tint={colors.activity.feed} label="Đánh giá ứng dụng" onPress={() => ctx.toast('Cảm ơn mama! Chờ chút để mở App Store nhé 💛')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
+        <SettingRow icon="shield" label="Điều khoản & Quyền riêng tư" sub="Dữ liệu của bé là của bạn" onPress={() => setSheet('terms')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
+        {/* The frame puts signing out in this card, under the number it
+            would sign you out of, rather than as a loose red link. */}
+        <SettingRow
+          icon="edit"
+          tint={{ bg: colors.bgAccentSoft, fg: colors.accentPrimary }}
+          label="Đăng xuất"
+          sub={auth.session?.phone}
+          onPress={logout}
+          right={<Ic name="chevron" size={18} color={colors.textMuted} />}
+        />
       </SettingsGroup>
-
-      <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
-        <Pressable onPress={logout} style={{ padding: 10 }}>
-          <Txt style={{ color: colors.danger, fontWeight: '600', fontSize: 14.5 }}>Đăng xuất</Txt>
-        </Pressable>
-      </View>
       <Pressable onPress={() => ctx.go('designsystem')} style={{ alignSelf: 'center', padding: 6 }}>
         <Txt style={{ textAlign: 'center', color: colors.textMuted, fontSize: 12 }}>Muby · 1.0.0</Txt>
       </Pressable>

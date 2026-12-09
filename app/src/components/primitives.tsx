@@ -369,12 +369,14 @@ export function Banner({
 }: {
   icon?: string;
   children: React.ReactNode;
-  tone?: 'soft' | 'sunken';
+  tone?: 'soft' | 'sunken' | 'ai';
   onClose?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, radii } = useTheme();
-  const bg = tone === 'soft' ? colors.bgAccentSoft : colors.bgSunken;
+  /* 'ai' is the lavender Muby speaks in — the trial note and the
+     insight cards share it, so a reader learns whose voice it is. */
+  const bg = tone === 'ai' ? colors.aiTonal : tone === 'soft' ? colors.bgAccentSoft : colors.bgSunken;
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: bg, borderRadius: radii.md }, style]}>
       {icon ? (hasIcon3D(icon) ? <Icon3D emo={icon} size={30} /> : <Txt style={{ fontSize: 16 }}>{icon}</Txt>) : null}
