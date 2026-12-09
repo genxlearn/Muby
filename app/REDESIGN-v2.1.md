@@ -143,7 +143,7 @@ Figma phân tích thẳng vào `Today.tsx` hiện tại. Đọc ở độ phân 
 
 ## 6. Thứ tự triển khai
 
-1. **Bottom Nav v2 + routing** — đụng mọi màn, làm trước
+1. **Bottom Nav v2 + routing** — đụng mọi màn, làm trước ✅ (2026-12-09)
 2. **Hôm nay v2** (B1 v2) — theo bảng di trú mục 4
 3. **Leap** nhận nội dung chuyển sang + "Bé đang học"
 4. **Ghi nhanh v2** (B4 v2) — thêm chọn giờ
@@ -154,7 +154,7 @@ Figma phân tích thẳng vào `Today.tsx` hiện tại. Đọc ở độ phân 
 ## 7. Việc còn phải làm trước khi code
 
 - [ ] Đọc page **Foundations** → đối chiếu variable thật với `src/theme/tokens.ts`
-- [ ] Đọc page **Components** → spec `Bottom Nav v2`
+- [x] Đọc page **Components** → spec `Bottom Nav v2` (xem mục 9, đã dựng ở bước 1)
 - [ ] Đọc lại **bảng di trú** mục 4 cho đủ chữ (hiện khuyết cột trái)
 - [ ] Đọc spec từng frame: B1 v2, B4 v2, C4 v2, B9, B10, F1
 - [ ] Chốt: Premium/paywall đi đâu, khi Hôm nay không được bán hàng nữa
@@ -177,3 +177,25 @@ claude mcp login plugin:figma:figma
 phải **mở session mới** mới thấy tool.
 
 Trước mỗi lần gọi `use_figma`, nạp skill `figma:figma-use` (bắt buộc).
+
+## 9. Spec `Bottom Nav v2` (đọc ở Dev Mode, 2026-12-09)
+
+Components › `03 · MVP v2.1` › `Bottom Nav v2` (node `36-346`, 4 biến thể theo `Active`).
+
+| Lớp | Spec |
+|---|---|
+| Hàng | 358×64 (màn 390, lề 16), flex ngang, `gap 12`, không nền |
+| Tabs | flex 1, cao 64, padding `6 4`, pill, `--bg-elevated`, `shadow/float: 0 8 28 rgba(35,35,35,.08)` |
+| Tab đang chọn | 104×52, padding `0 10`, cột, `gap 2`, pill, `--bg-surface`; icon 24 + nhãn `caption` Inter 11/13 w500, màu `--icon-brand` / `--text-brand` |
+| Tab thường | flex 1, cao 52, chỉ icon 24, `--icon-primary` |
+| FAB · Ghi nhanh | 56 tròn, `--bg-brand`, `shadow/fab: 0 8 20 rgba(242,100,108,.35)`, icon plus 26 `--text-on-brand` |
+
+Icon: `Icon/home`, `Icon/leap`, `Icon/growth`, `Icon/users`, `Icon/plus`.
+
+⚠️ `shadow/fab` cho thấy `--bg-brand` ≈ `#F2646C` (coral), còn `tokens.ts` đang là cam
+`#F96B26`. Code dùng token hiện có (`accentPrimary`, `bgSunken`…), nên khi đối chiếu
+Foundations xong và đổi `tokens.ts`, nav tự đổi theo.
+
+**Đọc Figma khi MCP chưa có tool:** mở file trong Chrome (đã đăng nhập, có quyền
+sửa) → bật Dev Mode (nút `</>` trên thanh công cụ) → chọn lớp ở panel Layers →
+CSS hiện trong panel Inspect, đọc được bằng text của trang.

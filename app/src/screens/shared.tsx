@@ -1,6 +1,6 @@
 /* ============================================================
    Shared screen pieces reused by Today + Leap:
-   BabyAvatar, ForecastStrip, ActionCard, EasyEducationCard,
+   BabyAvatar, MamaAvatarButton, TabHeader, ForecastStrip, ActionCard, EasyEducationCard,
    SunnyPlaySection, SymptomSheet.
    ============================================================ */
 import React, { useState } from 'react';
@@ -33,6 +33,31 @@ export function BabyAvatar({ size = 36 }: { size?: number }) {
       }}
     >
       <BongFace emotion="happy" size={size * 0.92} />
+    </View>
+  );
+}
+
+/* Mama lives behind the baby avatar at the top of every tab (Bottom Nav v2
+   dropped the Mama tab). */
+export function MamaAvatarButton({ size = 40 }: { size?: number }) {
+  const ctx = useApp();
+  return (
+    <Pressable onPress={() => ctx.go('me')} accessibilityRole="button" accessibilityLabel="Trang của mama" hitSlop={4}>
+      <BabyAvatar size={size} />
+    </Pressable>
+  );
+}
+
+/* Header row for a tab screen: avatar (→ Mama) · title · optional actions. */
+export function TabHeader({ title, right, style }: { title: string; right?: React.ReactNode; style?: object }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }, style]}>
+      <MamaAvatarButton />
+      <Txt serif numberOfLines={1} style={{ flex: 1, fontSize: 24, fontWeight: '600', color: colors.textPrimary }}>
+        {title}
+      </Txt>
+      {right}
     </View>
   );
 }

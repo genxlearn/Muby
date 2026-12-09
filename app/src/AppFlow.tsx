@@ -1,18 +1,20 @@
 /* ============================================================
-   APP FLOW — router (Muby v3).
-   Tabs: today · leap · growth · me, with the Ghi nhanh FAB in the
-   middle of the floating nav (opens the quick-log sheet).
+   APP FLOW — router (MVP v2.1).
+   Tabs: today · leap · growth · community (Bottom Nav v2), with the
+   Ghi nhanh FAB standing apart on the right (opens the quick-log sheet).
+   Mama is a stack screen opened from the avatar in each tab's header.
    ============================================================ */
 import React from 'react';
 import { View } from 'react-native';
 import { AppBar, BottomNav } from './components';
-import { useApp } from './navigation/AppContext';
+import { Tab, useApp } from './navigation/AppContext';
 import { AuthFlow, OnboardFlow } from './screens/auth';
 import { GrowthScreen, HistoryScreen, LibraryScreen, MeasureScreen } from './screens/growth';
 import { LeapDetailScreen, LeapScreen } from './screens/leap';
 import { MeScreen, NotificationsScreen } from './screens/me';
 import { EasyScreen, TodayScreen } from './screens/Today';
 import { DesignSystemScreen } from './screens/DesignSystem';
+import { CommunityScreen } from './screens/community';
 
 export function AppFlow() {
   const ctx = useApp();
@@ -40,11 +42,11 @@ export function AppFlow() {
     return <View style={{ flex: 1 }}>{stacks[route.stack] ?? <TodayScreen />}</View>;
   }
 
-  const tabs: Record<string, React.ReactNode> = {
+  const tabs: Record<Tab, React.ReactNode> = {
     today: <TodayScreen />,
     leap: <LeapScreen />,
     growth: <GrowthScreen />,
-    me: <MeScreen />,
+    community: <CommunityScreen />,
   };
   return (
     <View style={{ flex: 1 }}>

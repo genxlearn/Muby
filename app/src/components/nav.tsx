@@ -7,18 +7,25 @@ import { Txt } from '../theme/Txt';
 import { Ic, IconName } from './Icon';
 import type { Tab } from '../navigation/AppContext';
 
-/* ---------- Bottom Nav — 2 tabs + Ghi nhanh FAB + 2 tabs (Muby v3) ---------- */
-const NAV_LEFT: { id: Tab; icon: IconName; label: string }[] = [
+/* ---------- Bottom Nav v2 (Figma: Components › 03 · MVP v2.1 › Bottom Nav v2) ----------
+   A white pill holding 4 tabs, with the Ghi nhanh FAB standing apart on the
+   right. The selected tab shows icon + label on a sunken pill; the others
+   show the icon only. Mama is not a tab: it opens from the avatar in each
+   tab's header. */
+const NAV_TABS: { id: Tab; icon: IconName; label: string }[] = [
   { id: 'today', icon: 'home', label: 'Hôm nay' },
   { id: 'leap', icon: 'leap', label: 'Leap' },
-];
-const NAV_RIGHT: { id: Tab; icon: IconName; label: string }[] = [
   { id: 'growth', icon: 'growth', label: 'Lớn khôn' },
-  { id: 'me', icon: 'me', label: 'Mama' },
+  { id: 'community', icon: 'users', label: 'Cộng đồng' },
 ];
 
+const BAR_H = 64; // 52px items + 6px vertical padding
+const FAB_SIZE = 56;
+const FADE_H = 16;
+const bottomPad = (inset: number) => Math.max(inset, 12) + 8;
+
 /** Height the floating nav needs at the bottom of scrollable tab content. */
-export const NAV_CLEARANCE = 118;
+export const NAV_CLEARANCE = FADE_H + BAR_H + bottomPad(34) + 8; // 34 = iPhone home-indicator inset
 
 export function BottomNav({
   active,
@@ -29,95 +36,109 @@ export function BottomNav({
   onNav: (t: Tab) => void;
   onFab: () => void;
 }) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  // hex canvas + alpha — approximates the CSS color-mix fade above the pill
+  // hex canvas + alpha, so content scrolling under the nav fades out
   const fadeTop = colors.bgCanvas + '00';
-  const fadeBottom = colors.bgCanvas + 'E0';
-
-  const Item = ({ it }: { it: { id: Tab; icon: IconName; label: string } }) => {
-    const on = active === it.id;
-    return (
-      <Pressable
-        onPress={() => onNav(it.id)}
-        accessibilityLabel={it.label}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 3,
-          minHeight: 52,
-          borderRadius: 999,
-        }}
-      >
-        <Ic name={it.icon} size={23} sw={on ? 2.4 : 1.8} color={on ? colors.accentPrimary : colors.textMuted} />
-        <Txt numberOfLines={1} style={{ fontSize: 10.5, fontWeight: on ? '700' : '500', color: on ? colors.accentPrimary : colors.textMuted }}>
-          {it.label}
-        </Txt>
-      </Pressable>
-    );
-  };
+  const fadeBottom = colors.bgCanvas + 'E6';
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
       <LinearGradient
         pointerEvents="none"
-        // matches the prototype's `to top, canvas 88% 30%, transparent`: flat
-        // under the pill, fading out only across the top 70%
         colors={[fadeTop, fadeBottom, fadeBottom]}
-        locations={[0, 0.7, 1]}
+        locations={[0, 0.45, 1]}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
       />
-      <View pointerEvents="box-none" style={{ paddingTop: 28, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 14) + 8 }}>
+      <View
+        pointerEvents="box-none"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingTop: FADE_H,
+          paddingHorizontal: 16,
+          paddingBottom: bottomPad(insets.bottom),
+        }}
+      >
+        {/* Tabs — shadow/float: 0 8 28 rgba(35,35,35,.08) */}
         <View
-          style={[
-            {
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 2,
-              backgroundColor: colors.bgElevated + 'F0',
-              borderWidth: 1,
-              borderColor: colors.borderSubtle,
-              borderRadius: 999,
-              paddingVertical: 6,
-              paddingHorizontal: 8,
-            },
-            shadows[3],
-          ]}
+          accessibilityRole="tablist"
+          style={{
+            flex: 1,
+            height: BAR_H,
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingVertical: 6,
+            paddingHorizontal: 4,
+            borderRadius: 999,
+            backgroundColor: colors.bgElevated,
+            shadowColor: '#232323',
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.08,
+            shadowRadius: 14,
+            elevation: 6,
+          }}
         >
-          {NAV_LEFT.map((it) => (
-            <Item key={it.id} it={it} />
-          ))}
-          {/* FAB — Ghi nhanh */}
-          <Pressable
-            onPress={onFab}
-            accessibilityLabel="Ghi nhanh"
-            style={{
-              width: 58,
-              height: 58,
-              borderRadius: 29,
-              flexShrink: 0,
-              marginTop: -14,
-              marginHorizontal: 6,
-              backgroundColor: colors.accentPrimary,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderWidth: 5,
-              borderColor: colors.bgCanvas + 'CC',
-              shadowColor: '#D87242',
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.4,
-              shadowRadius: 20,
-              elevation: 8,
-            }}
-          >
-            <Ic name="plus" size={26} sw={2.6} color="#fff" />
-          </Pressable>
-          {NAV_RIGHT.map((it) => (
-            <Item key={it.id} it={it} />
-          ))}
+          {NAV_TABS.map((it) => {
+            const on = active === it.id;
+            return (
+              <Pressable
+                // Keyed on the selected state so the item remounts when it
+                // flips: updating flexBasis/width in place left stale sizes
+                // in the row on iOS (Fabric), squashing the other tabs.
+                key={`${it.id}-${on ? 'on' : 'off'}`}
+                onPress={() => onNav(it.id)}
+                accessibilityRole="tab"
+                accessibilityLabel={it.label}
+                accessibilityState={{ selected: on }}
+                style={{
+                  flexGrow: on ? 0 : 1,
+                  flexShrink: on ? 0 : 1,
+                  flexBasis: on ? 104 : 0,
+                  minWidth: 0,
+                  paddingHorizontal: on ? 10 : 0,
+                  backgroundColor: on ? colors.bgSunken : 'transparent',
+                  height: 52,
+                  borderRadius: 999,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 2,
+                }}
+              >
+                <Ic name={it.icon} size={24} color={on ? colors.accentPrimary : colors.textPrimary} />
+                {on ? (
+                  <Txt numberOfLines={1} style={{ fontSize: 11, lineHeight: 13, fontWeight: '500', color: colors.accentPrimary }}>
+                    {it.label}
+                  </Txt>
+                ) : null}
+              </Pressable>
+            );
+          })}
         </View>
+
+        {/* FAB · Ghi nhanh — shadow/fab: 0 8 20 brand @ 35% */}
+        <Pressable
+          onPress={onFab}
+          accessibilityRole="button"
+          accessibilityLabel="Ghi nhanh"
+          style={({ pressed }) => ({
+            width: FAB_SIZE,
+            height: FAB_SIZE,
+            borderRadius: FAB_SIZE / 2,
+            flexShrink: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: pressed ? colors.accentHover : colors.accentPrimary,
+            shadowColor: colors.accentPrimary,
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.35,
+            shadowRadius: 10,
+            elevation: 8,
+          })}
+        >
+          <Ic name="plus" size={26} color={colors.textOnAccent} />
+        </Pressable>
       </View>
     </View>
   );

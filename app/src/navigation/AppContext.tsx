@@ -10,7 +10,9 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { ThemeMode } from '../theme/tokens';
 
 export type Flow = 'auth' | 'onboard' | 'app';
-export type Tab = 'today' | 'leap' | 'growth' | 'me';
+/** Bottom Nav v2 (MVP v2.1): Mama is no longer a tab — it opens as the `me`
+ *  stack from the avatar at the top of every tab. */
+export type Tab = 'today' | 'leap' | 'growth' | 'community';
 export type Stack =
   | 'leapdetail' | 'measure' | 'history' | 'library' | 'notifications'
   | 'easy' | 'me' | 'designsystem' | null;

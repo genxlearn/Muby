@@ -33,7 +33,7 @@ import { useBaby } from '../state/BabyContext';
 import { agoOf, useLogs } from '../state/LogContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
-import { BabyAvatar, EasyEducationCard, ForecastStrip, SymptomSheet } from './shared';
+import { MamaAvatarButton, EasyEducationCard, ForecastStrip, SymptomSheet } from './shared';
 
 let _todayLoaded = false;
 
@@ -45,8 +45,10 @@ function GreetRow() {
   const ctx = useApp();
   const { state } = useBaby();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      {/* avatar → Mama (Bottom Nav v2: Mama is no longer a tab) */}
+      <MamaAvatarButton size={42} />
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Txt style={{ fontSize: 13.5, color: colors.textMuted, fontWeight: '600' }}>Chào buổi sáng, mama 💛</Txt>
         <Txt serif style={{ fontSize: 24, fontWeight: '600', color: colors.textPrimary, lineHeight: 26, marginTop: 2 }}>{state.ageLabel}</Txt>
       </View>
@@ -57,10 +59,6 @@ function GreetRow() {
         >
           <Ic name="bell" size={21} color={colors.textSecondary} />
           <View style={{ position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accentPrimary, borderWidth: 2, borderColor: colors.bgElevated }} />
-        </Pressable>
-        {/* avatar → Mama profile (stack) */}
-        <Pressable onPress={() => ctx.go('me')} accessibilityLabel="Trang của mama">
-          <BabyAvatar size={42} />
         </Pressable>
       </View>
     </View>

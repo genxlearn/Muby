@@ -30,6 +30,7 @@ import { dayLabel, timeOf, useLogs } from '../state/LogContext';
 import { growthVerdict, sexOf, whoAt, whoSeries } from '../data/who';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
+import { TabHeader } from './shared';
 
 type Metric = 'weight' | 'height' | 'feed' | 'sleep' | 'diaper';
 
@@ -211,7 +212,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
     return (
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: NAV_CLEARANCE }}>
         <View style={{ paddingTop: 6, paddingHorizontal: 20, paddingBottom: 16 }}>
-          <Txt serif style={{ fontSize: 24, fontWeight: '600', color: colors.textPrimary, marginBottom: 24 }}>Bé lớn lên</Txt>
+          <TabHeader title="Bé lớn lên" style={{ marginBottom: 24 }} />
           <Txt style={{ fontSize: 15.5, fontWeight: '700', color: colors.textPrimary, marginBottom: 12, marginHorizontal: 2 }}>Đường lớn của bé</Txt>
           <MetricChips metric={metric} onPick={setMetric} />
           <EmptyState emotion="curious" onesie="sage" heading={em.heading} helper={em.helper} />
@@ -224,7 +225,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
   return (
     <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: NAV_CLEARANCE }}>
       <View style={{ paddingTop: 6, paddingHorizontal: 20 }}>
-        <Txt serif style={{ fontSize: 24, fontWeight: '600', color: colors.textPrimary, marginBottom: 24 }}>Bé lớn lên</Txt>
+        <TabHeader title="Bé lớn lên" style={{ marginBottom: 24 }} />
 
         <Txt style={{ fontSize: 15.5, fontWeight: '700', color: colors.textPrimary, marginBottom: 12, marginHorizontal: 2 }}>Đường lớn của bé</Txt>
         <MetricChips metric={metric} onPick={setMetric} />

@@ -27,7 +27,7 @@ import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
-import { ActionCard, ForecastStrip, SunnyPlaySection } from './shared';
+import { ActionCard, ForecastStrip, SunnyPlaySection, TabHeader } from './shared';
 
 const clampLv = (n: number) => (Math.min(5, Math.max(1, n)) as 1 | 2 | 3 | 4 | 5);
 
@@ -453,7 +453,7 @@ export function LeapScreen({ initialSub }: { initialSub?: Sub }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingTop: 6, paddingBottom: 12 }}>
-        <Txt serif style={{ fontSize: 24, fontWeight: '600', color: colors.textPrimary, paddingHorizontal: 20, paddingBottom: 12 }}>Hành trình của bé</Txt>
+        <TabHeader title="Hành trình của bé" style={{ paddingHorizontal: 20, paddingBottom: 12 }} />
         <SubTabs<Sub>
           value={sub}
           onChange={setSub}
