@@ -804,6 +804,7 @@ function resolveColorKey(colors: ReturnType<typeof useTheme>['colors'], key: str
 }
 
 interface Article {
+  /** The topic as the list names it — "Giấc ngủ", not "LEAP 4". */
   tag: string;
   title: string;
   mins: number;
@@ -822,8 +823,8 @@ export function LibraryScreen() {
   const { state: st } = useBaby();
   const [tab, setTab] = useState<string>('Tất cả');
   const [art, setArt] = useState<Article | null>(null);
-  const openArt = (a: { tag: string; title: string; mins: number }, locked: boolean) =>
-    setArt({ tag: a.tag, title: a.title, mins: a.mins, locked });
+  const openArt = (a: { tag: string; topic?: string; title: string; mins: number }, locked: boolean) =>
+    setArt({ tag: a.topic ?? a.tag, title: a.title, mins: a.mins, locked });
   const shown = D.LIBRARY.filter(a => tab === 'Tất cả' || a.topic === tab);
   return (
     <View style={{ flex: 1 }}>
@@ -882,9 +883,15 @@ export function LibraryScreen() {
       </ScrollView>
 
       {/* ---- Article reader sheet ---- */}
-      <Sheet open={!!art} onClose={() => setArt(null)} height="82%" title={art ? art.title : ''} sub={art ? `${art.tag} · ${art.mins} phút đọc` : ''}>
+      {/* D4 keeps the title inside the article rather than in a sheet
+          header, with the topic and the length as a tag beneath it. */}
+      <Sheet open={!!art} onClose={() => setArt(null)} height="82%">
         {art ? (
           <View style={{ gap: 14, paddingTop: 4 }}>
+            <Txt serif style={{ fontSize: 22, lineHeight: 30, color: colors.textPrimary }}>{art.title}</Txt>
+            <View style={{ alignSelf: 'flex-start' }}>
+              <Tag label={`${art.tag} · ${art.mins} phút đọc`} bg={colors.aiTonal} fg={colors.textAi} />
+            </View>
             <Txt style={{ fontSize: 14.5, lineHeight: 25, color: colors.textPrimary }}>
               Tuần này, não bé đang mở ra một cách nhìn thế giới hoàn toàn mới. Những điều quen thuộc bỗng trở nên lạ lẫm — và người duy nhất con thấy an toàn lúc này chính là mẹ.
             </Txt>
@@ -892,7 +899,14 @@ export function LibraryScreen() {
               Đó là lý do bé bám mẹ hơn, khóc khi mẹ rời phòng, và đòi bế nhiều hơn hẳn. Đây không phải thói quen xấu — đây là nhu cầu thật của một bộ não đang lớn rất nhanh.
             </Txt>
             {art.locked ? (
-              <Card pad={16} style={{ backgroundColor: colors.bgAccentSoft, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.accentPrimary }}>
+              <>
+                {/* The frame shows the next paragraph starting and fading:
+                    a wall is easier to accept when you can see what is
+                    behind it. */}
+                <Txt style={{ fontSize: 14.5, lineHeight: 25, color: colors.textMuted }}>
+                  Ví dụ: lắc xúc xắc → dừng lại → đưa cho bé. Lặp lại vài lần và để ý xem con có…
+                </Txt>
+                <Card pad={16} style={{ backgroundColor: colors.bgAccentSoft, borderWidth: 1, borderColor: colors.accentPrimary }}>
                 <Txt style={{ fontSize: 14, lineHeight: 22, color: colors.textPrimary, marginBottom: 12 }}>
                   Đọc đầy đủ bài này và toàn bộ thư viện — Muby Premium 199.000đ trọn đời 💛
                 </Txt>
@@ -911,7 +925,8 @@ export function LibraryScreen() {
                     Để sau
                   </ButtonSecondary>
                 </View>
-              </Card>
+                </Card>
+              </>
             ) : (
               <>
                 <Txt style={{ fontSize: 14.5, lineHeight: 25, color: colors.textPrimary }}>
