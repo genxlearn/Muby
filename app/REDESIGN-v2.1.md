@@ -199,3 +199,131 @@ Foundations xong và đổi `tokens.ts`, nav tự đổi theo.
 **Đọc Figma khi MCP chưa có tool:** mở file trong Chrome (đã đăng nhập, có quyền
 sửa) → bật Dev Mode (nút `</>` trên thanh công cụ) → chọn lớp ở panel Layers →
 CSS hiện trong panel Inspect, đọc được bằng text của trang.
+
+## 10. Foundations — số thật (REST API, 2026-12-09)
+
+Lấy qua `GET /v1/files/MJWQvXPYVgGdwpZ2KlzuHw/nodes?ids=3:6,3:186,3:255` nên đây là
+giá trị chính xác, không phải đọc từ ảnh. **Chỉ có mode Light** — xem §10.5.
+
+Mô tả của chính trang Foundations:
+> Foundations rút từ Peachy iOS UI Kit · Fraunces cho tiêu đề & giọng Bống ·
+> Inter cho số, nhãn, nội dung · **Màu thương hiệu coral #F2646C**
+
+### 10.1 Màu (51 token, collection `Color`, mode Light)
+
+| Nền | | Thương hiệu | |
+|---|---|---|---|
+| `bg/canvas` | `#FAFAFA` | `bg/brand` | `#F2646C` |
+| `bg/base` | `#FFFFFF` | `bg/brand-pressed` | `#E5565D` |
+| `bg/surface` | `#F5F5F5` | `bg/brand-subtle` | `#FFF0F0` |
+| `bg/elevated` | `#FFFFFF` | `bg/brand-tonal` | `#FFE4E5` |
+| `bg/inset` | `#F5F5F5` | `bg/glow-peach` | `#FFD6C2` |
+| `bg/inverse` | `#222222` | `bg/glow-pink` | `#FFBDBE` |
+| `bg/disabled` | `#E7E7E7` | | |
+
+| Chữ | | Viền & icon | |
+|---|---|---|---|
+| `text/primary` | `#222222` | `border/default` | `#E7E7E7` |
+| `text/secondary` | `#6B6B6B` | `border/strong` | `#A3A3A3` |
+| `text/placeholder` | `#A3A3A3` | `border/focus` | `#F2646C` |
+| `text/brand` | `#E5565D` | `border/ai` | `#8A6EE2` |
+| `text/ai` | `#7259CF` | `icon/primary` | `#222222` |
+| `text/success` | `#099D78` | `icon/secondary` | `#6B6B6B` |
+| `text/warning` | `#CFA101` | `icon/brand` | `#E5565D` |
+| `text/danger` | `#B42318` | `icon/ai` | `#7259CF` |
+
+| Bống nhận thấy (AI) | | Trạng thái | |
+|---|---|---|---|
+| `bg/ai` | `#9B82F0` | `bg/success` | `#07C496` |
+| `bg/ai-subtle` | `#F6F4FF` | `bg/success-subtle` | `#E3FDF2` |
+| `bg/ai-tonal` | `#E3DEFF` | `bg/warning` | `#CFA101` |
+| | | `bg/warning-subtle` | `#FEF5E0` |
+| | | `bg/danger` | `#B42318` |
+| | | `bg/danger-subtle` | `#FFF1F0` |
+
+| Hoạt động | bg | fg |
+|---|---|---|
+| `activity/feed` (Ăn) | `#FEF4EB` | `#EF8C0F` |
+| `activity/sleep` (Ngủ) | `#F0F7FE` | `#2288E8` |
+| `activity/diaper` (Tã) | `#E3FDF2` | `#099D78` |
+| `activity/growth` (Lớn) | `#FEF5E0` | `#CFA101` |
+
+| Cường độ Leap (1 nắng → 5 bão) | |
+|---|---|
+| `leap/1` `#07C496` · `leap/2` `#7CE2BD` · `leap/3` `#F2BE3A` · `leap/4` `#EF8C0F` · `leap/5` `#F2646C` | |
+
+### 10.2 So với `tokens.ts` hiện tại — đổi gần như toàn bộ
+
+| | Cũ (app) | Mới (Figma) |
+|---|---|---|
+| Nền | `#FFF9F4` kem ấm | `#FAFAFA` xám trung tính |
+| Thương hiệu | `#F96B26` **cam** | `#F2646C` **coral** |
+| Chữ chính | `#201A15` nâu đen | `#222222` trung tính |
+| Chữ phụ | `#6E655C` ấm | `#6B6B6B` trung tính |
+| Cường độ | `intensity/1–5` sage→gạch | `leap/1–5` teal→coral |
+
+Bảng màu chuyển từ **ấm/đào** sang **xám trung tính + điểm coral**. Nhóm mới hoàn
+toàn: AI (tím), Hoạt động (ăn cam · ngủ xanh · tã lục · lớn vàng).
+
+Không có trong Foundations: `gradientHero` (thẻ hero cam đã bị bỏ ở B1 v2),
+`char*` và `onesie*` (màu của Bống — giữ nguyên, nằm ở nơi khác).
+
+### 10.3 Typography — Fraunces (tiêu đề) + Inter (số, nhãn, nội dung)
+
+| Vai trò | Font | size/line | weight | letter-spacing |
+|---|---|---|---|---|
+| title/2xl | Fraunces | 40/44 | 400 | −0.40 |
+| title/xl | Fraunces | 34/41 | 400 | 0 |
+| title/lg | Fraunces | 22/28 | 400 | 0 |
+| voice (giọng Bống) | Fraunces | 17/24 | 400 | 0 |
+| label/caps | Inter | 12/16 | 600 | **+0.96** |
+| number/5xl | Inter | 64/72 | 600 | 0 |
+| number/4xl | Inter | 48/56 | 600 | 0 |
+| number/3xl | Inter | 40/44 | 600 | −0.80 |
+| number/2xl | Inter | 28/34 | 600 | −0.28 |
+| number/xl | Inter | 22/28 | 600 | 0 |
+| number/lg | Inter | 20/26 | 600 | −0.20 |
+| headline | Inter | 17/22 | 600 | 0 |
+| body/lg | Inter | 17/24 | 400 | 0 |
+| body | Inter | 15/20 | 400 | 0 |
+| body/medium | Inter | 15/20 | 500 | 0 |
+| body/semibold | Inter | 15/20 | 600 | 0 |
+| footnote | Inter | 13/18 | 500 | 0 |
+| footnote/semibold | Inter | 13/18 | 600 | 0 |
+| caption | Inter | 11/13 | 500 | 0 |
+| caption/semibold | Inter | 11/13 | 600 | 0 |
+
+⚠️ Fraunces ở đây là **weight 400** cho mọi tiêu đề. App đang dùng 600/700 cho
+tiêu đề — đó là một phần lý do chữ trông "nặng" hơn design.
+
+### 10.4 Spacing · Radius · Shadow
+
+> Lề màn hình 20 · padding thẻ 20 · khoảng cách giữa thẻ 16 · bo góc thẻ 16,
+> thẻ lớn 24, sheet 32 · nút dạng viên thuốc.
+
+```
+space:  2xs 2 · xs 4 · sm 8 · md 12 · lg 16 · xl 20 · 2xl 24 · 3xl 32 · 4xl 40 · 5xl 48
+        screen-margin 20 · card-padding 20
+radius: data 4 · sm 8 · md 12 · card 16 · lg 16 · xl 24 · 2xl 32 · sheet 32 · pill 9999
+```
+
+| Shadow | Giá trị |
+|---|---|
+| `shadow/card` | `0 8px 32px 1px rgba(35,35,35,.04)` |
+| `shadow/float` | `0 8px 28px rgba(35,35,35,.08)` |
+| `shadow/fab` | `0 8px 20px rgba(242,100,108,.35)` |
+| `shadow/sheet` | `0 -4px 24px rgba(0,0,0,.12)` |
+
+### 10.5 ⚠️ Chưa có mode Dark
+
+Collection `Color` **có** mode Dark, nhưng đọc không được: API biến trả 403
+(`file_variables:read` chỉ có ở gói Enterprise), còn REST node API chỉ trả màu đã
+resolve theo mode hiện tại của khung — đang là Light. Trang màn hình cũng tên
+"Screens – **Light**".
+
+App hiện **có** dark mode. Hai cách gỡ:
+1. Đổi mode khung `Màu · Light / Dark` sang Dark trong Figma rồi fetch lại — sửa
+   file nhưng đảo lại được.
+2. Chốt là MVP v2.1 chỉ ra mắt light mode, tạm khoá dark.
+
+Cần bạn quyết định trước khi viết lại `tokens.ts` phần dark.
