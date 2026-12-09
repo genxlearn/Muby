@@ -65,6 +65,8 @@ function Splash() {
 /** Face ID gate — shown when a session restored with biometric lock on. */
 function LockScreen() {
   const auth = useAuth();
+  const { colors, shadows } = useTheme();
+  const { displayName } = useBaby();
   const tried = React.useRef(false);
   useEffect(() => {
     if (tried.current) return;
@@ -73,9 +75,24 @@ function LockScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFF9F4', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-      <Bong emotion="snug" onesie="orange" size={150} float />
-      <Txt serif style={{ fontSize: 26, fontWeight: '600', marginTop: 18, color: '#3D2C21' }}>Muby</Txt>
+    /* A5. The colours used to be written in here as hex, so the lock
+       screen stayed cream while the rest of the app went dark. */
+    <View style={{ flex: 1, backgroundColor: colors.bgCanvas, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
+      <Bong emotion="snug" onesie="lavender" size={150} float />
+      <Txt serif style={{ fontSize: 26, fontWeight: '600', marginTop: 18, color: colors.textPrimary }}>Muby</Txt>
+      {/* The frame says who is waiting. It is the one line on this screen
+          that makes unlocking feel like coming home rather than a gate. */}
+      <Txt style={{ fontSize: 14.5, color: colors.textSecondary, marginTop: 6 }}>
+        Chào mama, {displayName} đang chờ nè
+      </Txt>
+      <View
+        style={[
+          { width: 92, height: 92, borderRadius: 46, marginTop: 24, backgroundColor: colors.bgElevated, alignItems: 'center', justifyContent: 'center' },
+          shadows.card,
+        ]}
+      >
+        <Ic name="faceid" size={38} sw={1.8} color={colors.accentPrimary} />
+      </View>
       <View style={{ width: '100%', marginTop: 30, gap: 10 }}>
         <ButtonPrimary onPress={() => auth.unlock()}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>

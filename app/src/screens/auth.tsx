@@ -445,10 +445,10 @@ function OB1({ go }: ObProps) {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, paddingVertical: 20 }}>
         <Bong emotion="excited" onesie="orange" size={250} float />
         <Txt serif style={{ fontSize: 34, fontWeight: '600', lineHeight: 37, marginTop: 16, color: colors.textPrimary, textAlign: 'center' }}>
-          Mừng mama{'\n'}đã đến!
+          Mừng mama{'\n'}đã đến
         </Txt>
         <Txt style={{ fontSize: 15, color: colors.textSecondary, marginTop: 12, maxWidth: 290, lineHeight: 23, textAlign: 'center' }}>
-          Cùng nhau, mình sẽ hiểu bé hơn mỗi ngày — nhẹ nhàng và không vội vã.
+          Mỗi ngày mình sẽ hiểu bé thêm một chút.
         </Txt>
       </View>
       <View style={{ paddingHorizontal: 24, paddingBottom: 48 }}>
