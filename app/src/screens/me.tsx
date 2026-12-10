@@ -13,6 +13,7 @@ import {
   ButtonPrimary,
   ButtonText,
   Card,
+  ChipV2,
   DateField,
   EmptyState,
   Ic,
@@ -193,6 +194,7 @@ export function MeScreen() {
   const [babyName, setBabyName] = useState(displayName);
   const [babyDob, setBabyDob] = useState(baby ? formatDobDisplay(baby.dob) : '');
   const [babyDue, setBabyDue] = useState(baby?.dueDate ? formatDobDisplay(baby.dueDate) : '');
+  const [babyGender, setBabyGender] = useState(baby?.gender ?? '');
   const dark = ctx.theme === 'dark';
   const dobOk = parseDobInput(babyDob);
   const dueIso = parseDueDateInput(babyDue);
@@ -210,6 +212,7 @@ export function MeScreen() {
     setBabyName(baby?.name || displayName);
     setBabyDob(baby ? formatDobDisplay(baby.dob) : '');
     setBabyDue(baby?.dueDate ? formatDobDisplay(baby.dueDate) : '');
+    setBabyGender(baby?.gender ?? '');
     setSheet('baby');
   };
 
@@ -219,7 +222,7 @@ export function MeScreen() {
     await saveBaby({
       name: babyName.trim(),
       dob: dobIso,
-      gender: baby?.gender ?? '',
+      gender: babyGender,
       dueDate: dueIso ?? undefined,
     });
     setSheet(null);
@@ -418,6 +421,21 @@ export function MeScreen() {
           minDate={new Date(Date.now() - 5 * 365 * 86400000)}
           maxDate={new Date()}
         />
+        {/* OB2 asks for this and then nothing could change it again -
+            which also meant a mother who skipped it could never see a
+            percentile, since that needs the baby's sex. */}
+        <View>
+          <Txt style={{ fontSize: 13.5, fontWeight: '600', color: colors.textSecondary, marginBottom: 7 }}>
+            Giới tính (không bắt buộc)
+          </Txt>
+          <View style={{ flexDirection: 'row', gap: 9 }}>
+            {['Bé gái', 'Bé trai', 'Chưa rõ'].map((g) => (
+              <View key={g} style={{ flex: 1 }}>
+                <ChipV2 label={g} selected={babyGender === g} onPress={() => setBabyGender(g)} />
+              </View>
+            ))}
+          </View>
+        </View>
         <DueDateField value={babyDue} onChange={setBabyDue} error={dueErr} anchorDob={dobOk} />
         <ButtonPrimary disabled={!dobOk || (babyDue.trim().length > 0 && !dueIso) || dueFar} onPress={saveBabySheet}>Lưu thay đổi</ButtonPrimary>
       </View>
@@ -528,12 +546,44 @@ export function Paywall() {
     setCodeError(null);
   };
 
-  const buy = () => {
-    ctx.buyPremium();
-    ctx.closePaywall();
-    ctx.toast(
-      isFree ? 'Đã mở khoá Muby Premium bằng mã giảm giá 💛' : 'Muby Premium là của bạn mãi mãi 💛'
-    );
+  const [busy, setBusy] = useState(false);
+
+  /* What the row and the button say. Apple shows the price in the
+     buyer's currency, so once the store answers it wins - except with a
+     coupon, which is our discount and not one the store knows about. */
+  const shownPrice = coupon == null && ctx.storePrice ? ctx.storePrice : formatVnd(price);
+
+  const buy = async () => {
+    /* A full-price coupon is our own giveaway, not Apple's business -
+       it unlocks here without touching the store. */
+    if (isFree) {
+      ctx.setPremium(true);
+      ctx.closePaywall();
+      ctx.toast('Đã mở khoá Muby Premium bằng mã giảm giá 💛');
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    try {
+      const said = await ctx.buyPremium();
+      /* null means she backed out at Apple's sheet. Saying anything
+         then would be the app talking over a decision she just made. */
+      if (said == null) return;
+      ctx.closePaywall();
+      ctx.toast(said);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      ctx.toast(await ctx.restorePremium());
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -595,7 +645,7 @@ export function Paywall() {
           </View>
           <Txt style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 2 }}>Không gia hạn · không trừ tiền tự động</Txt>
         </View>
-        <Txt style={{ fontSize: 19, fontWeight: '700', color: colors.textPrimary }}>{formatVnd(price)}</Txt>
+        <Txt style={{ fontSize: 19, fontWeight: '700', color: colors.textPrimary }}>{shownPrice}</Txt>
       </View>
 
       {/* ---- Mã giảm giá ---- */}
@@ -669,8 +719,12 @@ export function Paywall() {
             </Txt>
           </View>
         ) : null}
-        <ButtonPrimary onPress={buy}>
-          {isFree ? 'Mở khoá trọn đời — miễn phí' : `Mở khóa trọn đời — ${formatVnd(price)}`}
+        <ButtonPrimary onPress={buy} disabled={busy}>
+          {busy
+            ? 'Đang xử lý…'
+            : isFree
+              ? 'Mở khoá trọn đời — miễn phí'
+              : `Mở khóa trọn đời — ${shownPrice}`}
         </ButtonPrimary>
       </View>
 
@@ -680,11 +734,8 @@ export function Paywall() {
       {/* App Store requires restore to be reachable from the purchase
           screen, and the frame puts it here beside the two policies. */}
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 12, paddingBottom: 10 }}>
-        {/* The frame has this link, and the App Store requires one on a
-            non-consumable purchase screen. There is no IAP library in the
-            project yet, so it says so rather than pretending to restore. */}
         <Txt
-          onPress={() => ctx.toast('Thanh toán trong ứng dụng chưa mở — sẽ có ngay khi Premium lên App Store 💛')}
+          onPress={restore}
           style={{ fontSize: 12.5, fontWeight: '600', color: colors.textBrand }}
         >
           Khôi phục giao dịch

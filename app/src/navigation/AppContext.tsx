@@ -7,6 +7,7 @@
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { fetchProduct, purchasePremium, restorePremium } from '../data/iap';
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'auth' | 'onboard' | 'app';
@@ -45,7 +46,14 @@ export interface AppCtx {
   trial: Trial | null;
 
   /** One-time unlock — persists for this account. */
-  buyPremium: () => void;
+  /** Runs the real StoreKit purchase. Resolves to what to tell her;
+   *  null means say nothing, because she cancelled. */
+  buyPremium: () => Promise<string | null>;
+  /** Apple requires this next to a non-consumable. */
+  restorePremium: () => Promise<string>;
+  /** The store's own localised price, once fetched. Null until then,
+   *  or where the product does not exist yet — show PREMIUM_PRICE. */
+  storePrice: string | null;
   /** (Re)start the 7-day reverse trial — normally only fired at signup. */
   startTrial: () => void;
   cancelTrial: () => void;
@@ -141,6 +149,22 @@ export function AppProvider({
     AsyncStorage.setItem(premiumKey(accountKey), JSON.stringify(next)).catch(() => {});
   };
 
+  /* Ask the store what it calls this product. Apple shows the price in
+     the buyer's own currency, which may not be the đồng figure we wrote
+     down - so when the store answers, it wins. */
+  const [storePrice, setStorePrice] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchProduct()
+      .then((p) => {
+        if (alive && p?.displayPrice) setStorePrice(p.displayPrice);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const daysLeft = daysLeftOf(rec);
   const trial: Trial | null = !rec.purchased && daysLeft > 0 ? { daysLeft } : null;
 
@@ -157,7 +181,23 @@ export function AppProvider({
     premium: rec.purchased || !!trial, // trial unlocks everything
     purchased: rec.purchased,
     trial,
-    buyPremium: () => saveRec({ ...rec, purchased: true }),
+    storePrice,
+    buyPremium: async () => {
+      const r = await purchasePremium();
+      if (r.kind === 'owned') {
+        saveRec({ ...rec, purchased: true });
+        return 'Cảm ơn mama đã tin Muby 💛 Premium đã mở trọn đời.';
+      }
+      return r.kind === 'cancelled' ? null : r.message;
+    },
+    restorePremium: async () => {
+      const r = await restorePremium();
+      if (r.kind === 'owned') {
+        saveRec({ ...rec, purchased: true });
+        return 'Đã khôi phục Premium cho mama 💛';
+      }
+      return r.kind === 'cancelled' ? 'Đã huỷ.' : r.message;
+    },
     startTrial: () => saveRec({ ...rec, trialStart: Date.now() }),
     cancelTrial: () => saveRec({ ...rec, trialStart: null }),
     setTheme: setThemePref,

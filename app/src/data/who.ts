@@ -10,6 +10,8 @@
    https://www.who.int/tools/child-growth-standards/standards
    ============================================================ */
 
+import { WHO_LMS, WHO_LMS_MAX_MONTH, LmsMetric, LmsRow } from './whoLms';
+
 export type Sex = 'boy' | 'girl' | 'unknown';
 
 /** Index = age in whole months, 0..24. */
@@ -145,4 +147,79 @@ export function growthVerdict(
     };
   }
   return { tone: 'good', text: 'Bé đang phát triển khoẻ mạnh 💚' };
+}
+
+/* ============================================================
+   PERCENTILE — where inside the healthy band a baby sits.
+
+   The lo/med/hi table above can only say in or out. D1 asks for a
+   figure, and a figure needs the WHO LMS parameters, which live in
+   whoLms.ts. The maths is the WHO's own:
+
+     z = ((X/M)^L − 1) / (L·S)     when L ≠ 0
+     z = ln(X/M) / S               when L = 0
+
+   then the percentile is the normal CDF of z.
+   ============================================================ */
+
+/** Normal CDF, via Abramowitz & Stegun 7.1.26. Max error ~1.5e-7 —
+ *  far below the precision a percentile is ever quoted to. */
+function normalCdf(z: number): number {
+  const sign = z < 0 ? -1 : 1;
+  const x = Math.abs(z) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  const y =
+    1 -
+    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+      0.254829592) *
+      t *
+      Math.exp(-x * x);
+  return 0.5 * (1 + sign * y);
+}
+
+/** Linear interpolation between whole-month LMS rows. */
+function lmsAt(metric: LmsMetric, sex: Sex, months: number): LmsRow | null {
+  if (sex === 'unknown') return null;
+  const table = WHO_LMS[metric]?.[sex];
+  if (!table) return null;
+  const m = Math.max(0, Math.min(WHO_LMS_MAX_MONTH, months));
+  const i = Math.floor(m);
+  const lo = table[i];
+  if (!lo) return null;
+  const hi = table[i + 1];
+  if (!hi || i >= WHO_LMS_MAX_MONTH) return lo;
+  const f = m - i;
+  return [lo[0] + (hi[0] - lo[0]) * f, lo[1] + (hi[1] - lo[1]) * f, lo[2] + (hi[2] - lo[2]) * f];
+}
+
+export interface Percentile {
+  /** 1..99, rounded. Clamped: the tails are not worth a decimal place. */
+  p: number;
+  z: number;
+}
+
+/** Null when the baby's sex is unknown, the age is off the table, or the
+ *  measurement is not a positive number — all cases where a figure would
+ *  be made up rather than measured. */
+export function percentileAt(
+  metric: LmsMetric,
+  sex: Sex,
+  months: number,
+  value: number
+): Percentile | null {
+  if (!(value > 0) || months < 0 || months > WHO_LMS_MAX_MONTH) return null;
+  const row = lmsAt(metric, sex, months);
+  if (!row) return null;
+  const [L, M, S] = row;
+  const z = L === 0 ? Math.log(value / M) / S : (Math.pow(value / M, L) - 1) / (L * S);
+  if (!Number.isFinite(z)) return null;
+  return { p: Math.min(99, Math.max(1, Math.round(normalCdf(z) * 100))), z };
+}
+
+/** The WHO median for this age and sex — including head circumference,
+ *  which the lo/med/hi table above does not carry. Null when the sex is
+ *  unknown or the baby is past the tables. */
+export function whoMedian(metric: LmsMetric, sex: Sex, months: number): number | null {
+  const row = lmsAt(metric, sex, months);
+  return row ? row[1] : null;
 }

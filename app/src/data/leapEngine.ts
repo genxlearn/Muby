@@ -46,6 +46,10 @@ export interface BabyState {
   leapWeeksFrac: number;     // fractional weeks from due date (or DOB) — drives leap math
   ageLabel: string;
   ageMonths: number;
+  /** Age in months with the days kept. ageMonths floors to a whole month,
+   *  which is right for a bracket label and wrong for a WHO percentile:
+   *  at 3 months 14 days the two differ by 13 percentile points. */
+  ageMonthsFrac: number;
 
   status: LeapStatus;
   leap: Leap;
@@ -178,6 +182,8 @@ const MAGIC: Record<number, string> = {
 export function computeBabyState(dobIso: string, dueDateIso?: string | null, now: Date = new Date()): BabyState {
   const ageDays = Math.max(0, daysSince(dobIso, now));
   const ageWeeksFrac = ageDays / 7;
+  /* 30.4375 = 365.25/12, the average month WHO ages are read against. */
+  const ageMonthsFrac = ageDays / 30.4375;
   const ageWeeks = Math.floor(ageWeeksFrac);
   const { label: ageLabel, months: ageMonths } = ageLabelFor(dobIso, now);
 
@@ -278,6 +284,7 @@ export function computeBabyState(dobIso: string, dueDateIso?: string | null, now
     leapWeeksFrac,
     ageLabel,
     ageMonths,
+    ageMonthsFrac,
     status,
     leap,
     leapDay,

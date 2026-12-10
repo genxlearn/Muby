@@ -32,7 +32,7 @@ import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { dayLabel, timeOf, useLogs } from '../state/LogContext';
-import { growthVerdict, sexOf, whoAt, whoSeries } from '../data/who';
+import { growthVerdict, percentileAt, sexOf, whoAt, whoMedian, whoSeries } from '../data/who';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { TabHeader } from './shared';
@@ -247,6 +247,14 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
   const wV = growthVerdict('weight', sex, st.ageMonths, latestW);
   const hV = growthVerdict('height', sex, st.ageMonths, latestH);
 
+  /* D1 asks for a percentile. It is null for a baby whose sex we were
+     not told, or who is past the 24 months the tables cover - cases
+     where the only honest answer is to leave the line out. */
+  const pct =
+    metric === 'weight' || metric === 'height'
+      ? percentileAt(metric, sex, st.ageMonthsFrac, (metric === 'weight' ? latestW : latestH) ?? 0)
+      : null;
+
   // "today" counts come from what mama actually logged; the typical range
   // still comes from the engine's age bracket.
   const engineStat = st.dailyStats.find((s) => s.id === metric);
@@ -394,11 +402,11 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
           /* D1's opening: the date it was taken, the question a mother is
              actually asking, the figure, and what it means.
 
-             The frame writes "Bách phân vị 52" here. The WHO table in this
-             app carries a lo-hi band per month, not the LMS parameters a
-             percentile needs, so that number cannot be computed - and a
-             made-up percentile about a real baby is worse than none. The
-             sentence says where the figure sits in the band instead. */
+             The frame's "Bách phân vị 52" is computed from the WHO LMS
+             parameters, not guessed: it says 52 out of 100 babies this
+             age and sex weigh less than yours. Where we cannot work it
+             out honestly - no sex on file, or a baby past 24 months -
+             the line is simply absent. */
           <View style={{ marginBottom: 24, gap: 6 }}>
             <Txt style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: colors.textMuted }}>
               ĐO NGÀY {measuredOn}
@@ -415,6 +423,11 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
               ) : null}
             </View>
             <Txt style={{ fontSize: 14, lineHeight: 22, color: colors.textSecondary }}>{m.sub}</Txt>
+            {pct ? (
+              <Txt style={{ fontSize: 13, color: colors.textMuted }}>
+                Bách phân vị {pct.p} · {metric === 'weight' ? 'nặng' : 'cao'} hơn {pct.p}% bé cùng tuổi
+              </Txt>
+            ) : null}
           </View>
         )}
 
@@ -596,10 +609,11 @@ export function MeasureScreen() {
     return isFinite(n) && n > 0 ? n : undefined;
   };
   /* The starting figure: her last one, else the WHO median for this
-     baby's age. There is no head-circumference table in this app, so
-     that one starts at a plain 40 cm rather than a number dressed up
-     as a reference it isn't. */
-  const shown = num(vals[metric]) ?? prevVal ?? (metric === 'head' ? 40 : med);
+     baby's age and sex - head circumference included, now that the LMS
+     tables carry it. Falls back to the band median, then to 40 cm, for
+     a baby whose sex we were not told. */
+  const shown =
+    num(vals[metric]) ?? prevVal ?? whoMedian(metric, sex, st.ageMonthsFrac) ?? (metric === 'head' ? 40 : med);
   const setShown = (n: number) =>
     setVals(v => ({ ...v, [metric]: String(Math.max(0, Number(n.toFixed(M.dp)))) }));
 
