@@ -1,6 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { Platform, UIManager, View } from 'react-native';
+import { Platform, UIManager, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppFlow } from './src/AppFlow';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
@@ -14,7 +15,7 @@ import { BabyProvider, useBaby } from './src/state/BabyContext';
 import { LogProvider } from './src/state/LogContext';
 import { TimerProvider } from './src/state/TimerContext';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
-import { ThemeMode } from './src/theme/tokens';
+import { ThemeMode, ThemePref } from './src/theme/tokens';
 import { useAppFonts } from './src/theme/useAppFonts';
 
 // LayoutAnimation (disclosure panels, the date picker) needs opting in on the
@@ -108,7 +109,7 @@ function LockScreen() {
 
 /** Waits for the persisted session + baby profile, then routes:
  *  signed-in + baby → app · signed-in only → onboarding · else → welcome. */
-function Gate({ mode, setThemeMode }: { mode: ThemeMode; setThemeMode: (m: ThemeMode) => void }) {
+function Gate({ mode, pref, setThemePref }: { mode: ThemeMode; pref: ThemePref; setThemePref: (p: ThemePref) => void }) {
   const auth = useAuth();
   const babyApi = useBaby();
   if (!auth.ready || (auth.session && !babyApi.ready)) return <Splash />;
@@ -122,22 +123,40 @@ function Gate({ mode, setThemeMode }: { mode: ThemeMode; setThemeMode: (m: Theme
   const accountKey = auth.session?.phone ?? 'local';
 
   return (
-    <AppProvider accountKey={accountKey} themeMode={mode} setThemeMode={setThemeMode} initialRoute={initialRoute}>
+    <AppProvider accountKey={accountKey} themeMode={mode} themePref={pref} setThemePref={setThemePref} initialRoute={initialRoute}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <Shell />
     </AppProvider>
   );
 }
 
+const THEME_PREF_KEY = 'muby.themePref';
+
 function Root() {
-  const [mode, setMode] = useState<ThemeMode>('light');
+  /* E1 says "Tự động theo máy", so the phone decides until she says
+     otherwise. Her choice is remembered - an override that forgot
+     itself on every launch would not be a choice. */
+  const [pref, setPref] = useState<ThemePref>('auto');
+  const system = useColorScheme();
+  const mode: ThemeMode = pref === 'auto' ? (system === 'dark' ? 'dark' : 'light') : pref;
+
+  useEffect(() => {
+    AsyncStorage.getItem(THEME_PREF_KEY).then((v) => {
+      if (v === 'auto' || v === 'light' || v === 'dark') setPref(v);
+    });
+  }, []);
+  const choose = React.useCallback((p: ThemePref) => {
+    setPref(p);
+    AsyncStorage.setItem(THEME_PREF_KEY, p);
+  }, []);
+
   return (
     <ThemeProvider mode={mode}>
       <AuthProvider>
         <BabyProvider>
           <LogProvider>
             <TimerProvider>
-              <Gate mode={mode} setThemeMode={setMode} />
+              <Gate mode={mode} pref={pref} setThemePref={choose} />
             </TimerProvider>
           </LogProvider>
         </BabyProvider>

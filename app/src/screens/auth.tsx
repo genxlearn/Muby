@@ -35,6 +35,7 @@ import { hasBabyFor, useBaby } from '../state/BabyContext';
 import { useTheme } from '../theme/ThemeContext';
 import { fontFamily } from '../theme/tokens';
 import { Txt } from '../theme/Txt';
+import { PREMIUM_PRICE, formatVnd } from '../data/coupons';
 
 /* Shared state across auth steps (phone travels A2 → A3). */
 interface AuthDraft {
@@ -133,7 +134,7 @@ function TermsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         <P b="Dữ liệu của bé là của bạn." t="Mọi ghi chép (cữ ăn, giấc ngủ, đo lường, khoảnh khắc, ảnh) thuộc về bạn mãi mãi — kể cả khi không dùng Premium." />
         <P b="Không bán dữ liệu." t="Chúng mình không chia sẻ thông tin của bạn và bé cho bên thứ ba." />
         <P b="Nội dung tham khảo." t="Dự báo leap và gợi ý EASY mang tính tham khảo, không thay thế tư vấn y khoa. Khi lo lắng về sức khoẻ của bé, hãy hỏi bác sĩ nhi." />
-        <P b="Muby Premium." t="7 ngày đầu sau đăng ký, mọi tính năng đều mở — không cần thẻ, không trừ tiền. Sau đó về gói Miễn phí. Premium là khoản mua một lần 199.000đ, trọn đời, không gia hạn." />
+        <P b="Muby Premium." t={`7 ngày đầu sau đăng ký, mọi tính năng đều mở — không cần thẻ, không trừ tiền. Sau đó về gói Miễn phí. Premium là khoản mua một lần ${formatVnd(PREMIUM_PRICE)}, trọn đời, không gia hạn.`} />
       </View>
     </Sheet>
   );

@@ -18,6 +18,10 @@
 import { TextStyle, ViewStyle } from 'react-native';
 
 export type ThemeMode = 'light' | 'dark';
+/** What the mother chose. 'auto' follows the phone; the other two pin it.
+ *  Kept apart from ThemeMode because every colour lookup wants a resolved
+ *  mode, and only the settings row cares which of the three she picked. */
+export type ThemePref = 'auto' | 'light' | 'dark';
 
 export type ActivityKind = 'feed' | 'sleep' | 'diaper' | 'growth';
 export type ActivityColor = { bg: string; fg: string };

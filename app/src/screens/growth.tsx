@@ -36,6 +36,7 @@ import { growthVerdict, sexOf, whoAt, whoSeries } from '../data/who';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { TabHeader } from './shared';
+import { PREMIUM_PRICE, formatVnd } from '../data/coupons';
 
 type Metric = 'weight' | 'height' | 'feed' | 'sleep' | 'diaper';
 
@@ -912,7 +913,7 @@ export function LibraryScreen() {
                 </Txt>
                 <Card pad={16} style={{ backgroundColor: colors.bgAccentSoft, borderWidth: 1, borderColor: colors.accentPrimary }}>
                 <Txt style={{ fontSize: 14, lineHeight: 22, color: colors.textPrimary, marginBottom: 12 }}>
-                  Đọc đầy đủ bài này và toàn bộ thư viện — Muby Premium 199.000đ trọn đời 💛
+                  Đọc đầy đủ bài này và toàn bộ thư viện — Muby Premium {formatVnd(PREMIUM_PRICE)} trọn đời 💛
                 </Txt>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <ButtonPrimary

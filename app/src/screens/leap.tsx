@@ -42,6 +42,7 @@ import { useTimers } from '../state/TimerContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { usePopIn, usePressScale } from '../theme/motion';
+import { PREMIUM_PRICE, formatVnd } from '../data/coupons';
 
 const clampLv = (n: number) => (Math.min(5, Math.max(1, n)) as 1 | 2 | 3 | 4 | 5);
 
@@ -518,9 +519,8 @@ export function LeapScreen({ initialSub }: { initialSub?: Sub }) {
    baby is picking up, which the mother ticks off and which keep the
    date they happened.
 
-   The price below is the app's 199.000đ, not the 79.000đ drawn in the
-   Figma frame. A price is a commercial decision, not a design one, so
-   it is not something to change by matching a mock.
+   The price below comes from PREMIUM_PRICE, so every screen that
+   quotes it moves together when the figure changes.
    ============================================================ */
 export function LeapDetailScreen() {
   const { colors, radii, shadows } = useTheme();
@@ -654,7 +654,7 @@ export function LeapDetailScreen() {
                 Đọc đầy đủ dấu hiệu & cách đồng hành cùng bé qua Leap {leap.n}…
               </Txt>
             </View>
-            <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Mở khóa trọn đời — 199.000đ</Txt>
+            <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Mở khóa trọn đời — {formatVnd(PREMIUM_PRICE)}</Txt>
             <PillButton label="Mở khóa" onPress={() => ctx.openPaywall('Mở khóa Leap đầy đủ')} />
           </View>
         ) : null}

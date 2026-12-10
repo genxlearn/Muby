@@ -3,7 +3,7 @@
    Ported from project/screens/me.jsx (Muby v3).
    Premium is a reverse trial: 7 days open automatically at signup
    (no card, no auto-charge), then Free; unlock is a one-time
-   199.000đ purchase via ctx.buyPremium().
+   one-off purchase via ctx.buyPremium().
    ============================================================ */
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -309,7 +309,7 @@ export function MeScreen() {
               <Bong emotion="excited" onesie="orange" size={92} />
             </View>
             <Txt serif style={{ fontSize: 22, fontWeight: '600', color: colors.bgCanvas }}>Muby Premium</Txt>
-            <Txt style={{ fontSize: 13.5, color: colors.bgCanvas, opacity: 0.7, marginTop: 4, fontWeight: '600' }}>199.000đ · Một lần · Trọn đời</Txt>
+            <Txt style={{ fontSize: 13.5, color: colors.bgCanvas, opacity: 0.7, marginTop: 4, fontWeight: '600' }}>{formatVnd(PREMIUM_PRICE)} · Một lần · Trọn đời</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
               {['10 leaps đầy đủ', 'Sunny Play từng bước', '3 âm thanh dỗ bé', 'Đồng bộ gia đình (sắp có)'].map((p) => (
                 <View key={p} style={{ backgroundColor: colors.bgCanvas + '33', borderWidth: 1, borderColor: colors.bgCanvas + '4D', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999 }}>
@@ -321,7 +321,7 @@ export function MeScreen() {
               onPress={() => ctx.openPaywall('Mở khóa Muby Premium')}
               style={{ alignSelf: 'flex-start', marginTop: 16, paddingVertical: 13, paddingHorizontal: 22, minHeight: 48, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.accentPrimary }}
             >
-              <Txt style={{ fontWeight: '700', fontSize: 15, color: '#fff' }}>Mở khóa trọn đời — 199.000đ</Txt>
+              <Txt style={{ fontWeight: '700', fontSize: 15, color: '#fff' }}>Mở khóa trọn đời — {formatVnd(PREMIUM_PRICE)}</Txt>
             </Pressable>
             <Txt style={{ fontSize: 11.5, color: colors.bgCanvas, opacity: 0.55, marginTop: 12, maxWidth: 235 }}>
               Trả một lần. Không gia hạn. Không trừ tiền tự động.
@@ -371,7 +371,16 @@ export function MeScreen() {
       <SettingsGroup title="Cài đặt">
         <SettingRow first icon="bell" label="Nhắc nhẹ nhàng" sub="Từ chính ghi chép của bạn · báo trước leap" right={<Toggle on={reminders} onPress={() => setReminders((r) => !r)} />} />
         <SettingRow icon="growth" tint={colors.activity.growth} label="Đơn vị đo" onPress={() => setSheet('units')} right={<Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{units}</Txt>} />
-        <SettingRow icon="moon" tint={colors.activity.sleep} label="Giao diện tối" sub="Luôn miễn phí" right={<Toggle on={dark} onPress={() => ctx.setTheme(dark ? 'light' : 'dark')} />} />
+        {/* E1 labels this row "Tự động theo máy". Until she touches the
+            switch it follows the phone; flipping it pins the theme, and
+            the line underneath says which of the two she is in. */}
+        <SettingRow
+          icon="moon"
+          tint={colors.activity.sleep}
+          label="Giao diện tối"
+          sub={ctx.themePref === 'auto' ? 'Tự động theo máy' : dark ? 'Luôn bật' : 'Luôn tắt'}
+          right={<Toggle on={dark} onPress={() => ctx.setThemePref(dark ? 'light' : 'dark')} />}
+        />
       </SettingsGroup>
 
       {/* About */}
@@ -455,7 +464,7 @@ export function MeScreen() {
           <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Nội dung tham khảo.</Txt> Dự báo leap và gợi ý EASY mang tính tham khảo, không thay thế tư vấn y khoa. Khi lo lắng về sức khoẻ của bé, hãy hỏi bác sĩ nhi.
         </Txt>
         <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-          <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Muby Premium.</Txt> 7 ngày đầu sau đăng ký, mọi tính năng đều mở — không cần thẻ, không trừ tiền. Sau đó về gói Miễn phí. Premium là khoản mua một lần 199.000đ, trọn đời, không gia hạn.
+          <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Muby Premium.</Txt> 7 ngày đầu sau đăng ký, mọi tính năng đều mở — không cần thẻ, không trừ tiền. Sau đó về gói Miễn phí. Premium là khoản mua một lần {formatVnd(PREMIUM_PRICE)}, trọn đời, không gia hạn.
         </Txt>
       </View>
     </Sheet>
@@ -464,7 +473,7 @@ export function MeScreen() {
 }
 
 /* ============================================================
-   MUBY PREMIUM PAYWALL (one-time 199k)
+   MUBY PREMIUM PAYWALL (one-time purchase)
    ============================================================ */
 /* E2 names each benefit by what it gives, in one short line under the
    title, and marks it with a drawn tile rather than an emoji. */

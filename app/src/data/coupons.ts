@@ -11,7 +11,7 @@
    still has to be wired up before release.
    ============================================================ */
 
-export const PREMIUM_PRICE = 199000;
+export const PREMIUM_PRICE = 79000;
 
 export interface Coupon {
   /** Stored uppercase; input is normalised before lookup. */
@@ -65,7 +65,7 @@ export function priceAfter(coupon: Coupon | null): number {
   return Math.max(0, Math.round((PREMIUM_PRICE * (100 - coupon.percent)) / 100));
 }
 
-/** 199000 → '199.000đ' */
+/** 79000 → '79.000đ' */
 export function formatVnd(amount: number): string {
   return `${amount.toLocaleString('vi-VN').replace(/,/g, '.')}đ`;
 }

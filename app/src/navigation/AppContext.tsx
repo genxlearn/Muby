@@ -3,11 +3,11 @@
    Pure immersive flow (no external controls): Auth → Onboarding → App.
    Premium is a reverse trial: 7 days start automatically at signup
    (no card), then the app falls back to Free until the one-time
-   199k unlock. Both are persisted per account.
+   one-off unlock. Both are persisted per account.
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ThemeMode } from '../theme/tokens';
+import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'auth' | 'onboard' | 'app';
 /** Bottom Nav v2 (MVP v2.1): Mama is no longer a tab — it opens as the `me`
@@ -44,12 +44,16 @@ export interface AppCtx {
   purchased: boolean;
   trial: Trial | null;
 
-  /** One-time 199k unlock — persists for this account. */
+  /** One-time unlock — persists for this account. */
   buyPremium: () => void;
   /** (Re)start the 7-day reverse trial — normally only fired at signup. */
   startTrial: () => void;
   cancelTrial: () => void;
   setTheme: (m: ThemeMode) => void;
+  /** Which of the three she picked - the settings row needs to tell
+   *  "following the phone" apart from "pinned to light". */
+  themePref: ThemePref;
+  setThemePref: (p: ThemePref) => void;
   setTab: (t: Tab) => void;
   go: (stack: Exclude<Stack, null>) => void;
   back: () => void;
@@ -86,13 +90,15 @@ function daysLeftOf(rec: PremiumRecord): number {
 
 export function AppProvider({
   themeMode,
-  setThemeMode,
+  themePref,
+  setThemePref,
   initialRoute,
   accountKey = 'local',
   children,
 }: {
   themeMode: ThemeMode;
-  setThemeMode: (m: ThemeMode) => void;
+  themePref: ThemePref;
+  setThemePref: (p: ThemePref) => void;
   initialRoute?: Route;
   /** Normalized phone of the signed-in account — premium/trial persist per account. */
   accountKey?: string;
@@ -140,6 +146,8 @@ export function AppProvider({
 
   const ctx: AppCtx = {
     theme: themeMode,
+    themePref,
+    setThemePref,
     route,
     sheet,
     toastVal,
@@ -152,7 +160,7 @@ export function AppProvider({
     buyPremium: () => saveRec({ ...rec, purchased: true }),
     startTrial: () => saveRec({ ...rec, trialStart: Date.now() }),
     cancelTrial: () => saveRec({ ...rec, trialStart: null }),
-    setTheme: setThemeMode,
+    setTheme: setThemePref,
     setTab: (t) => { setRoute({ flow: 'app', tab: t, stack: null }); setSheet(null); },
     go: (stack) => { setRoute((r) => ({ ...r, flow: 'app', stack })); setSheet(null); },
     back: () => setRoute((r) => ({ ...r, stack: null })),
