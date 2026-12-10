@@ -565,12 +565,13 @@ export function Paywall() {
     if (busy) return;
     setBusy(true);
     try {
-      const said = await ctx.buyPremium();
-      /* null means she backed out at Apple's sheet. Saying anything
-         then would be the app talking over a decision she just made. */
-      if (said == null) return;
-      ctx.closePaywall();
-      ctx.toast(said);
+      const r = await ctx.buyPremium();
+      /* The paywall stays open unless she actually owns it now. Closing
+         on a failure would look like something had happened. A null say
+         means she backed out at Apple's sheet: the app does not talk
+         over a decision she just made. */
+      if (r.ok) ctx.closePaywall();
+      if (r.say) ctx.toast(r.say);
     } finally {
       setBusy(false);
     }
@@ -580,7 +581,9 @@ export function Paywall() {
     if (busy) return;
     setBusy(true);
     try {
-      ctx.toast(await ctx.restorePremium());
+      const r = await ctx.restorePremium();
+      if (r.ok) ctx.closePaywall();
+      ctx.toast(r.say);
     } finally {
       setBusy(false);
     }

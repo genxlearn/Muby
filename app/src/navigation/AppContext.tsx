@@ -46,11 +46,11 @@ export interface AppCtx {
   trial: Trial | null;
 
   /** One-time unlock — persists for this account. */
-  /** Runs the real StoreKit purchase. Resolves to what to tell her;
-   *  null means say nothing, because she cancelled. */
-  buyPremium: () => Promise<string | null>;
+  /** Runs the real StoreKit purchase. `ok` says whether she now owns
+   *  it; a null `say` means say nothing at all, because she cancelled. */
+  buyPremium: () => Promise<{ ok: boolean; say: string | null }>;
   /** Apple requires this next to a non-consumable. */
-  restorePremium: () => Promise<string>;
+  restorePremium: () => Promise<{ ok: boolean; say: string }>;
   /** The store's own localised price, once fetched. Null until then,
    *  or where the product does not exist yet — show PREMIUM_PRICE. */
   storePrice: string | null;
@@ -186,17 +186,17 @@ export function AppProvider({
       const r = await purchasePremium();
       if (r.kind === 'owned') {
         saveRec({ ...rec, purchased: true });
-        return 'Cảm ơn mama đã tin Muby 💛 Premium đã mở trọn đời.';
+        return { ok: true, say: 'Cảm ơn mama đã tin Muby 💛 Premium đã mở trọn đời.' };
       }
-      return r.kind === 'cancelled' ? null : r.message;
+      return { ok: false, say: r.kind === 'cancelled' ? null : r.message };
     },
     restorePremium: async () => {
       const r = await restorePremium();
       if (r.kind === 'owned') {
         saveRec({ ...rec, purchased: true });
-        return 'Đã khôi phục Premium cho mama 💛';
+        return { ok: true, say: 'Đã khôi phục Premium cho mama 💛' };
       }
-      return r.kind === 'cancelled' ? 'Đã huỷ.' : r.message;
+      return { ok: false, say: r.kind === 'cancelled' ? 'Đã huỷ.' : r.message };
     },
     startTrial: () => saveRec({ ...rec, trialStart: Date.now() }),
     cancelTrial: () => saveRec({ ...rec, trialStart: null }),
