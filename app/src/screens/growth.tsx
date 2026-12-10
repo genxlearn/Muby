@@ -118,7 +118,7 @@ const EMPTY_META: Record<Metric, { heading: string; helper: string; cta: string;
   height: { heading: 'Chưa có số đo nào', helper: 'Thêm số đo đầu tiên để bắt đầu vẽ đường lớn của bé nhé mama 💛', cta: '+ Thêm số đo đầu tiên', measure: true },
   feed: { heading: 'Chưa có cữ ăn nào', helper: 'Ghi cữ ăn đầu tiên để thấy nhịp bú của bé nhé mama 💛', cta: '+ Ghi cữ ăn' },
   sleep: { heading: 'Chưa có giấc ngủ nào', helper: 'Ghi giấc ngủ đầu tiên để thấy nhịp ngủ của bé 🌙', cta: '+ Ghi giấc ngủ' },
-  diaper: { heading: 'Chưa có lần thay tã nào', helper: 'Tã ướt đều đặn là dấu hiệu bé bú đủ — ghi lại để cùng theo dõi nhé 💛', cta: '+ Ghi tã' },
+  diaper: { heading: 'Chưa có lần thay tã nào', helper: 'Tã ướt đều đặn là dấu hiệu bé bú đủ. Mama ghi lại để cùng theo dõi nhé 💛', cta: '+ Ghi tã' },
 };
 
 /** The screen's own header: "Lớn khôn" over the baby's age, as the D1
@@ -138,7 +138,7 @@ function GrowthHeader() {
   );
 }
 
-/** Metric chip strip — shared by the normal and empty growth screens.
+/** Metric chip strip, shared by the normal and empty growth screens.
  *  ChipV2, not the filled Chip: the frame keeps the coral fill for
  *  things you press to act, and uses a tint for what is merely chosen. */
 function MetricChips({ metric, onPick }: { metric: Metric; onPick: (m: Metric) => void }) {
@@ -173,7 +173,7 @@ const LOG_TITLE: Record<Metric, string> = {
 
 
 /** Vietnamese writes decimals with a comma: 6,2 kg. */
-/** Vietnamese writes 6,2 — and to a fixed number of places when asked. */
+/** Vietnamese writes 6,2, and to a fixed number of places when asked. */
 const vn = (n: number, dp?: number) => (dp == null ? String(n) : n.toFixed(dp)).replace('.', ',');
 
 /** dd/MM, built by hand: vi-VN's short date comes back with hyphens. */
@@ -214,8 +214,8 @@ function MeasureTiles({
   );
   return (
     <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
-      {tile('growth', 'Cân nặng', weight != null ? `${vn(weight)} kg` : '—', dW, 'kg')}
-      {tile('growth', 'Chiều cao', height != null ? `${vn(height)} cm` : '—', dH, 'cm')}
+      {tile('growth', 'Cân nặng', weight != null ? `${vn(weight)} kg` : 'Chưa đo', dW, 'kg')}
+      {tile('growth', 'Chiều cao', height != null ? `${vn(height)} cm` : 'Chưa đo', dH, 'cm')}
     </View>
   );
 }
@@ -241,7 +241,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
   }));
 
   // Latest body measurement, checked against the WHO band for this baby's
-  // age and sex — never a hardcoded "khoẻ mạnh".
+  // age and sex, never a hardcoded "khoẻ mạnh".
   const latestW = logs.latestOf('weight');
   const latestH = logs.latestOf('height');
   const wV = growthVerdict('weight', sex, st.ageMonths, latestW);
@@ -264,9 +264,9 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
       : undefined;
 
   const META: Record<Metric, { latest: string; sub: string; band: string }> = {
-    weight: { latest: latestW != null ? `${vn(latestW)} kg` : '—', sub: wV.text, band: 'Vùng khoẻ mạnh theo WHO' },
-    height: { latest: latestH != null ? `${vn(latestH)} cm` : '—', sub: hV.text, band: 'Vùng khoẻ mạnh theo WHO' },
-    feed: { latest: `${logs.todayCount('feed')} cữ hôm nay`, sub: 'Bé đang bú đủ — yên tâm nhé mama 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
+    weight: { latest: latestW != null ? `${vn(latestW)} kg` : 'Chưa đo', sub: wV.text, band: 'Vùng khoẻ mạnh theo WHO' },
+    height: { latest: latestH != null ? `${vn(latestH)} cm` : 'Chưa đo', sub: hV.text, band: 'Vùng khoẻ mạnh theo WHO' },
+    feed: { latest: `${logs.todayCount('feed')} cữ hôm nay`, sub: 'Bé đang bú đủ, yên tâm nhé mama 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
     sleep: { latest: `${logs.todayCount('sleep')} giấc hôm nay`, sub: 'Ngủ ít hơn chút trong leap là bình thường 💛', band: 'Khoảng thường gặp ở bé cùng tuổi' },
     diaper: { latest: `${logs.todayCount('diaper')} tã hôm nay`, sub: 'Tã ướt đều đặn = bé bú đủ 💚', band: 'Khoảng thường gặp ở bé cùng tuổi' },
   };
@@ -285,7 +285,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
   const lastMeasuredAt = logs.measurements[0]?.at;
   const measuredOn = lastMeasuredAt
     ? `${String(new Date(lastMeasuredAt).getDate()).padStart(2, '0')}/${String(new Date(lastMeasuredAt).getMonth() + 1).padStart(2, '0')}`
-    : '—';
+    : 'chưa có';
   const prevOf = (key: 'weight' | 'height') => {
     const vals = logs.measurements.filter((r) => r[key] != null);
     return vals.length > 1 ? (vals[1][key] as number) : null;
@@ -311,7 +311,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
   const insight =
     logs.measurements.length >= 2 && activeV.tone === 'good'
       ? rising
-        ? `${displayName} đang lớn đều trong vùng chuẩn — chính sự đều đặn mới quan trọng, không phải con số.`
+        ? `${displayName} đang lớn đều trong vùng chuẩn. Đều đặn là điều đáng để ý hơn cả con số.`
         : `${displayName} vẫn ở trong vùng chuẩn. Một lần đo chững lại là bình thường; mama nhìn cả đường cong nhé.`
       : null;
   const inRange = stat ? stat.num >= stat.lo && stat.num <= stat.hi : false;
@@ -356,7 +356,7 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
         <GrowthHeader />
         <MetricChips metric={metric} onPick={setMetric} />
 
-        {/* HÔM NAY — chỉ số đối chiếu của tab đang chọn (cữ ăn / ngủ / tã) */}
+        {/* HÔM NAY: chỉ số đối chiếu của tab đang chọn (cữ ăn / ngủ / tã) */}
         {stat ? (
           <Card pad={16} style={{ marginBottom: 24 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -655,7 +655,7 @@ export function MeasureScreen() {
       })
       .catch(() => {
         setPetals(false);
-        ctx.toast('Chưa lưu được — mama thử lại giúp mình nhé 💛');
+        ctx.toast('Chưa lưu được. Mama thử lại giúp mình nhé 💛');
       });
   };
 
@@ -823,7 +823,7 @@ function resolveColorKey(colors: ReturnType<typeof useTheme>['colors'], key: str
 }
 
 interface Article {
-  /** The topic as the list names it — "Giấc ngủ", not "LEAP 4". */
+  /** The topic as the list names it; "Giấc ngủ", not "LEAP 4". */
   tag: string;
   title: string;
   mins: number;
@@ -873,7 +873,7 @@ export function LibraryScreen() {
         </ScrollView>
 
         {shown.length === 0 ? (
-          <EmptyState size="sm" emotion="happy" onesie="sage" heading="Chưa có bài nào ở mục này" helper="Mình đang viết thêm — quay lại sau nhé mama." />
+          <EmptyState size="sm" emotion="happy" onesie="sage" heading="Chưa có bài nào ở mục này" helper="Mình đang viết thêm, mama quay lại sau nhé." />
         ) : (
           /* One card holding rows, as the frame draws it: a list of
              articles reads as a list, not as five separate objects. */
@@ -912,10 +912,10 @@ export function LibraryScreen() {
               <Tag label={`${art.tag} · ${art.mins} phút đọc`} bg={colors.aiTonal} fg={colors.textAi} />
             </View>
             <Txt style={{ fontSize: 14.5, lineHeight: 25, color: colors.textPrimary }}>
-              Tuần này, não bé đang mở ra một cách nhìn thế giới hoàn toàn mới. Những điều quen thuộc bỗng trở nên lạ lẫm — và người duy nhất con thấy an toàn lúc này chính là mẹ.
+              Tuần này, não bé đang mở ra một cách nhìn thế giới hoàn toàn mới. Những điều quen thuộc bỗng trở nên lạ lẫm, và người con thấy an toàn lúc này là mẹ.
             </Txt>
             <Txt style={{ fontSize: 14.5, lineHeight: 25, color: colors.textPrimary }}>
-              Đó là lý do bé bám mẹ hơn, khóc khi mẹ rời phòng, và đòi bế nhiều hơn hẳn. Đây không phải thói quen xấu — đây là nhu cầu thật của một bộ não đang lớn rất nhanh.
+              Đó là lý do bé bám mẹ hơn, khóc khi mẹ rời phòng, và đòi bế nhiều hơn hẳn. Đó chưa phải thói quen xấu. Một bộ não đang lớn nhanh như vậy thì cần mẹ thật.
             </Txt>
             {art.locked ? (
               <>
@@ -927,7 +927,7 @@ export function LibraryScreen() {
                 </Txt>
                 <Card pad={16} style={{ backgroundColor: colors.bgAccentSoft, borderWidth: 1, borderColor: colors.accentPrimary }}>
                 <Txt style={{ fontSize: 14, lineHeight: 22, color: colors.textPrimary, marginBottom: 12 }}>
-                  Đọc đầy đủ bài này và toàn bộ thư viện — Muby Premium {formatVnd(PREMIUM_PRICE)} trọn đời 💛
+                  Đọc đầy đủ bài này và toàn bộ thư viện với Muby Premium {formatVnd(PREMIUM_PRICE)} trọn đời 💛
                 </Txt>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <ButtonPrimary
@@ -949,10 +949,10 @@ export function LibraryScreen() {
             ) : (
               <>
                 <Txt style={{ fontSize: 14.5, lineHeight: 25, color: colors.textPrimary }}>
-                  Điều mẹ có thể làm: giữ nhịp sinh hoạt quen thuộc, ôm con nhiều hơn, và nhớ rằng giai đoạn này sẽ qua. Sau mỗi leap, bé lại biết thêm một kỹ năng mới — và nụ cười của con sẽ cho mẹ biết ngay.
+                  Điều mẹ có thể làm: giữ nhịp sinh hoạt quen thuộc, ôm con nhiều hơn, và nhớ rằng giai đoạn này sẽ qua. Sau mỗi leap, bé lại biết thêm một kỹ năng mới, và nụ cười của con sẽ cho mẹ biết ngay.
                 </Txt>
                 <Banner icon="💛" tone="soft">
-                  Mẹo nhỏ: đọc xong bài này, thử ôm con thêm 5 phút trước giờ ngủ — cả hai mẹ con đều sẽ dễ chịu hơn.
+                  Mẹo nhỏ: đọc xong bài này, thử ôm con thêm 5 phút trước giờ ngủ, cả hai mẹ con đều sẽ dễ chịu hơn.
                 </Banner>
               </>
             )}

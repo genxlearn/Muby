@@ -1,5 +1,5 @@
 /* ============================================================
-   EASY — the method explainer.
+   EASY: the method explainer.
    Lifted out of Today.tsx when that screen was rebuilt to B1 v2: it
    is a stack screen reached from Lớn khôn › Thư viện, not part of
    Hôm nay, and keeping it there made the rebuild harder to read.
@@ -16,8 +16,8 @@ import { Txt } from '../theme/Txt';
 
 const EASY_STEPS = [
   { k: 'E', name: 'Ăn', icon: '🍼', desc: 'Bé thức dậy là được ăn ngay. Bú lúc tỉnh táo giúp bé ăn no hơn, không ngủ quên giữa cữ.' },
-  { k: 'A', name: 'Chơi', icon: '✨', desc: 'Sau ăn là lúc bé tỉnh táo nhất: tummy time, nói chuyện, nhìn ngắm. Với bé 3–4 tháng, 60–90 phút thức là vừa đủ.' },
-  { k: 'S', name: 'Ngủ', icon: '🌙', desc: 'Thấy bé dụi mắt, ngáp, quay mặt đi — đó là tín hiệu buồn ngủ. Đặt bé xuống khi lim dim, bé sẽ học tự vào giấc.' },
+  { k: 'A', name: 'Chơi', icon: '✨', desc: 'Sau ăn là lúc bé tỉnh táo nhất: tummy time, nói chuyện, nhìn ngắm. Với bé 3-4 tháng, 60-90 phút thức là vừa đủ.' },
+  { k: 'S', name: 'Ngủ', icon: '🌙', desc: 'Thấy bé dụi mắt, ngáp, quay mặt đi thì đó là tín hiệu buồn ngủ. Đặt bé xuống khi lim dim, bé sẽ học tự vào giấc.' },
   { k: 'Y', name: 'Của mama', icon: '☕', desc: 'Bé ngủ = giờ của bạn. Nghỉ ngơi, ăn uống, hay đơn giản là ngồi yên một chút. Chăm mình cũng là chăm con.' },
 ];
 
@@ -33,7 +33,7 @@ export function EasyScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 24 }}>
           <Bong emotion="snug" onesie="sage" size={92} float />
           <Txt style={{ flex: 1, fontSize: 14, color: colors.textSecondary, lineHeight: 22 }}>
-            Trong Leap {st.leap.n}, thế giới của bé đang thay đổi — một nhịp <Txt style={{ color: colors.textPrimary, fontWeight: '700' }}>quen thuộc</Txt> giúp con đoán được điều gì đến tiếp theo, nên bớt bất an hơn.
+            Trong Leap {st.leap.n}, thế giới của bé đang thay đổi, nên cần một nhịp <Txt style={{ color: colors.textPrimary, fontWeight: '700' }}>quen thuộc</Txt> giúp con đoán được điều gì đến tiếp theo, nên bớt bất an hơn.
           </Txt>
         </View>
 
@@ -43,9 +43,9 @@ export function EasyScreen() {
           </Txt>
           <View style={{ gap: 10 }}>
             {([
-              ['🍼', 'Bé có thể bú ít mỗi cữ nhưng đòi ăn nhiều lần — cứ theo nhịp E, không ép đủ lượng.'],
-              ['🌙', 'Trong leap bé dễ mệt sớm — đặt ngủ sớm hơn 30 phút so với lịch quen.'],
-              ['✨', 'Giữ nguyên trình tự Ăn → Chơi → Ngủ — sự quen thuộc chính là điểm tựa của con lúc này.'],
+              ['🍼', 'Bé có thể bú ít mỗi cữ nhưng đòi ăn nhiều lần. Cứ theo nhịp E, đừng ép đủ lượng.'],
+              ['🌙', 'Trong leap bé dễ mệt sớm, mama đặt ngủ sớm hơn 30 phút so với lịch quen.'],
+              ['✨', 'Giữ nguyên trình tự Ăn → Chơi → Ngủ. Sự quen thuộc là điểm tựa của con lúc này.'],
             ] as [string, string][]).map(([e, t], i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
                 <Txt style={{ fontSize: 13.5, lineHeight: 21 }}>{e}</Txt>
@@ -73,7 +73,7 @@ export function EasyScreen() {
 
         <Card pad={16} style={{ backgroundColor: colors.bgAccentSoft, marginBottom: 24 }}>
           <Txt style={{ fontSize: 13, fontWeight: '700', color: colors.accentPrimary, marginBottom: 6 }}>
-            {st.easyVariant} — DÀNH CHO BÉ {st.ageLabel.toUpperCase()}
+            {st.easyVariant} · DÀNH CHO BÉ {st.ageLabel.toUpperCase()}
           </Txt>
           <Txt style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 22 }}>{st.easyDetail}</Txt>
         </Card>

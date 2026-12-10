@@ -1,5 +1,5 @@
 /* ============================================================
-   IN-APP PURCHASE — the one-off Muby Premium unlock.
+   IN-APP PURCHASE, the one-off Muby Premium unlock.
 
    Wraps expo-iap, which is one of the two libraries Expo's own guide
    points to for SDK 57 (https://docs.expo.dev/guides/in-app-purchases/).
@@ -27,7 +27,7 @@ export const PREMIUM_PRODUCT_ID = 'com.muby.app.premium.lifetime';
 
 export interface IapProduct {
   id: string;
-  /** Localised, with the store's own currency symbol — show this rather
+  /** Localised, with the store's own currency symbol, show this rather
    *  than our hardcoded đồng figure whenever it is available. */
   displayPrice: string;
   title: string;

@@ -1,5 +1,5 @@
 /* ============================================================
-   APP FLOW — router (MVP v2.1).
+   APP FLOW: router (MVP v2.1).
    Tabs: today · leap · growth · community (Bottom Nav v2), with the
    Ghi nhanh FAB standing apart on the right (opens the quick-log sheet).
    Mama is a stack screen opened from the avatar in each tab's header.

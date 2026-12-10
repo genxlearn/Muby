@@ -1,8 +1,8 @@
 /* ============================================================
-   SCREEN 3 — LEAP TAB (C1 Hôm nay · C2 Lịch · C3 Hành trình)
-   SCREEN 4 — LEAP DETAIL (C4 v2)
+   SCREEN 3: LEAP TAB (C1 Hôm nay · C2 Lịch · C3 Hành trình)
+   SCREEN 4: LEAP DETAIL (C4 v2)
 
-   Rebuilt from the Figma frames 18:1195, 18:1463 and 18:1628 — read
+   Rebuilt from the Figma frames 18:1195, 18:1463 and 18:1628. Read
    as rendered PNGs, because the node tree hides which layers the
    designer switched off.
 
@@ -96,7 +96,7 @@ function LeapToday() {
             ? 'Hành trình Wonder Weeks đã trọn vẹn. Tận hưởng từng khoảnh khắc lớn khôn của con nhé.'
             : inLeap
               ? PHASE.desc
-              : 'Bé đang ở tuần nắng giữa hai leap — thời điểm tuyệt vời để chơi và nghỉ ngơi cùng con.'}
+              : 'Bé đang ở tuần nắng giữa hai leap. Quãng này dễ chịu để chơi và nghỉ cùng con.'}
         </Txt>
 
         {st.status !== 'after-all' ? (
@@ -323,7 +323,7 @@ function LeapCalendar() {
           <View style={[{ backgroundColor: colors.bgElevated, borderRadius: radii.lg, padding: 16, gap: 14 }, shadows.card]}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Txt style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
-                Tuần 1 – {weeks.length}
+                Tuần 1-{weeks.length}
               </Txt>
               <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Hành trình của {displayName}</Txt>
             </View>
@@ -506,7 +506,7 @@ export function LeapScreen({ initialSub }: { initialSub?: Sub }) {
 }
 
 /* ============================================================
-   SCREEN 4 — Leap Detail
+   SCREEN 4: Leap Detail
    ============================================================ */
 /* ============================================================
    C4 v2 · LEAP CHI TIẾT + BÉ ĐANG HỌC   (Figma node 42:2468)
@@ -586,7 +586,7 @@ export function LeapDetailScreen() {
               sub={`Khoảng ${Math.max(1, Math.round(leap.range[1] - leap.range[0]))} tuần`}
               trailing={
                 <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
-                  {inLeap ? `~${Math.max(0, st.leapTotal - st.leapDay)} ngày` : '—'}
+                  {inLeap ? `~${Math.max(0, st.leapTotal - st.leapDay)} ngày` : 'Chưa tới'}
                 </Txt>
               }
             />
@@ -645,7 +645,7 @@ export function LeapDetailScreen() {
           </View>
         ) : null}
 
-        {/* paywall — never shown on Hôm nay, and not while the baby is at 4–5 */}
+        {/* paywall: never shown on Hôm nay, and not while the baby is at 4-5 */}
         {locked && st.todayIntensity < 4 ? (
           <View style={{ backgroundColor: colors.bgAccentSoft, borderRadius: radii.md, padding: 20, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -654,7 +654,7 @@ export function LeapDetailScreen() {
                 Đọc đầy đủ dấu hiệu & cách đồng hành cùng bé qua Leap {leap.n}…
               </Txt>
             </View>
-            <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Mở khóa trọn đời — {formatVnd(PREMIUM_PRICE)}</Txt>
+            <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Mở khóa trọn đời {formatVnd(PREMIUM_PRICE)}</Txt>
             <PillButton label="Mở khóa" onPress={() => ctx.openPaywall('Mở khóa Leap đầy đủ')} />
           </View>
         ) : null}

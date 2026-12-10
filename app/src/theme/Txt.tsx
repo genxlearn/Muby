@@ -12,7 +12,7 @@ export interface TxtProps extends TextProps {
 /**
  * Text wrapper that resolves the correct custom font family from a numeric
  * `fontWeight` (+ `serif` flag), because RN can't synthesize weights on a
- * custom font — each weight is a distinct loaded family. Defaults color to the
+ * custom font, each weight is a distinct loaded family. Defaults color to the
  * themed primary text so nothing renders pure black.
  */
 export function Txt({ style, serif, ...rest }: TxtProps) {

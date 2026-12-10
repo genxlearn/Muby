@@ -62,7 +62,7 @@ export function TabHeader({ title, right, style }: { title: string; right?: Reac
   );
 }
 
-/* 7-day forecast strip — swipeable, larger cells (Muby App Final) */
+/* 7-day forecast strip, swipeable, larger cells (Muby App Final) */
 export function ForecastStrip({ data, onPick }: { data: D.ForecastDay[]; onPick?: (d: D.ForecastDay) => void }) {
   const { colors, radii } = useTheme();
   return (
@@ -96,7 +96,7 @@ export function ForecastStrip({ data, onPick }: { data: D.ForecastDay[]; onPick?
   );
 }
 
-/* Action card — Icon3D badge + progressive disclosure (Muby App Final) */
+/* Action card; Icon3D badge + progressive disclosure (Muby App Final) */
 export function ActionCard({
   action,
   onSound,
@@ -189,7 +189,7 @@ export function EasyEducationCard() {
   );
 }
 
-/* Sunny Play section (intensity <= 2) — horizontal step-card carousel (v3) */
+/* Sunny Play section (intensity <= 2), horizontal step-card carousel (v3) */
 const PLAY_CARD_W = 250;
 
 export function SunnyPlaySection({ leap }: { leap: Leap }) {
@@ -199,7 +199,7 @@ export function SunnyPlaySection({ leap }: { leap: Leap }) {
   if (plays.length === 0) return null;
   return (
     <View>
-      <Txt style={{ fontSize: 15.5, fontWeight: '700', marginBottom: 4, paddingHorizontal: 2 }}>Sunny Play — Bé sẵn sàng học! 🌼</Txt>
+      <Txt style={{ fontSize: 15.5, fontWeight: '700', marginBottom: 4, paddingHorizontal: 2 }}>Sunny Play · Bé sẵn sàng học 🌼</Txt>
       <Txt style={{ fontSize: 13, color: colors.textMuted, marginBottom: 12, paddingHorizontal: 2 }}>Hoạt động nhẹ nhàng cho Leap {leap.n}</Txt>
       <ScrollView
         horizontal

@@ -173,7 +173,7 @@ function HeroPattern() {
   );
 }
 
-/** Muby gradient hero — vivid orange gradient + arc/dot pattern (Muby App Final). */
+/** Muby gradient hero, vivid orange gradient + arc/dot pattern (Muby App Final). */
 export function HeroCard({
   children,
   style,
@@ -196,7 +196,7 @@ export function HeroCard({
   );
 }
 
-/* ---------- Chip — active is solid orange (Muby App Final) ---------- */
+/* ---------- Chip, active is solid orange (Muby App Final) ---------- */
 export function Chip({
   children,
   active,
@@ -245,7 +245,7 @@ const KEYBOARD: Record<string, KeyboardTypeOptions> = {
   tel: 'phone-pad',
   email: 'email-address',
   number: 'numeric',
-  // phone-pad has no '.' key — body measurements need one (9.2 kg, 73.5 cm)
+  // phone-pad has no '.' key, body measurements need one (9.2 kg, 73.5 cm)
   decimal: 'decimal-pad',
 };
 
@@ -374,7 +374,7 @@ export function Banner({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, radii } = useTheme();
-  /* 'ai' is the lavender Muby speaks in — the trial note and the
+  /* 'ai' is the lavender Muby speaks in, the trial note and the
      insight cards share it, so a reader learns whose voice it is. */
   const bg = tone === 'ai' ? colors.aiTonal : tone === 'soft' ? colors.bgAccentSoft : colors.bgSunken;
   return (

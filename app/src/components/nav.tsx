@@ -86,7 +86,7 @@ export function BottomNav({
           paddingBottom: bottomPad(insets.bottom),
         }}
       >
-        {/* Tabs — shadow/float: 0 8 28 rgba(35,35,35,.08) */}
+        {/* Tabs, shadow/float: 0 8 28 rgba(35,35,35,.08) */}
         <View
           accessibilityRole="tablist"
           style={{
@@ -138,7 +138,7 @@ export function BottomNav({
           })}
         </View>
 
-        {/* FAB · Ghi nhanh — shadow/fab: 0 8 20 brand @ 35% */}
+        {/* FAB · Ghi nhanh, shadow/fab: 0 8 20 brand @ 35% */}
         <Pressable
           onPress={onFab}
           accessibilityRole="button"

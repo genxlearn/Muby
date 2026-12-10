@@ -1,5 +1,5 @@
 /* ============================================================
-   TIME STEPPER — the "Chọn giờ…" affordance on B4, B9 and B10.
+   TIME STEPPER: the "Chọn giờ…" affordance on B4, B9 and B10.
 
    Figma shows a chip labelled "Chọn giờ…" but not what opens. A wheel
    picker would mean a new native module and another prebuild, and a

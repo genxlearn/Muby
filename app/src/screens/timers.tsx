@@ -141,7 +141,7 @@ export function FeedTimerScreen() {
         ctx.back();
         ctx.toast(`Đã ghi cữ ăn · ${mins} phút. Bạn đang làm rất tốt ❤️`);
       })
-      .catch(() => ctx.toast('Chưa lưu được — mama thử lại giúp mình nhé 💛'));
+      .catch(() => ctx.toast('Chưa lưu được. Mama thử lại giúp mình nhé 💛'));
   };
 
   return (
@@ -230,7 +230,7 @@ export function SleepTimerScreen() {
         ctx.back();
         ctx.toast(`Đã ghi giấc ngủ · ${label} 💤`);
       })
-      .catch(() => ctx.toast('Chưa lưu được — mama thử lại giúp mình nhé 💛'));
+      .catch(() => ctx.toast('Chưa lưu được. Mama thử lại giúp mình nhé 💛'));
   };
 
   return (
@@ -271,7 +271,7 @@ export function SleepTimerScreen() {
           >
             <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Bắt đầu</Txt>
             <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
-              {sleep ? `${hhmm(sleep.startedAt)} · sửa` : '—'}
+              {sleep ? `${hhmm(sleep.startedAt)} · sửa` : 'Chưa chạy'}
             </Txt>
           </Pressable>
           <View

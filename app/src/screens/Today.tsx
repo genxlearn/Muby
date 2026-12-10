@@ -1,8 +1,8 @@
 /* ============================================================
-   SCREEN 1 — HÔM NAY (B1 v2)
+   SCREEN 1: HÔM NAY (B1 v2)
 
    Rebuilt from Figma "B1 v2 · Hôm nay (trong leap)" (node 39:2152).
-   v1 carried 14 blocks over roughly 4–5 screens; this is the six the
+   v1 carried 14 blocks over roughly 4-5 screens; this is the six the
    IA page keeps, and it lands at about 1.8 screens.
 
    The six, in order: live status · the leap card (progress and the
@@ -201,7 +201,7 @@ function LeapCard() {
   const { state } = useBaby();
   const pct = state.leapTotal > 0 ? Math.min(1, Math.max(0, state.leapDay / state.leapTotal)) : 0;
   /* Figma labels the rail with the dates the leap opened and is due to
-     close, not week numbers — a date is something a mother can place
+     close, not week numbers; a date is something a mother can place
      against her own week. Both are derived from how far into the leap
      today is. */
   const dayMs = 24 * 60 * 60 * 1000;
@@ -361,19 +361,19 @@ function StatsRow() {
         kind: 'feed' as ActivityKind,
         label: 'Cữ ăn',
         value: `${feedN} cữ`,
-        sub: feedAgo ? `Gần nhất ${feedAgo}` : `Thường ${r.feed.lo}–${r.feed.hi} cữ`,
+        sub: feedAgo ? `Gần nhất ${feedAgo}` : `Thường ${r.feed.lo}-${r.feed.hi} cữ`,
       },
       {
         kind: 'sleep' as ActivityKind,
         label: 'Giấc ngủ',
         value: sleepMin > 0 ? `${Math.floor(sleepMin / 60)}g${String(sleepMin % 60).padStart(2, '0')}` : `${todayCount('sleep')} giấc`,
-        sub: `Thường ${r.sleep.lo}–${r.sleep.hi} giờ`,
+        sub: `Thường ${r.sleep.lo}-${r.sleep.hi} giờ`,
       },
       {
         kind: 'diaper' as ActivityKind,
         label: 'Tã',
         value: `${diaperN} lần`,
-        sub: diaperAgo ? `Gần nhất ${diaperAgo}` : `Thường ${r.diaper.lo}–${r.diaper.hi} lần`,
+        sub: diaperAgo ? `Gần nhất ${diaperAgo}` : `Thường ${r.diaper.lo}-${r.diaper.hi} lần`,
       },
     ];
   }, [state.statRanges, todayCount, logs]);
@@ -439,7 +439,7 @@ function RecentList() {
 }
 
 /* ---------- Screen ----------
-   Blocks fade up 10px, 50ms apart, exactly once per mount — the spec's
+   Blocks fade up 10px, 50ms apart, exactly once per mount, per the spec's
    "vào màn". Reduce Motion is handled inside useEnter. */
 function Block({ i, children }: { i: number; children: React.ReactNode }) {
   const enter = useEnter(i);

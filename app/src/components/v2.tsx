@@ -8,7 +8,7 @@
 
    Sizes here are Figma's, not rounded: a 40pt tile with a 20pt icon, a
    36pt chip, a 52pt pill, a 64pt row. Links are text/brand (#E5565D),
-   not the coral fill — the fill is reserved for things you press.
+   not the coral fill, the fill is reserved for things you press.
    ============================================================ */
 import React from 'react';
 import { Animated, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
@@ -161,7 +161,7 @@ export function PressCard({
     <Animated.View style={[base, style as ViewStyle, onPress ? press.style : null]}>{children}</Animated.View>
   );
   if (!onPress) return inner;
-  /* The Pressable is the outer box, so it — not the Animated.View inside it —
+  /* The Pressable is the outer box, so it, not the Animated.View inside it,
      is what the parent row lays out. Without copying the sizing props up, a
      `flex: 1` card sizes to its text and a row of three overflows. */
   const flat = (StyleSheet.flatten(style) || {}) as ViewStyle;

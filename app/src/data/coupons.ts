@@ -16,7 +16,7 @@ export const PREMIUM_PRICE = 79000;
 export interface Coupon {
   /** Stored uppercase; input is normalised before lookup. */
   code: string;
-  /** 1–100. 100 unlocks without payment. */
+  /** 1-100. 100 unlocks without payment. */
   percent: number;
   /** Shown next to the applied code. */
   label: string;
@@ -38,7 +38,7 @@ export type CouponResult =
 
 export const COUPON_ERROR_TEXT: Record<CouponError, string> = {
   empty: 'Mama nhập mã giảm giá nhé 💛',
-  unknown: 'Mã này không đúng — mama kiểm tra lại giúp mình nhé.',
+  unknown: 'Mã này không đúng. Mama kiểm tra lại giúp mình nhé.',
   expired: 'Mã này đã hết hạn rồi mama ạ 💛',
 };
 

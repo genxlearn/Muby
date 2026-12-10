@@ -1,8 +1,8 @@
 /* ============================================================
-   WHO CHILD GROWTH STANDARDS — weight-for-age & length-for-age.
+   WHO CHILD GROWTH STANDARDS: weight-for-age & length-for-age.
 
    Values are the -2SD / median / +2SD points of the WHO 2006 standards,
-   at whole months 0–24. -2SD..+2SD is what the app draws as "Vùng khoẻ
+   at whole months 0-24. -2SD..+2SD is what the app draws as "Vùng khoẻ
    mạnh theo WHO" (it covers ~95% of healthy children).
 
    ⚠️ These tables were transcribed for the app and should be checked
@@ -59,7 +59,7 @@ function bandFor(metric: 'weight' | 'height', sex: Sex): Band {
   const girl = metric === 'weight' ? WEIGHT_GIRL : HEIGHT_GIRL;
   if (sex === 'boy') return boy;
   if (sex === 'girl') return girl;
-  // Gender not given in onboarding — sit between the two tables rather than
+  // Gender not given in onboarding, sit between the two tables rather than
   // silently picking one, and widen to the outer bounds so we never flag a
   // healthy baby just because we guessed wrong.
   return {
@@ -88,7 +88,7 @@ export function whoAt(metric: 'weight' | 'height', sex: Sex, months: number): Wh
   return { lo: at(b.lo, months), med: at(b.med, months), hi: at(b.hi, months) };
 }
 
-/** Evenly spaced band points across [fromMonth, toMonth] — for the chart. */
+/** Evenly spaced band points across [fromMonth, toMonth], for the chart. */
 export function whoSeries(
   metric: 'weight' | 'height',
   sex: Sex,
@@ -131,26 +131,26 @@ export function growthVerdict(
     return { tone: 'unknown', text: 'Thêm số đo để cùng theo dõi đường lớn của bé 💛' };
   }
   if (months > WHO_MAX_MONTH) {
-    return { tone: 'unknown', text: 'Chuẩn WHO trong app dừng ở 24 tháng — mama theo dõi cùng bác sĩ nhé 💛' };
+    return { tone: 'unknown', text: 'Chuẩn WHO trong app dừng ở 24 tháng. Mama theo dõi cùng bác sĩ nhé 💛' };
   }
   const { lo, hi } = whoAt(metric, sex, months);
   if (value < lo) {
     return {
       tone: 'below',
-      text: 'Thấp hơn vùng chuẩn WHO một chút — mama hỏi bác sĩ ở lần khám tới nhé 💛',
+      text: 'Thấp hơn vùng chuẩn WHO một chút. Mama hỏi bác sĩ ở lần khám tới nhé 💛',
     };
   }
   if (value > hi) {
     return {
       tone: 'above',
-      text: 'Cao hơn vùng chuẩn WHO một chút — mama hỏi bác sĩ ở lần khám tới nhé 💛',
+      text: 'Cao hơn vùng chuẩn WHO một chút. Mama hỏi bác sĩ ở lần khám tới nhé 💛',
     };
   }
   return { tone: 'good', text: 'Bé đang phát triển khoẻ mạnh 💚' };
 }
 
 /* ============================================================
-   PERCENTILE — where inside the healthy band a baby sits.
+   PERCENTILE: where inside the healthy band a baby sits.
 
    The lo/med/hi table above can only say in or out. D1 asks for a
    figure, and a figure needs the WHO LMS parameters, which live in
@@ -162,7 +162,7 @@ export function growthVerdict(
    then the percentile is the normal CDF of z.
    ============================================================ */
 
-/** Normal CDF, via Abramowitz & Stegun 7.1.26. Max error ~1.5e-7 —
+/** Normal CDF, via Abramowitz & Stegun 7.1.26. Max error ~1.5e-7,
  *  far below the precision a percentile is ever quoted to. */
 function normalCdf(z: number): number {
   const sign = z < 0 ? -1 : 1;
@@ -199,7 +199,7 @@ export interface Percentile {
 }
 
 /** Null when the baby's sex is unknown, the age is off the table, or the
- *  measurement is not a positive number — all cases where a figure would
+ *  measurement is not a positive number, all cases where a figure would
  *  be made up rather than measured. */
 export function percentileAt(
   metric: LmsMetric,
@@ -216,7 +216,7 @@ export function percentileAt(
   return { p: Math.min(99, Math.max(1, Math.round(normalCdf(z) * 100))), z };
 }
 
-/** The WHO median for this age and sex — including head circumference,
+/** The WHO median for this age and sex, including head circumference,
  *  which the lo/med/hi table above does not carry. Null when the sex is
  *  unknown or the baby is past the tables. */
 export function whoMedian(metric: LmsMetric, sex: Sex, months: number): number | null {

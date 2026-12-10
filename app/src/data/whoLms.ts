@@ -1,12 +1,12 @@
 /* ============================================================
-   WHO CHILD GROWTH STANDARDS — LMS parameters, 0–24 months.
+   WHO CHILD GROWTH STANDARDS: LMS parameters, 0-24 months.
 
    L (skew), M (median) and S (coefficient of variation) are what turn
    a measurement into a z-score, and a z-score into a percentile. The
    lo/med/hi bands in who.ts can say "inside the healthy range"; only
    these can say where inside it.
 
-   GENERATED FILE — do not hand-edit. Transcribed verbatim from the
+   GENERATED FILE: do not hand-edit. Transcribed verbatim from the
    WHO 2006 standards as published by CDC/NCHS:
    https://www.cdc.gov/growthcharts/who-data-files.htm
    (WHO-{Boys,Girls}-{Weight,Length,Head-Circumference}-for-age-Percentiles.csv)

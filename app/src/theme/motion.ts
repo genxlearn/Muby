@@ -1,5 +1,5 @@
 /* ============================================================
-   MOTION — MVP v2.1
+   MOTION: MVP v2.1
 
    Source: Figma page "IA · MVP v2.1" §4 Motion, recorded in
    app/REDESIGN-v2.1.md §11.4. The rule the page leads with is that a
@@ -25,7 +25,7 @@ export const DUR = {
   breath: 1600,
 } as const;
 
-/** Press target scale — a dent, not a bounce. */
+/** Press target scale, a dent, not a bounce. */
 export const PRESS_SCALE = 0.97;
 
 /** "Hoàn thành": spring 0.6 → 1. Used by the Bé đang học tick. */
@@ -96,7 +96,7 @@ export function useEnter(index = 0, enabled = true) {
 /**
  * The breathing pulse behind a running timer's dot: grows to 1.35 while
  * fading out, 1.6s. This is the one loop the spec allows, because it
- * reports a state rather than decorating one — and it is a dot, not text.
+ * reports a state rather than decorating one, and it is a dot, not text.
  */
 export function useBreath(active: boolean) {
   const reduce = useReduceMotion();

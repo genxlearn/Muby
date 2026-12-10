@@ -6,7 +6,7 @@
    thing a mother is most often correcting is a feed she is logging
    twenty minutes after it happened.
 
-   Two taps still finish it — the time defaults to "Vừa xong" and the
+   Two taps still finish it; the time defaults to "Vừa xong" and the
    amount saves on tap. "Chọn giờ…" is the third tap, for when the
    default is wrong.
    ============================================================ */
@@ -136,7 +136,7 @@ export function QuickLogSheet({ open }: { open: boolean }) {
     logs
       .addLog({ type: typeId, label, detail: val, icon: tile?.icon ?? '💛', at })
       .then(() => ctx.toast(`Đã ghi ${label.toLowerCase()} · ${val}. Bạn đang làm rất tốt ❤️`))
-      .catch(() => ctx.toast('Chưa lưu được — mama thử lại giúp mình nhé 💛'));
+      .catch(() => ctx.toast('Chưa lưu được. Mama thử lại giúp mình nhé 💛'));
   };
 
   const OD = detail ? LOG_OPTS[detail] : undefined;
@@ -178,7 +178,7 @@ export function QuickLogSheet({ open }: { open: boolean }) {
 
       {detail && OD ? (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingBottom: 8 }}>
-          {/* Lúc nào? — the part B4 v2 adds */}
+          {/* Lúc nào? the part B4 v2 adds */}
           <View style={{ gap: 8 }}>
             <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textPrimary }}>Lúc nào?</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -248,7 +248,7 @@ export function QuickLogSheet({ open }: { open: boolean }) {
   );
 }
 
-/** Static volume track (visual only — no slider dependency). */
+/** Static volume track (visual only, no slider dependency). */
 function VolumeTrack({ disabled }: { disabled?: boolean }) {
   const { colors } = useTheme();
   return (

@@ -1,5 +1,5 @@
 /* ============================================================
-   APP CONTEXT — state machine ported from app-clean.jsx.
+   APP CONTEXT: state machine ported from app-clean.jsx.
    Pure immersive flow (no external controls): Auth → Onboarding → App.
    Premium is a reverse trial: 7 days start automatically at signup
    (no card), then the app falls back to Free until the one-time
@@ -11,13 +11,13 @@ import { fetchProduct, purchasePremium, restorePremium } from '../data/iap';
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'auth' | 'onboard' | 'app';
-/** Bottom Nav v2 (MVP v2.1): Mama is no longer a tab — it opens as the `me`
+/** Bottom Nav v2 (MVP v2.1): Mama is no longer a tab, it opens as the `me`
  *  stack from the avatar at the top of every tab. */
 export type Tab = 'today' | 'leap' | 'growth' | 'community';
 export type Stack =
   | 'leapdetail' | 'measure' | 'history' | 'library' | 'notifications'
   | 'easy' | 'me' | 'designsystem'
-  /* MVP v2.1 — the two running-timer screens, opened from Ghi nhanh. */
+  /* MVP v2.1: the two running-timer screens, opened from Ghi nhanh. */
   | 'feedtimer' | 'sleeptimer' | null;
 export type Sheet = 'quicklog' | 'soothing' | null;
 
@@ -45,16 +45,16 @@ export interface AppCtx {
   purchased: boolean;
   trial: Trial | null;
 
-  /** One-time unlock — persists for this account. */
+  /** One-time unlock, persists for this account. */
   /** Runs the real StoreKit purchase. `ok` says whether she now owns
    *  it; a null `say` means say nothing at all, because she cancelled. */
   buyPremium: () => Promise<{ ok: boolean; say: string | null }>;
   /** Apple requires this next to a non-consumable. */
   restorePremium: () => Promise<{ ok: boolean; say: string }>;
   /** The store's own localised price, once fetched. Null until then,
-   *  or where the product does not exist yet — show PREMIUM_PRICE. */
+   *  or where the product does not exist yet, show PREMIUM_PRICE. */
   storePrice: string | null;
-  /** (Re)start the 7-day reverse trial — normally only fired at signup. */
+  /** (Re)start the 7-day reverse trial, normally only fired at signup. */
   startTrial: () => void;
   cancelTrial: () => void;
   setTheme: (m: ThemeMode) => void;
@@ -108,7 +108,7 @@ export function AppProvider({
   themePref: ThemePref;
   setThemePref: (p: ThemePref) => void;
   initialRoute?: Route;
-  /** Normalized phone of the signed-in account — premium/trial persist per account. */
+  /** Normalized phone of the signed-in account, premium/trial persist per account. */
   accountKey?: string;
   children: React.ReactNode;
 }) {

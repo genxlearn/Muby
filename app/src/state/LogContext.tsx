@@ -1,5 +1,5 @@
 /* ============================================================
-   LOG CONTEXT — everything mama records, persisted per account.
+   LOG CONTEXT: everything mama records, persisted per account.
 
    Quick Log entries (cữ ăn / giấc ngủ / tã / cảm xúc / dỗ bé) and body
    measurements both live here. Before this existed both flows only showed
@@ -48,7 +48,7 @@ export function timeOf(at: number): string {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
-/** '1g trước' / '25p trước' / 'Vừa xong' — matches the design's phrasing. */
+/** '1g trước' / '25p trước' / 'Vừa xong', matches the design's phrasing. */
 export function agoOf(at: number, now = Date.now()): string {
   const mins = Math.max(0, Math.round((now - at) / 60000));
   if (mins < 2) return 'Vừa xong';
@@ -78,9 +78,9 @@ export interface LogApi {
   ready: boolean;
   logs: LogEntry[]; // newest first
   measurements: Measurement[]; // newest first
-  /** Newest first, today's entries first — for Today's "Vừa ghi" strip. */
+  /** Newest first, today's entries first, for Today's "Vừa ghi" strip. */
   recent: LogEntry[];
-  /** Grouped by calendar day, newest day first — for the Nhật ký screen. */
+  /** Grouped by calendar day, newest day first, for the Nhật ký screen. */
   history: LogGroup[];
   latestMeasurement: Measurement | null;
   /** Most recent recorded value for a body metric, across measurements. */
@@ -119,7 +119,7 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
         setMeasurements(rawMeasures ? (JSON.parse(rawMeasures) as Measurement[]) : []);
       })
       .catch(() => {
-        // A failed read shouldn't wipe what's on screen — just start empty.
+        // A failed read shouldn't wipe what's on screen, just start empty.
         if (alive) {
           setLogs([]);
           setMeasurements([]);

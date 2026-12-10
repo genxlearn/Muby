@@ -98,7 +98,7 @@ export function CommunityScreen() {
           <PillButton
             label={`Tham gia nhóm Zalo Leap ${state.leap.n}`}
             variant="ghost"
-            onPress={() => ctx.toast('Nhóm Zalo sẽ mở cùng Cộng đồng — mình đang xếp nhóm theo leap.')}
+            onPress={() => ctx.toast('Nhóm Zalo sẽ mở cùng Cộng đồng. Mình đang xếp nhóm theo leap.')}
           />
         </View>
       </ScrollView>

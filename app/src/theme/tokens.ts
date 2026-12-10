@@ -1,10 +1,10 @@
 /* ============================================================
-   MUBY DESIGN SYSTEM v2.0 — TOKENS (React Native port)
+   MUBY DESIGN SYSTEM v2.0: TOKENS (React Native port)
 
    Source of truth: the Figma file "Muby — UI v2.0 (Peachy design
    system)", page Foundations. Every hex below was read off the Figma
    REST API (file MJWQvXPYVgGdwpZ2KlzuHw, node 3:6) in both the Light
-   and Dark modes of the `Color` collection — none of it is eyeballed
+   and Dark modes of the `Color` collection, none of it is eyeballed
    from a screenshot. See app/REDESIGN-v2.1.md §10 for the full table.
 
    React Native has no CSS variables, so the collection becomes a typed
@@ -28,11 +28,11 @@ export type ActivityColor = { bg: string; fg: string };
 
 export interface ThemeColors {
   /* ---- Surfaces ---- */
-  bgCanvas: string;      // bg/canvas — the screen behind everything
+  bgCanvas: string;      // bg/canvas, the screen behind everything
   bgBase: string;        // bg/base
-  bgElevated: string;    // bg/elevated — cards, sheets, the nav pill
-  bgSurface: string;     // bg/surface — a panel resting on a card
-  bgSunken: string;      // bg/inset — wells, track backgrounds
+  bgElevated: string;    // bg/elevated, cards, sheets, the nav pill
+  bgSurface: string;     // bg/surface, a panel resting on a card
+  bgSunken: string;      // bg/inset, wells, track backgrounds
   bgInverse: string;     // bg/inverse
   bgDisabled: string;    // bg/disabled
   bgAccentSoft: string;  // bg/brand-subtle
@@ -49,7 +49,7 @@ export interface ThemeColors {
   textDanger: string;
 
   /* ---- Brand ---- */
-  accentPrimary: string; // bg/brand        — coral, the one brand colour
+  accentPrimary: string; // bg/brand       , coral, the one brand colour
   accentHover: string;   // bg/brand-pressed
   accentSoftBg: string;  // bg/brand-tonal
   glowPeach: string;     // bg/glow-peach
@@ -109,7 +109,7 @@ export interface ThemeColors {
   intensityCell: Record<1 | 2 | 3 | 4 | 5, ActivityColor>;
 
   /* ---- Character Bống ----
-     Not part of Foundations — Bống's own art palette, carried over
+     Not part of Foundations; Bống's own art palette, carried over
      from v1 unchanged. */
   charSkin: string;
   charSkinShade: string;
@@ -120,7 +120,7 @@ export interface ThemeColors {
   charEyes: string;
   tear: string;
 
-  /* ---- Onesie palette — also outside Foundations, carried over ---- */
+  /* ---- Onesie palette, also outside Foundations, carried over ---- */
   onesieOrange: string;
   onesieSage: string;
   onesieCream: string;
@@ -290,12 +290,12 @@ const darkColors: ThemeColors = {
   ...character,
 };
 
-/* Radii — Figma: data 4 · sm 8 · card 16 · xl 24 · sheet 32 · pill.
+/* Radii; Figma: data 4 · sm 8 · card 16 · xl 24 · sheet 32 · pill.
    md stays 16 because that is Figma's card radius and 20 call sites
    already mean "card". */
 export const radii = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, full: 9999 } as const;
 
-/* Spacing — Figma's scale, plus the two layout constants the Foundations
+/* Spacing; Figma's scale, plus the two layout constants the Foundations
    frame states in words: screen margin 20, card padding 20. */
 export const spacing = {
   s0: 2, s1: 4, s2: 8, s3: 12, s4: 16, s5: 20,
@@ -361,8 +361,8 @@ export function makeTheme(mode: ThemeMode): Theme {
    @expo-google-fonts exposes one family name per weight, so a numeric
    fontWeight (+ serif flag) has to be mapped to a loaded family.
 
-   Fraunces is always 400. Every Fraunces style in Foundations — the 40,
-   34, 22 and 17pt headings and Bống's voice — is weight 400, so asking
+   Fraunces is always 400. Every Fraunces style in Foundations, the 40,
+   34, 22 and 17pt headings and Bống's voice, is weight 400, so asking
    for a heavier serif is asking for something the design does not have.
    That is why headings in v1 read heavier than the Figma screens. Inter
    keeps its full ladder. */

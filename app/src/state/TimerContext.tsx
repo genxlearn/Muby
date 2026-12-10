@@ -1,5 +1,5 @@
 /* ============================================================
-   RUNNING TIMERS + MILESTONES — MVP v2.1
+   RUNNING TIMERS + MILESTONES: MVP v2.1
 
    Two things the v1 app had nowhere to put:
 
@@ -10,7 +10,7 @@
      after a cold start.
 
    · Which "Bé đang học" milestones the baby has reached, and on what
-     day — C4 shows the date next to each one.
+     day; C4 shows the date next to each one.
 
    Both are persisted per account, matching LogContext's pattern.
    ============================================================ */
