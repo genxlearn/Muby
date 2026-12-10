@@ -60,7 +60,8 @@
             "enableSceneSupport": true
           }
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "owner": "genx-studios-team",
     "extra": {
