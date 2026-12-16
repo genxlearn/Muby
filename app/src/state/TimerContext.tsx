@@ -12,11 +12,10 @@
    · Which "Bé đang học" milestones the baby has reached, and on what
      day; C4 shows the date next to each one.
 
-   Both are persisted per account, matching LogContext's pattern.
+   Both are kept on this phone, matching LogContext's pattern.
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '../auth/AuthContext';
 
 export type Side = 'left' | 'right';
 
@@ -62,8 +61,8 @@ export interface TimerApi {
   toggleMilestone: (key: string) => Promise<void>;
 }
 
-const timerKey = (a: string) => `bww.timer.v1.${a}`;
-const stoneKey = (a: string) => `bww.milestones.v1.${a}`;
+const TIMER_KEY = 'bww.timer.v1.local';
+const STONE_KEY = 'bww.milestones.v1.local';
 
 const Ctx = createContext<TimerApi | null>(null);
 
@@ -108,8 +107,6 @@ export function useTick(active: boolean): number {
 }
 
 export function TimerProvider({ children }: { children: React.ReactNode }) {
-  const auth = useAuth();
-  const account = auth.session?.phone ?? 'local';
   const [ready, setReady] = useState(false);
   const [timer, setTimer] = useState<RunningTimer>(null);
   const [milestones, setMilestones] = useState<MilestoneMap>({});
@@ -117,7 +114,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     setReady(false);
-    Promise.all([AsyncStorage.getItem(timerKey(account)), AsyncStorage.getItem(stoneKey(account))])
+    Promise.all([AsyncStorage.getItem(TIMER_KEY), AsyncStorage.getItem(STONE_KEY)])
       .then(([rawTimer, rawStones]) => {
         if (!alive) return;
         setTimer(rawTimer ? (JSON.parse(rawTimer) as RunningTimer) : null);
@@ -133,15 +130,15 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [account]);
+  }, []);
 
   const save = useCallback(
     async (next: RunningTimer) => {
       setTimer(next);
-      if (next) await AsyncStorage.setItem(timerKey(account), JSON.stringify(next));
-      else await AsyncStorage.removeItem(timerKey(account));
+      if (next) await AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next));
+      else await AsyncStorage.removeItem(TIMER_KEY);
     },
-    [account],
+    [],
   );
 
   /* There is one timer slot. Starting a feed while a sleep ran used to
@@ -183,11 +180,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
           side,
           sideSince: now,
         };
-        AsyncStorage.setItem(timerKey(account), JSON.stringify(next)).catch(() => {});
+        AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => {});
         return next;
       });
     },
-    [account],
+    [],
   );
 
   const setStartedAt = useCallback<TimerApi['setStartedAt']>(
@@ -195,11 +192,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       setTimer(cur => {
         if (!cur) return cur;
         const next = cur.kind === 'sleep' ? { ...cur, startedAt: at } : { ...cur, startedAt: at };
-        AsyncStorage.setItem(timerKey(account), JSON.stringify(next)).catch(() => {});
+        AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => {});
         return next;
       });
     },
-    [account],
+    [],
   );
 
   const cancel = useCallback<TimerApi['cancel']>(async () => save(null), [save]);
@@ -210,11 +207,11 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         const next = { ...cur };
         if (next[key]) delete next[key];
         else next[key] = Date.now();
-        AsyncStorage.setItem(stoneKey(account), JSON.stringify(next)).catch(() => {});
+        AsyncStorage.setItem(STONE_KEY, JSON.stringify(next)).catch(() => {});
         return next;
       });
     },
-    [account],
+    [],
   );
 
   const api = useMemo<TimerApi>(

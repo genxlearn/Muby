@@ -1,22 +1,12 @@
 /* ============================================================
-   BABY CONTEXT: the baby profile (per signed-in account, persisted)
-   plus everything derived from the real date of birth via leapEngine.
+   BABY CONTEXT: the baby profile, kept on this phone, plus everything
+   derived from the real date of birth via leapEngine.
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { useAuth } from '../auth/AuthContext';
 import { BabyProfile, BabyState, computeBabyState } from '../data/leapEngine';
 
-const keyFor = (phone: string | null) => `bww.baby.v1.${phone ?? 'local'}`;
-
-/** Whether a baby profile is already saved for this account (used right after sign-in). */
-export async function hasBabyFor(phone: string | null): Promise<boolean> {
-  try {
-    return !!(await AsyncStorage.getItem(keyFor(phone)));
-  } catch {
-    return false;
-  }
-}
+const BABY_KEY = 'bww.baby.v1.local';
 
 /** Fallback shown before onboarding finishes (matches the design sample). */
 const SAMPLE_DOB = (() => {
@@ -40,6 +30,8 @@ export interface BabyApi {
   state: BabyState;
   saveBaby(profile: BabyProfile): Promise<void>;
   clear(): void;
+  /** Erases the stored profile from the phone. */
+  deleteAll(): Promise<void>;
 }
 
 const Ctx = createContext<BabyApi | null>(null);
@@ -51,8 +43,6 @@ export function useBaby(): BabyApi {
 }
 
 export function BabyProvider({ children }: { children: React.ReactNode }) {
-  const auth = useAuth();
-  const phone = auth.session?.phone ?? null;
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -63,7 +53,7 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     setReady(false);
-    AsyncStorage.getItem(keyFor(phone))
+    AsyncStorage.getItem(BABY_KEY)
       .then((raw) => {
         if (!alive) return;
         setBaby(raw ? (JSON.parse(raw) as BabyProfile) : null);
@@ -77,7 +67,7 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [phone, attempt]);
+  }, [attempt]);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -87,13 +77,12 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(t);
   }, []);
 
-  const saveBaby = useCallback(
-    async (profile: BabyProfile) => {
-      setBaby(profile);
-      await AsyncStorage.setItem(keyFor(phone), JSON.stringify(profile));
-    },
-    [phone]
-  );
+  /* Disk first, then the screen. A profile that shows up in the UI and
+     is missing on the next launch sends her through onboarding again. */
+  const saveBaby = useCallback(async (profile: BabyProfile) => {
+    await AsyncStorage.setItem(BABY_KEY, JSON.stringify(profile));
+    setBaby(profile);
+  }, []);
 
   const state = useMemo(
     () => computeBabyState(baby?.dob ?? SAMPLE_DOB, baby?.dueDate),
@@ -111,6 +100,10 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
       state,
       saveBaby,
       clear: () => setBaby(null),
+      deleteAll: async () => {
+        await AsyncStorage.removeItem(BABY_KEY);
+        setBaby(null);
+      },
     }),
     [ready, error, baby, state, saveBaby]
   );

@@ -6,7 +6,7 @@
    one-off purchase via ctx.buyPremium().
    ============================================================ */
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import {
   AppBar,
   Banner,
@@ -25,17 +25,17 @@ import {
   Toggle,
 } from '../components';
 import type { IconName } from '../components/Icon';
-import { useAuth } from '../auth/AuthContext';
 import * as D from '../data/sampleData';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
 import { formatVnd, PREMIUM_PRICE } from '../data/pricing';
 import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { useLock } from '../state/LockContext';
 import { useLogs } from '../state/LogContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
-import { DueDateField, DUE_WINDOW_DAYS } from './auth';
+import { DueDateField, DUE_WINDOW_DAYS } from './onboarding';
 
 /* ============================================================
    9A: NOTIFICATIONS
@@ -177,8 +177,8 @@ function SettingRow({
 export function MeScreen() {
   const { colors, radii } = useTheme();
   const ctx = useApp();
-  const auth = useAuth();
-  const { baby, displayName, state: st, saveBaby } = useBaby();
+  const lock = useLock();
+  const { baby, displayName, state: st, saveBaby, deleteAll } = useBaby();
   const logs = useLogs();
   const [reminders, setReminders] = useState(true);
   const [sheet, setSheet] = useState<null | 'baby' | 'units' | 'terms'>(null);
@@ -222,18 +222,39 @@ export function MeScreen() {
   };
 
   const toggleFaceId = async () => {
-    const next = !auth.faceIdEnabled;
-    const ok = await auth.setFaceIdEnabled(next);
+    const next = !lock.faceIdEnabled;
+    const ok = await lock.setFaceIdEnabled(next);
     if (!ok) {
       ctx.toast('Chưa bật được Face ID. Mama thử lại nhé.');
       return;
     }
-    ctx.toast(next ? 'Đã bật Face ID 💚' : 'Đã tắt Face ID. Lần sau đăng nhập bằng mã SMS nhé.');
+    ctx.toast(next ? 'Đã bật Face ID 💚' : 'Đã tắt Face ID. Mở Muby là vào thẳng nhé.');
   };
 
-  const logout = async () => {
-    await auth.signOut();
-    ctx.goFlow('auth', { authStep: 'A1' });
+  /* Everything is on this phone, so this is the only way out. Premium is
+     left alone: that purchase belongs to her Apple ID, not to the data. */
+  const eraseEverything = () => {
+    Alert.alert(
+      'Xoá toàn bộ dữ liệu?',
+      'Hồ sơ bé, nhật ký, số đo và cột mốc trên máy này sẽ mất hẳn, không lấy lại được. Muby Premium thì vẫn còn.',
+      [
+        { text: 'Thôi', style: 'cancel' },
+        {
+          text: 'Xoá hết',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await logs.clearAll();
+              await deleteAll();
+            } catch {
+              ctx.toast('Chưa xoá được. Mama thử lại nhé.');
+              return;
+            }
+            ctx.goFlow('onboard', { obStep: 'ob1' });
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -344,19 +365,19 @@ export function MeScreen() {
 
       {/* Security */}
       <SettingsGroup title="Bảo mật">
-        {auth.faceIdSupported ? (
+        {lock.faceIdSupported ? (
           <SettingRow
             first
             icon="shield"
-            label="Đăng nhập bằng Face ID"
-            sub="Vào nhanh, không cần chờ SMS"
-            right={<Toggle on={auth.faceIdEnabled} onPress={toggleFaceId} />}
+            label="Khoá Muby bằng Face ID"
+            sub="Chỉ mama mở được nhật ký của bé"
+            right={<Toggle on={lock.faceIdEnabled} onPress={toggleFaceId} />}
           />
         ) : (
           <SettingRow
             first
             icon="shield"
-            label="Đăng nhập bằng Face ID"
+            label="Khoá Muby bằng Face ID"
             sub="Thiết bị này chưa hỗ trợ Face ID / vân tay"
           />
         )}
@@ -382,14 +403,15 @@ export function MeScreen() {
       <SettingsGroup title="Về Muby">
         <SettingRow first icon="heart" tint={colors.activity.feed} label="Đánh giá ứng dụng" onPress={() => ctx.toast('Cảm ơn mama! Chờ chút để mở App Store nhé 💛')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
         <SettingRow icon="shield" label="Điều khoản & Quyền riêng tư" sub="Dữ liệu của bé là của bạn" onPress={() => setSheet('terms')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
-        {/* The frame puts signing out in this card, under the number it
-            would sign you out of, rather than as a loose red link. */}
+        {/* Signing out used to sit here. There is no account to sign out
+            of now, and this is the row that takes its place: the only way
+            to get the baby's data off the phone from inside the app. */}
         <SettingRow
           icon="edit"
           tint={{ bg: colors.bgAccentSoft, fg: colors.accentPrimary }}
-          label="Đăng xuất"
-          sub={auth.session?.phone}
-          onPress={logout}
+          label="Xoá toàn bộ dữ liệu"
+          sub="Trên máy này, không lấy lại được"
+          onPress={eraseEverything}
           right={<Ic name="chevron" size={18} color={colors.textMuted} />}
         />
       </SettingsGroup>
@@ -483,7 +505,7 @@ export function MeScreen() {
           <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Nội dung tham khảo.</Txt> Dự báo leap và gợi ý EASY mang tính tham khảo, không thay thế tư vấn y khoa. Khi lo lắng về sức khoẻ của bé, hãy hỏi bác sĩ nhi.
         </Txt>
         <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-          <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Muby Premium.</Txt> 7 ngày đầu sau đăng ký, mọi tính năng đều mở, không cần thẻ, không trừ tiền. Sau đó về gói Miễn phí. Premium là khoản mua một lần {formatVnd(PREMIUM_PRICE)}, trọn đời, không gia hạn.
+          <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Muby Premium.</Txt> 7 ngày đầu, mọi tính năng đều mở, không cần thẻ, không trừ tiền. Sau đó về gói Miễn phí. Premium là khoản mua một lần {formatVnd(PREMIUM_PRICE)}, trọn đời, không gia hạn.
         </Txt>
       </View>
     </Sheet>

@@ -1,16 +1,16 @@
 /* ============================================================
    APP CONTEXT: state machine ported from app-clean.jsx.
-   Pure immersive flow (no external controls): Auth → Onboarding → App.
-   Premium is a reverse trial: 7 days start automatically at signup
-   (no card), then the app falls back to Free until the one-time
-   one-off unlock. Both are persisted per account.
+   Pure immersive flow (no external controls): Onboarding → App.
+   Premium is a reverse trial: 7 days start automatically on first
+   launch (no card), then the app falls back to Free until the one-off
+   unlock. Both are kept on this phone.
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { fetchProduct, ownsPremium, purchasePremium, restorePremium } from '../data/iap';
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
-export type Flow = 'auth' | 'onboard' | 'app';
+export type Flow = 'onboard' | 'app';
 /** Bottom Nav v2 (MVP v2.1): Mama is no longer a tab, it opens as the `me`
  *  stack from the avatar at the top of every tab. */
 export type Tab = 'today' | 'leap' | 'growth' | 'community';
@@ -25,7 +25,6 @@ export interface Route {
   flow: Flow;
   tab: Tab;
   stack: Stack;
-  authStep?: string;
   obStep?: string;
 }
 
@@ -85,9 +84,9 @@ export function useApp(): AppCtx {
   return c;
 }
 
-/* ---- persisted premium record (per account) ---- */
+/* ---- persisted premium record ---- */
 const TRIAL_DAYS = 7;
-const premiumKey = (account: string) => `bww.premium.v2.${account}`;
+const PREMIUM_KEY = 'bww.premium.v2.local';
 interface PremiumRecord { purchased: boolean; trialStart: number | null }
 
 function daysLeftOf(rec: PremiumRecord): number {
@@ -101,19 +100,16 @@ export function AppProvider({
   themePref,
   setThemePref,
   initialRoute,
-  accountKey = 'local',
   children,
 }: {
   themeMode: ThemeMode;
   themePref: ThemePref;
   setThemePref: (p: ThemePref) => void;
   initialRoute?: Route;
-  /** Normalized phone of the signed-in account, premium/trial persist per account. */
-  accountKey?: string;
   children: React.ReactNode;
 }) {
   const [route, setRoute] = useState<Route>(
-    initialRoute ?? { flow: 'auth', tab: 'today', stack: null, authStep: 'A1' }
+    initialRoute ?? { flow: 'onboard', tab: 'today', stack: null, obStep: 'ob1' }
   );
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toastVal, setToastVal] = useState<Toast | null>(null);
@@ -124,25 +120,25 @@ export function AppProvider({
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastSeq = useRef(0);
 
-  // Load the account's premium record; first entry starts the reverse trial.
+  // Load the premium record; first launch starts the reverse trial.
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(premiumKey(accountKey));
+        const raw = await AsyncStorage.getItem(PREMIUM_KEY);
         if (raw) {
           if (alive) setRec(JSON.parse(raw) as PremiumRecord);
         } else {
           const fresh: PremiumRecord = { purchased: false, trialStart: Date.now() };
           if (alive) setRec(fresh);
-          await AsyncStorage.setItem(premiumKey(accountKey), JSON.stringify(fresh));
+          await AsyncStorage.setItem(PREMIUM_KEY, JSON.stringify(fresh));
         }
       } catch {}
     })();
     return () => {
       alive = false;
     };
-  }, [accountKey]);
+  }, []);
 
   /* Takes an updater, not a value. A purchase can sit at Apple's sheet
      for a minute, and the old code then wrote `{...rec, purchased: true}`
@@ -151,7 +147,7 @@ export function AppProvider({
   const saveRec = (update: (cur: PremiumRecord) => PremiumRecord) => {
     setRec((cur) => {
       const next = update(cur);
-      AsyncStorage.setItem(premiumKey(accountKey), JSON.stringify(next)).catch(() => {});
+      AsyncStorage.setItem(PREMIUM_KEY, JSON.stringify(next)).catch(() => {});
       return next;
     });
   };
@@ -187,7 +183,7 @@ export function AppProvider({
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountKey]);
+  }, []);
 
   const daysLeft = daysLeftOf(rec);
   const trial: Trial | null = !rec.purchased && daysLeft > 0 ? { daysLeft } : null;

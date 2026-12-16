@@ -4,14 +4,15 @@ import React, { useEffect, useState } from 'react';
 import { Platform, UIManager, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppFlow } from './src/AppFlow';
-import { AuthProvider, useAuth } from './src/auth/AuthContext';
-import { ButtonPrimary, ButtonText, Ic, Toast } from './src/components';
+import { ButtonPrimary, Ic, Toast } from './src/components';
 import { Txt } from './src/theme/Txt';
 import { Bong } from './src/mascot/Bong';
 import { AppProvider, Route, useApp } from './src/navigation/AppContext';
 import { Paywall } from './src/screens/me';
 import { QuickLogSheet, SoothingSheet } from './src/screens/sheets';
 import { BabyProvider, useBaby } from './src/state/BabyContext';
+import { LockProvider, useLock } from './src/state/LockContext';
+import { migrateToLocal } from './src/state/migrateToLocal';
 import { LogProvider } from './src/state/LogContext';
 import { TimerProvider } from './src/state/TimerContext';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
@@ -63,16 +64,18 @@ function Splash() {
   );
 }
 
-/** Face ID gate — shown when a session restored with biometric lock on. */
+/** Face ID gate, shown when she turned the lock on. iOS offers the device
+ *  passcode after a failed scan, which is the only way back in now that
+ *  there is no account to sign in to. */
 function LockScreen() {
-  const auth = useAuth();
+  const lock = useLock();
   const { colors, shadows } = useTheme();
   const { displayName } = useBaby();
   const tried = React.useRef(false);
   useEffect(() => {
     if (tried.current) return;
     tried.current = true;
-    auth.unlock();
+    lock.unlock();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -95,35 +98,31 @@ function LockScreen() {
         <Ic name="faceid" size={38} sw={1.8} color={colors.accentPrimary} />
       </View>
       <View style={{ width: '100%', marginTop: 30, gap: 10 }}>
-        <ButtonPrimary onPress={() => auth.unlock()}>
+        <ButtonPrimary onPress={() => lock.unlock()}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
             <Ic name="faceid" size={22} color="#FFFFFF" sw={2.2} />
             <Txt style={{ fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}>Mở khóa bằng Face ID</Txt>
           </View>
         </ButtonPrimary>
-        <ButtonText onPress={() => auth.signOut()} style={{ alignSelf: 'center' }}>Đăng nhập bằng SMS</ButtonText>
       </View>
     </View>
   );
 }
 
-/** Waits for the persisted session + baby profile, then routes:
- *  signed-in + baby → app · signed-in only → onboarding · else → welcome. */
+/** Waits for the lock preference and the stored baby, then routes:
+ *  baby on file → app · nothing yet → onboarding. */
 function Gate({ mode, pref, setThemePref }: { mode: ThemeMode; pref: ThemePref; setThemePref: (p: ThemePref) => void }) {
-  const auth = useAuth();
+  const lock = useLock();
   const babyApi = useBaby();
-  if (!auth.ready || (auth.session && !babyApi.ready)) return <Splash />;
-  if (auth.locked) return <LockScreen />;
+  if (!lock.ready || !babyApi.ready) return <Splash />;
+  if (lock.locked) return <LockScreen />;
 
-  const initialRoute: Route = auth.session
-    ? babyApi.baby
-      ? { flow: 'app', tab: 'today', stack: null }
-      : { flow: 'onboard', tab: 'today', stack: null, obStep: 'ob1' }
-    : { flow: 'auth', tab: 'today', stack: null, authStep: 'A1' };
-  const accountKey = auth.session?.phone ?? 'local';
+  const initialRoute: Route = babyApi.baby
+    ? { flow: 'app', tab: 'today', stack: null }
+    : { flow: 'onboard', tab: 'today', stack: null, obStep: 'ob1' };
 
   return (
-    <AppProvider accountKey={accountKey} themeMode={mode} themePref={pref} setThemePref={setThemePref} initialRoute={initialRoute}>
+    <AppProvider themeMode={mode} themePref={pref} setThemePref={setThemePref} initialRoute={initialRoute}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <Shell />
     </AppProvider>
@@ -150,17 +149,32 @@ function Root() {
     AsyncStorage.setItem(THEME_PREF_KEY, p);
   }, []);
 
+  /* The account namespaces are gone, so anything filed under an old phone
+     number is copied across before a provider reads from storage. Mounting
+     them first would show her an empty diary and then save over it. */
+  const [migrated, setMigrated] = useState(false);
+  useEffect(() => {
+    migrateToLocal().then(
+      () => setMigrated(true),
+      () => setMigrated(true)
+    );
+  }, []);
+
   return (
     <ThemeProvider mode={mode}>
-      <AuthProvider>
-        <BabyProvider>
-          <LogProvider>
-            <TimerProvider>
-              <Gate mode={mode} pref={pref} setThemePref={choose} />
-            </TimerProvider>
-          </LogProvider>
-        </BabyProvider>
-      </AuthProvider>
+      {migrated ? (
+        <LockProvider>
+          <BabyProvider>
+            <LogProvider>
+              <TimerProvider>
+                <Gate mode={mode} pref={pref} setThemePref={choose} />
+              </TimerProvider>
+            </LogProvider>
+          </BabyProvider>
+        </LockProvider>
+      ) : (
+        <Splash />
+      )}
     </ThemeProvider>
   );
 }

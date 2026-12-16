@@ -8,7 +8,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { AppBar, BottomNav } from './components';
 import { Tab, useApp } from './navigation/AppContext';
-import { AuthFlow, OnboardFlow } from './screens/auth';
+import { OnboardFlow } from './screens/onboarding';
 import { GrowthScreen, HistoryScreen, LibraryScreen, MeasureScreen } from './screens/growth';
 import { LeapDetailScreen, LeapScreen } from './screens/leap';
 import { MeScreen, NotificationsScreen } from './screens/me';
@@ -21,7 +21,6 @@ export function AppFlow() {
   const ctx = useApp();
   const { route } = ctx;
 
-  if (route.flow === 'auth') return <AuthFlow />;
   if (route.flow === 'onboard') return <OnboardFlow />;
 
   if (route.stack) {

@@ -1,5 +1,5 @@
 /* ============================================================
-   LOG CONTEXT: everything mama records, persisted per account.
+   LOG CONTEXT: everything mama records, kept on this phone.
 
    Quick Log entries (cữ ăn / giấc ngủ / tã / cảm xúc / dỗ bé) and body
    measurements both live here. Before this existed both flows only showed
@@ -7,7 +7,6 @@
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '../auth/AuthContext';
 
 export type LogType = 'feed' | 'sleep' | 'diaper' | 'mood' | 'soothe' | 'milestone';
 
@@ -36,8 +35,8 @@ export interface Measurement {
   note?: string;
 }
 
-const logsKey = (account: string) => `bww.logs.v1.${account}`;
-const measuresKey = (account: string) => `bww.measures.v1.${account}`;
+const LOGS_KEY = 'bww.logs.v1.local';
+const MEASURES_KEY = 'bww.measures.v1.local';
 
 const VN_DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -113,8 +112,6 @@ export function useLogs(): LogApi {
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 export function LogProvider({ children }: { children: React.ReactNode }) {
-  const auth = useAuth();
-  const account = auth.session?.phone ?? 'local';
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -130,11 +127,11 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
     let alive = true;
     setReady(false);
     setError(false);
-    /* Her previous account's entries must not stay on screen, or a save
+    /* Nothing stale may stay on screen while the read is in flight, or a save
        in the gap before the new read lands writes them under the new key. */
     setLogs([]);
     setMeasurements([]);
-    Promise.all([AsyncStorage.getItem(logsKey(account)), AsyncStorage.getItem(measuresKey(account))])
+    Promise.all([AsyncStorage.getItem(LOGS_KEY), AsyncStorage.getItem(MEASURES_KEY)])
       .then(([rawLogs, rawMeasures]) => {
         if (!alive) return;
         const l = rawLogs ? JSON.parse(rawLogs) : [];
@@ -153,8 +150,8 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
            whole history with one entry. */
         setError(true);
         try {
-          const raw = await AsyncStorage.getItem(logsKey(account));
-          if (raw) await AsyncStorage.setItem(`${logsKey(account)}.corrupt.${Date.now()}`, raw);
+          const raw = await AsyncStorage.getItem(LOGS_KEY);
+          if (raw) await AsyncStorage.setItem(`${LOGS_KEY}.corrupt.${Date.now()}`, raw);
         } catch {
           /* best effort: the copy is a bonus, the refusal to write is the fix */
         }
@@ -163,7 +160,7 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [account, attempt]);
+  }, [attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
@@ -211,33 +208,33 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
     (entry) => {
       const item: LogEntry = { ...entry, id: newId(), at: entry.at ?? Date.now() };
       return commit<LogEntry>(
-        logsKey(account),
+        LOGS_KEY,
         (cur) => [item, ...cur].sort((a, b) => b.at - a.at),
         setLogs,
         () => logsRef.current
       );
     },
-    [commit, account]
+    [commit]
   );
 
   const addMeasurement = useCallback<LogApi['addMeasurement']>(
     (m) => {
       const item: Measurement = { ...m, id: newId(), at: m.at ?? Date.now() };
       return commit<Measurement>(
-        measuresKey(account),
+        MEASURES_KEY,
         (cur) => [item, ...cur].sort((a, b) => b.at - a.at),
         setMeasurements,
         () => measRef.current
       );
     },
-    [commit, account]
+    [commit]
   );
 
   const clearAll = useCallback(async () => {
-    await AsyncStorage.multiRemove([logsKey(account), measuresKey(account)]);
+    await AsyncStorage.multiRemove([LOGS_KEY, MEASURES_KEY]);
     setLogs([]);
     setMeasurements([]);
-  }, [account]);
+  }, []);
 
   const history = useMemo<LogGroup[]>(() => {
     const groups: LogGroup[] = [];
