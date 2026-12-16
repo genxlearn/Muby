@@ -61,7 +61,8 @@
           }
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      "expo-notifications"
     ],
     "owner": "genx-studios-team",
     "extra": {

@@ -1,6 +1,6 @@
 /* ============================================================
    APP FLOW: router (MVP v2.1).
-   Tabs: today · leap · growth · community (Bottom Nav v2), with the
+   Tabs: today · leap · growth (Bottom Nav v2), with the
    Ghi nhanh FAB standing apart on the right (opens the quick-log sheet).
    Mama is a stack screen opened from the avatar in each tab's header.
    ============================================================ */
@@ -15,7 +15,6 @@ import { MeScreen, NotificationsScreen } from './screens/me';
 import { EasyScreen, TodayScreen } from './screens/Today';
 import { DesignSystemScreen } from './screens/DesignSystem';
 import { FeedTimerScreen, SleepTimerScreen } from './screens/timers';
-import { CommunityScreen } from './screens/community';
 
 export function AppFlow() {
   const ctx = useApp();
@@ -49,7 +48,6 @@ export function AppFlow() {
     today: <TodayScreen />,
     leap: <LeapScreen />,
     growth: <GrowthScreen />,
-    community: <CommunityScreen />,
   };
   return (
     <View style={{ flex: 1 }}>

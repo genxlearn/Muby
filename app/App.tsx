@@ -13,6 +13,7 @@ import { QuickLogSheet, SoothingSheet } from './src/screens/sheets';
 import { BabyProvider, useBaby } from './src/state/BabyContext';
 import { LockProvider, useLock } from './src/state/LockContext';
 import { migrateToLocal } from './src/state/migrateToLocal';
+import { remindersEnabled, syncLeapReminders } from './src/data/notifications';
 import { LogProvider } from './src/state/LogContext';
 import { TimerProvider } from './src/state/TimerContext';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
@@ -36,6 +37,23 @@ function IntensitySync() {
   return null;
 }
 
+/** Leap dates are counted from the due date, so correcting that date in
+ *  Mama moves every pending reminder. Lay them down again. */
+function ReminderSync() {
+  const { baby } = useBaby();
+  useEffect(() => {
+    let alive = true;
+    remindersEnabled().then((on) => {
+      if (on && alive) syncLeapReminders(baby);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baby?.dob, baby?.dueDate]);
+  return null;
+}
+
 /** The device is the phone — no fake bezel. Safe areas frame the content;
  *  sheets, paywall and toast overlay the full screen (outside the safe area). */
 function Shell() {
@@ -48,6 +66,7 @@ function Shell() {
         <AppFlow />
       </SafeAreaView>
       <IntensitySync />
+      <ReminderSync />
       <QuickLogSheet open={ctx.sheet === 'quicklog'} />
       <SoothingSheet open={ctx.sheet === 'soothing'} />
       <Paywall />

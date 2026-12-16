@@ -9,7 +9,7 @@ import { DUR, EASE, usePressScale, useReduceMotion } from '../theme/motion';
 import type { Tab } from '../navigation/AppContext';
 
 /* ---------- Bottom Nav v2 (Figma: Components › 03 · MVP v2.1 › Bottom Nav v2) ----------
-   A white pill holding 4 tabs, with the Ghi nhanh FAB standing apart on the
+   A white pill holding the tabs, with the Ghi nhanh FAB standing apart on the
    right. The selected tab shows icon + label on a sunken pill; the others
    show the icon only. Mama is not a tab: it opens from the avatar in each
    tab's header. */
@@ -17,7 +17,10 @@ const NAV_TABS: { id: Tab; icon: IconName; label: string }[] = [
   { id: 'today', icon: 'home', label: 'Hôm nay' },
   { id: 'leap', icon: 'leap', label: 'Leap' },
   { id: 'growth', icon: 'growth', label: 'Lớn khôn' },
-  { id: 'community', icon: 'users', label: 'Cộng đồng' },
+  /* Cộng đồng is drawn in Figma and built in screens/community.tsx, but
+     nothing inside it works yet: both buttons only raise a toast and the
+     Zalo group does not exist. A fourth tab that does nothing is what
+     Apple rejects under 2.1, so it stays out until it is real. */
 ];
 
 /* The selected tab's width snaps rather than animating. That looks like a

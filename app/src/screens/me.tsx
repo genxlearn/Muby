@@ -28,6 +28,7 @@ import type { IconName } from '../components/Icon';
 import * as D from '../data/sampleData';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
 import { formatVnd, PREMIUM_PRICE } from '../data/pricing';
+import { remindersEnabled, setRemindersEnabled } from '../data/notifications';
 import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -180,7 +181,7 @@ export function MeScreen() {
   const lock = useLock();
   const { baby, displayName, state: st, saveBaby, deleteAll } = useBaby();
   const logs = useLogs();
-  const [reminders, setReminders] = useState(true);
+  const [reminders, setReminders] = useState(false);
   const [sheet, setSheet] = useState<null | 'baby' | 'units' | 'terms'>(null);
   const [units, setUnits] = useState('kg · cm');
   const [babyName, setBabyName] = useState(displayName);
@@ -219,6 +220,34 @@ export function MeScreen() {
     });
     setSheet(null);
     ctx.toast('Đã lưu. Mọi dự báo đã tính lại theo bé 💚');
+  };
+
+  /* The switch shows what is actually scheduled, so it has to be read
+     back from storage rather than defaulted to on. It used to default to
+     on while nothing was scheduled at all. */
+  useEffect(() => {
+    let alive = true;
+    remindersEnabled().then((on) => alive && setReminders(on));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const toggleReminders = async () => {
+    const next = !reminders;
+    const ok = await setRemindersEnabled(next, baby);
+    if (!ok) {
+      ctx.toast('Mama bật thông báo cho Muby trong Cài đặt máy nhé 💛');
+      return;
+    }
+    setReminders(next);
+    if (!next) {
+      ctx.toast('Đã tắt nhắc leap.');
+    } else if (!baby) {
+      ctx.toast('Đã bật. Thêm ngày sinh của bé là Muby biết nhắc khi nào 💛');
+    } else {
+      ctx.toast('Đã bật. Muby sẽ nhắc trước mỗi leap 3 ngày 💚');
+    }
   };
 
   const toggleFaceId = async () => {
@@ -385,7 +414,7 @@ export function MeScreen() {
 
       {/* Settings: the frame keeps reminders, units and the theme together */}
       <SettingsGroup title="Cài đặt">
-        <SettingRow first icon="bell" label="Nhắc nhẹ nhàng" sub="Từ chính ghi chép của bạn · báo trước leap" right={<Toggle on={reminders} onPress={() => setReminders((r) => !r)} />} />
+        <SettingRow first icon="bell" label="Nhắc nhẹ nhàng" sub="Báo trước mỗi leap 3 ngày" right={<Toggle on={reminders} onPress={toggleReminders} />} />
         <SettingRow icon="growth" tint={colors.activity.growth} label="Đơn vị đo" onPress={() => setSheet('units')} right={<Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{units}</Txt>} />
         {/* E1 labels this row "Tự động theo máy". Until she touches the
             switch it follows the phone; flipping it pins the theme, and
