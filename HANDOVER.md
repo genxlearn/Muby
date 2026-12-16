@@ -1,54 +1,87 @@
 # Muby — Hồ sơ bàn giao
 
-Cập nhật: 04/11/2026
+Cập nhật: 16/12/2026 · Nhánh `implement-baby-wonder-weeks-expo` · HEAD `2b17da4`
 
-Tài liệu này để người (hoặc agent) tiếp nhận dự án có thể làm việc được ngay mà không cần hỏi lại.
-Đọc kèm [`app/RELEASE.md`](app/RELEASE.md) cho phần phát hành.
+Tài liệu này đủ để một người (hoặc một agent) khác tiếp nhận dự án mà không cần hỏi lại.
+Đọc kèm [`app/AGENTS.md`](app/AGENTS.md) (quy trình bắt buộc) và [`app/RELEASE.md`](app/RELEASE.md).
+
+---
+
+## 0. Việc phải làm đầu tiên
+
+**22 commit chỉ tồn tại trên một chiếc laptop.** Remote đang ở `055af56` từ đầu tháng 11.
+EAS build nén thư mục làm việc trên máy rồi upload thẳng, **không** đọc GitHub, nên bản
+TestFlight số 11 chứa code chưa ai ngoài máy này có.
+
+```bash
+cd /Users/mac/Desktop/muby/Muby && git push origin implement-baby-wonder-weeks-expo
+```
+
+Nhánh `main` chưa từng được push. Trên remote mới chỉ có nhánh feature này.
 
 ---
 
 ## 1. Dự án là gì
 
-**Muby** — app iOS-first cho mẹ Việt Nam theo dõi *wonder weeks* (các "leap" phát triển của bé).
-Toàn bộ giao diện tiếng Việt. App tính mọi thứ từ **ngày sinh thật** của bé: tuổi, leap đang diễn
-ra, cường độ hôm nay, dự báo 7 ngày, nhịp EASY, khoảng tham chiếu theo tuổi.
+App iOS cho mẹ Việt Nam theo dõi *wonder weeks* — 10 "leap" phát triển của bé. Toàn bộ giao
+diện tiếng Việt.
 
-Nguồn gốc: bản mockup HTML/CSS/JS dựng bằng Claude Design, nằm trong `project/`, kèm transcript
-thiết kế trong `chats/`. Thư mục `app/` là bản port sang React Native.
+Điều cần hiểu trước tiên: **app không có server, và không cần server.** Mười leap rơi vào
+đúng những tuần cố định tính từ **ngày dự sinh** (5, 8, 12, 19, 26, 37, 46, 55, 64, 75), giống
+nhau với mọi em bé. Bảng chuẩn tăng trưởng WHO cũng là bảng công bố, không đổi. Cho app một
+ngày dự sinh là nó tính được toàn bộ lịch đến lúc bé 18 tháng, ngay trên máy.
+
+Hệ quả: dữ liệu của bé nằm trên máy mẹ, không đồng bộ, đổi máy là mất. Đó là đánh đổi đã
+chốt, không phải thiếu sót.
 
 ---
 
-## 2. Trạng thái kho mã — ⚠️ đọc trước khi làm gì khác
+## 2. Quy trình làm việc — bắt buộc
 
-| | |
-|---|---|
-| Remote | `https://github.com/genxlearn/Muby.git` |
-| Branch đang làm | `implement-baby-wonder-weeks-expo` |
-| Remote đang ở | `e60631b` |
-| Local đang ở | `f2ddc6a` |
-| **Chưa push** | **7 commit** |
+Đây là phần dễ bỏ qua nhất và là phần Đức quan tâm nhất.
 
-> ⚠️ **Toàn bộ công việc gần đây chỉ tồn tại trên một chiếc laptop.** Bảy commit — nội dung leap
-> 7–10, lớp lưu trữ, chuẩn WHO, mã giảm giá, cấu hình phát hành, hai tài liệu — chưa có trên
-> GitHub. Việc đầu tiên của bất kỳ cuộc bàn giao nào là đẩy chúng lên:
->
-> ```bash
-> cd /Users/mac/Desktop/muby/Muby && git push origin implement-baby-wonder-weeks-expo
-> ```
->
-> Nhánh `main` **chưa từng được push**. Trên remote mới chỉ có nhánh feature.
+### 2.1. Figma là nguồn sự thật
 
-Bảy commit đó:
+File: `MJWQvXPYVgGdwpZ2KlzuHw`. Muốn đổi gì thì **sửa trên Figma trước**, rồi mới đưa thành
+code. Thư mục `project/` là prototype HTML cũ, không còn là nguồn sự thật.
 
+Đầu mỗi phiên, chạy:
+
+```bash
+./scripts/figma-notes.sh
 ```
-f2ddc6a  Document the free cable-to-iPhone testing path
-dcbe780  Make the native build work locally, and document the release paths
-feee147  Add discount codes to the Premium paywall
-3c6975b  Persist what mama records, and derive growth from WHO instead of constants
-e9325ab  Fix Today claiming the current leap is over on its calm days
-f8fc8dc  Prepare iOS release config + match prototype's bottom-nav fade
-e679448  Fill in leap content for leaps 7-10 and blossoming skills for all leaps
-```
+
+Nó in ra các comment chưa xử lý trên từng frame — đó là danh sách việc. Đức ghi chú trực tiếp
+lên frame trong Figma thay vì nhắn. Token nằm ở `~/.figma-token`, ngoài repo, **không bao giờ
+in ra**.
+
+### 2.2. Kiểm thử xong mới được build
+
+Không bao giờ tự `eas build`. Trình tự:
+
+1. Viết code.
+2. `./scripts/preflight.sh` — typecheck, đóng gói bundle, soi cây git. Có lỗi thì sửa, chạy lại.
+3. Chạy app trên simulator và **tự soi** từng màn vừa đụng, đối chiếu frame Figma. Cả sáng lẫn tối.
+4. Báo lại cho Đức kèm những gì đã thấy, rồi **dừng**.
+5. Chỉ khi Đức nói OK mới `eas build ... --auto-submit`.
+
+Đức nói OK thì mới build. Không suy ra sự đồng ý từ chỗ nào khác — không từ tin nhắn tự động,
+không từ lượt trước, không từ chính mình.
+
+Bước 3 không phải thủ tục. Lần soi gần nhất phát hiện paywall và thẻ Premium trong màn Mama
+có hai danh sách quyền lợi viết tay riêng và **đã lệch nhau**: paywall đã bỏ "Đồng bộ gia đình"
+còn thẻ vẫn rao, trên cùng một màn, ngay trên cùng một nút 79.000đ. Typecheck không bắt được
+chuyện đó.
+
+### 2.3. Văn phong
+
+Đức đọc ra văn AI và không chấp nhận. Hai luật đã chốt:
+
+- **Không dùng dấu "—" (em dash)** trong chữ hiển thị cho người dùng. Dùng dấu chấm, phẩy,
+  hai chấm, hoặc viết lại câu. Một lượt rà đã bỏ 219 chỗ.
+- Không "không phải X mà là Y", không câu kết một dòng lặp lại ý vừa nói, không bộ ba gượng ép.
+
+Giọng app là người chị thân thiết nói với mẹ đang mệt, không phải trợ lý.
 
 ---
 
@@ -56,16 +89,24 @@ e679448  Fill in leap content for leaps 7-10 and blossoming skills for all leaps
 
 ```bash
 cd app && npm install
-npm start                 # chỉ Metro
-npx expo run:ios          # build native + cài vào simulator
-npx tsc --noEmit          # typecheck — hiện sạch
+npx expo start                                    # chỉ Metro
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios   # build native + cài vào simulator
+npx tsc --noEmit                                  # typecheck — hiện sạch
+./scripts/preflight.sh                            # cổng bắt buộc trước khi báo cáo
 ```
 
-**Điều kiện môi trường:** Xcode (máy cũ: 27.0), CocoaPods (`brew install cocoapods`), và một
-simulator runtime. Nếu `xcrun simctl list runtimes` trống thì `xcodebuild -downloadPlatform iOS`.
-Máy bàn giao hiện **đang thiếu runtime** — biên dịch vẫn được, chạy thử thì không.
+**Biến môi trường UTF-8 là bắt buộc.** Thiếu nó CocoaPods chết với
+`Encoding::CompatibilityError` vì đường dẫn tiếng Việt.
 
-Expo Go **không dùng được** cho dự án này: App Store Expo Go đang ở SDK 54, app ở SDK 57.
+**Môi trường:** Xcode 27.x, CocoaPods, và một simulator runtime. `xcrun simctl list runtimes`
+trống thì `xcodebuild -downloadPlatform iOS` (nhiều GB, hỏi mật khẩu máy). Máy này hiện có
+iOS 27.2.
+
+Expo Go **không dùng được**: App Store Expo Go ở SDK 54, app ở SDK 57. Phải build native.
+
+Chạy nền không ổn định trên máy này: lệnh dài bị đẩy xuống nền thường chết im lặng, log 0 byte.
+Chạy `expo run:ios` ở foreground, hoặc `nohup ... & disown`, rồi kiểm bằng
+`xcrun simctl listapps <udid> | grep muby`.
 
 ---
 
@@ -73,82 +114,160 @@ Expo Go **không dùng được** cho dự án này: App Store Expo Go đang ở
 
 ```
 app/
-  App.tsx                  providers: SafeArea → Theme → Auth → Baby → Log → Gate
-  eas.json                 profile build: development / preview / production
-  plugins/
-    with-pod-deployment-target.js   kéo mọi target CocoaPods lên deployment target của app
+  App.tsx          providers: Theme → [migrateToLocal gate] → Lock → Baby → Log → Timer → Gate
+  app.json         plugins: local-auth, splash, pod-deployment-target, font, status-bar,
+                   build-properties, expo-iap, expo-notifications
+  eas.json         development / preview / production · appVersionSource: remote
+  scripts/
+    preflight.sh   cổng trước khi báo cáo
+    figma-notes.sh đọc comment Figma thành danh sách việc
   src/
     data/
-      leapEngine.ts        ❗ trái tim dự án — mọi thứ suy ra từ ngày sinh
-      sampleData.ts        nội dung 10 leap (triệu chứng, action, sunnyPlay, bloom, prepSigns)
-      who.ts               chuẩn tăng trưởng WHO 2006 + growthVerdict()
-      coupons.ts           mã giảm giá cho paywall
+      leapEngine.ts    ❗ trái tim — mọi thứ suy ra từ ngày sinh + ngày dự sinh
+      sampleData.ts    nội dung 10 leap (LEAPS)
+      whoLms.ts        tham số LMS của WHO, percentile tính từ đây
+      who.ts           dải chuẩn + growthVerdict()
+      iap.ts           StoreKit qua expo-iap: mua, khôi phục, kiểm lúc mở app
+      notifications.ts nhắc leap, hẹn giờ sẵn trên máy, không cần server
+      pricing.ts       PREMIUM_PRICE = 79000 + formatVnd
     state/
-      BabyContext.tsx      hồ sơ bé, lưu theo tài khoản
-      LogContext.tsx       ghi chép + số đo, lưu theo tài khoản
-    navigation/AppContext.tsx   route/sheet/toast/intensity/premium/trial
-    auth/                  OTP không mật khẩu, 2 backend: demo | supabase
-    theme/                 token sáng/tối, Txt chọn font theo weight
-    mascot/Bong.tsx        linh vật SVG, 11 cảm xúc × 4 bộ đồ
-    screens/               Today · leap · growth · me · auth · sheets · shared · DesignSystem
+      BabyContext.tsx  hồ sơ bé
+      LogContext.tsx   ghi chép + số đo
+      TimerContext.tsx đồng hồ bú/ngủ + cột mốc
+      LockContext.tsx  khoá Face ID (không phải đăng nhập)
+      migrateToLocal.ts chuyển dữ liệu từ thời còn tài khoản điện thoại
+    navigation/AppContext.tsx  route/sheet/toast/intensity/premium/trial
+    theme/           token sáng/tối, Txt chọn font theo weight
+    mascot/Bong.tsx  linh vật SVG, 11 cảm xúc × 4 bộ đồ
+    screens/         Today · leap · growth · me · onboarding · timers · sheets ·
+                     shared · easy · DesignSystem · community (tạm gỡ khỏi nav)
 ```
 
-**Quy tắc quan trọng:** không hardcode bất cứ thứ gì phụ thuộc tuổi bé. `leapEngine.ts` nhận ngày
-sinh (và ngày dự sinh nếu có) rồi trả về toàn bộ trạng thái. Lỗi nặng nhất từng gặp trong dự án đều
-là vi phạm quy tắc này.
+**Quy tắc quan trọng nhất:** không hardcode bất cứ thứ gì phụ thuộc tuổi bé. `leapEngine.ts`
+nhận ngày sinh (và ngày dự sinh nếu có) rồi trả về toàn bộ trạng thái. Mọi lỗi nặng của dự án
+đều là vi phạm quy tắc này.
+
+### Khoá lưu trữ
+
+Tất cả nằm trong AsyncStorage, hậu tố `.local`:
+
+```
+bww.baby.v1.local        bww.logs.v1.local       bww.measures.v1.local
+bww.timer.v1.local       bww.milestones.v1.local bww.premium.v2.local
+bww.faceid.v1            bww.reminders.v1        bww.migrated.local.v1
+muby.themePref
+```
+
+Trước đây mỗi khoá có hậu tố là số điện thoại. `migrateToLocal.ts` chép sang `.local` **trước
+khi** bất kỳ provider nào đọc, chép chứ không chuyển, và không bao giờ đè lên thứ bản mới đã
+ghi. Đã kiểm trên simulator với hai tài khoản cũ: nó lấy đúng tài khoản đang đăng nhập.
 
 ---
 
 ## 5. Đã xong
 
-- 5 tab: Hôm nay · Leap · [Ghi nhanh] · Lớn khôn · Mama, nav nổi 2+FAB+2
-- Engine leap động theo ngày sinh/ngày dự sinh, 10 leap đủ nội dung
-- Đăng nhập OTP không mật khẩu + Face ID, phiên lưu lại
-- Ghi nhanh và Số đo **lưu thật** xuống AsyncStorage theo từng tài khoản
-- Biểu đồ tăng trưởng theo dải chuẩn WHO đúng tuổi + giới tính, nhận định tính từ số đo thật
-- Premium: reverse trial 7 ngày + mở khoá một lần 199.000đ + **mã giảm giá**
-- Chế độ tối đầy đủ, empty state và error state các màn
-- Cấu hình phát hành iOS: bundle id, splash, export compliance, eas.json
-- Build native Release **đã chạy thành công** tại máy
+### Tháng 12/2026 — đợt sửa lớn
+
+Bảy agent review quét toàn bộ code. Những lỗi xác nhận được bằng cách tự đọc lại đều đã sửa:
+
+| Lỗi | Hậu quả nếu không sửa |
+|---|---|
+| Percentile so với tuổi hôm nay thay vì tuổi lúc đo | Báo động tăng trưởng giả cho mẹ |
+| App tự lưu trung vị WHO thành số đo của bé | Biểu đồ bịa dữ liệu |
+| Tuổi âm vào cuối tháng | "Bé 0 tháng -2 ngày" |
+| Đọc nhật ký lỗi rồi ghi đè lên đĩa | Mất sạch nhật ký |
+| `restorePremium` so `p.id` thay vì `p.productId` | Khôi phục luôn rỗng, mẹ bị đòi tiền lần hai |
+| Paywall tự đóng khi bé quấy | Không bấm được nút Khôi phục |
+| Timer xoá đồng hồ trước khi ghi log | Mất cữ bú |
+| Hai timer giết nhau im lặng | Mất giấc ngủ đang đếm |
+| Chấm đỏ thông báo vẽ vô điều kiện | Báo có tin khi không có |
+| 4 thông báo giả hardcode | Nói với mọi mẹ "Bé đang trong Leap 4" |
+| Màn Design System lọt vào bản phát hành | Mẹ bấm nhầm vào màn nội bộ |
+
+Cộng thêm: mua Premium qua StoreKit thật (`expo-iap`), percentile tính từ tham số LMS của WHO,
+giá chốt 79.000đ, bỏ hẳn mã giảm giá (dùng Offer Code của Apple thay thế), giao diện theo máy.
+
+### Bỏ đăng nhập (`0898712`)
+
+Không còn OTP, không còn `src/auth/`. Lý do: app không có server nên màn đăng nhập tự sinh mã
+6 số rồi in lên chính màn hình của nó — reviewer của Apple sẽ đọc là luồng SMS hỏng. Thêm nữa
+Guideline 4.8 buộc có Sign in with Apple nếu dùng đăng nhập mạng xã hội, và 5.1.1(v) buộc xoá
+tài khoản trong app.
+
+Face ID thành khoá cửa. iOS cho nhập mật mã máy khi quét hỏng — **phải giữ
+`disableDeviceFallback: false`**, vì giờ không còn đường nào khác để vào.
+
+Dòng "Đăng xuất" thành **"Xoá toàn bộ dữ liệu"**, hỏi lại hai lần, giữ nguyên Premium (giao
+dịch thuộc về Apple ID chứ không thuộc về dữ liệu).
+
+### Dọn trước App Store (`ff289c5`, `792d3ce`, `2b17da4`)
+
+- **Bỏ tab Cộng đồng** khỏi nav. Bên trong không có gì chạy: hai nút chỉ hiện toast, nhóm Zalo
+  chưa tồn tại. Guideline 2.1 + 4.2. File `screens/community.tsx` giữ nguyên để bật lại sau.
+- **Bỏ "Đồng bộ gia đình (sắp có)"** khỏi paywall, khỏi thẻ Premium trong Mama, và bỏ cả nhóm
+  "Gia đình". Bán một tính năng cần server mà không có server.
+- **Cắm thông báo leap thật** (`expo-notifications`): trước mỗi leap 3 ngày, và một lần nữa khi
+  leap dịu, lúc 9h sáng, hẹn sẵn trên máy. Trước đó công tắc "Nhắc nhẹ nhàng" mặc định **bật**
+  mà không gắn với gì cả.
+
+### Đã lên TestFlight
+
+Bản **1.0.0 (11)**, build `3fba9a48`, submit xong 16/12/2026.
+**Bản đó chưa có 4 commit cuối** (bỏ đăng nhập, bỏ tab Cộng đồng, thông báo, dọn paywall).
 
 ---
 
-## 6. Chưa xong — theo thứ tự ưu tiên
+## 6. Chưa xong
 
 ### 6.1. Chặn phát hành App Store
 
-**In-App Purchase.** `ctx.buyPremium()` trong `src/navigation/AppContext.tsx` chỉ bật một cờ local:
+**Chỉ Đức làm được** (cần tài khoản App Store Connect):
 
-```ts
-buyPremium: () => saveRec({ ...rec, purchased: true }),
-```
+1. Tạo sản phẩm IAP `com.muby.app.premium.lifetime`, dạng **non-consumable**, giá 79.000đ, và
+   **gửi duyệt cùng** bản 1.0.0. IAP không tồn tại thì app bị trả về theo 2.1. Hiện `fetchProduct`
+   trả null và màn mua sẽ hỏng.
+2. Link **chính sách quyền riêng tư** (bắt buộc, phải là URL thật đang chạy).
+3. Phần **App Privacy** — khai báo thu thập dữ liệu. Câu trả lời đúng: app không gửi gì ra
+   ngoài, mọi thứ ở trên máy.
+4. Ảnh chụp màn hình, mô tả, từ khoá, độ tuổi.
+5. **Offer Code** nếu muốn khuyến mãi (thay cho mã giảm giá đã bỏ).
 
-Không có StoreKit, không thanh toán, không biên lai. Apple bắt buộc mở khoá nội dung số phải qua
-IAP (**Guideline 3.1.1**) → nộp App Store sẽ bị từ chối. Cần thêm `expo-in-app-purchases` hoặc
-RevenueCat, **và** nút **"Khôi phục giao dịch"** (bắt buộc với sản phẩm non-consumable).
+### 6.2. Chưa kiểm thử được
 
-Không chặn TestFlight nội bộ — mã `MUBYTEST100` (giảm 100%) đã đủ để tester mở khoá.
+- **Mua và khôi phục thật** chưa chạy lần nào, vì sản phẩm IAP chưa tồn tại.
+- Bản dựng trên simulator mới soi được màn Hôm nay và màn Mama. **Chưa soi** Leap, Lớn khôn,
+  hai màn timer, onboarding sau khi bỏ đăng nhập, và **chưa soi giao diện tối lần nào**.
+- Thông báo leap đã kiểm bằng tính toán (bé dự sinh 01/09/2026: leap đã qua bị loại, không mốc
+  nào rơi vào quá khứ) nhưng **chưa thấy một thông báo thật nào nhảy ra**.
 
-### 6.2. Cần kiểm chứng trước khi phát hành
+### 6.3. Nội dung còn thiếu
 
-**Bảng WHO trong `src/data/who.ts` do AI chép vào, chưa đối chiếu nguồn chính thức.** File có
-comment cảnh báo ngay đầu. Đây là app sức khoẻ trẻ em — một con số sai trong bảng này có thể khiến
-app nói với phụ huynh rằng bé nhẹ cân bất thường là bình thường, hoặc ngược lại. **Phải đối chiếu
-với https://www.who.int/tools/child-growth-standards/standards trước khi phát hành.**
+`leapTotal` — số ngày khó chịu của từng leap — vẫn chưa có số thật.
+thewonderweeks.com chặn truy cập tự động (trả 403 kèm bot challenge, **không được vượt**).
+Cần Đức chép tay 10 con số đó từ sách hoặc app chính chủ.
 
-### 6.3. Chưa rà soát
+### 6.4. Nợ kỹ thuật đã biết, chưa làm
 
-Các màn này chưa ai soi kỹ: subtab **Lịch** và **Hành trình** của tab Leap, màn **Leap Detail**,
-**thư viện bài viết**, **thông báo**.
+- **Không có một bài test nào.** 10.395 dòng, 0 test.
+- **Accessibility:** VoiceOver không đọc được gì ở nhiều chỗ; 5/6 cặp màu **trượt WCAG AA**:
 
-### 6.4. Việc khác
+  | Cặp màu | Tỉ lệ | |
+  |---|---|---|
+  | chữ trắng trên nút coral `#F2646C` | 3,08:1 | trượt |
+  | `textMuted #A3A3A3` trên nền trắng | 2,52:1 | trượt |
+  | `textBrand #E5565D` trên nền trắng | 3,61:1 | trượt |
+  | `textSuccess #099D78` trên nền trắng | 3,44:1 | trượt |
+  | chữ `#222222` trên nút coral | 5,16:1 | đạt |
 
-- Nâng Expo `57.0.2 → 57.0.24` và 8 package khác (`npx expo install --check`)
-- `src/auth/config.ts` đang ở `mode: 'demo'` — OTP hiện ngay trong app, tài khoản lưu trên máy.
-  Muốn SMS thật thì điền Supabase và đổi sang `'supabase'`
-- Chưa chạy `eas init` → `app.json` **chưa có** `extra.eas.projectId`
-- Badge vẫn ghi "Tuần nắng đẹp" khi bé đang trong leap (vấn đề câu chữ dùng chung)
-- Chưa có chính sách quyền riêng tư, khai báo App Privacy, ảnh chụp màn hình App Store
+  Sửa màu phải **lên Figma trước**, theo quy trình mục 2.1.
+- Dynamic Type làm tràn chữ ở vài màn.
+- `AppContext` không memo hoá value → render lại toàn cây.
+- `HistoryScreen` dùng `ScrollView` không windowing.
+- Chưa gọi `SplashScreen.preventAutoHideAsync()`.
+- Hook SessionEnd trỏ vào `mnotch-relay.pl` đã xoá.
+- `npm audit --omit=dev` còn 11 lỗ hổng, tất cả ở công cụ build.
+  **Không chạy `npm audit fix --force`**: nó hạ `react-native-svg` 15.15.4 → 10.0.0, lùi 5 major,
+  vỡ app.
 
 ---
 
@@ -156,30 +275,42 @@ Các màn này chưa ai soi kỹ: subtab **Lịch** và **Hành trình** của t
 
 | Quyết định | Lý do |
 |---|---|
-| `ios.bundleIdentifier = com.muby.app` | **Không đổi được** sau khi tạo app record. Đổi thì phải đổi ngay bây giờ. |
-| `supportsTablet: false` | Layout phone cố định; bật iPad sẽ phải nộp thêm ảnh iPad và các màn giãn xấu. |
+| Không có server, dữ liệu trên máy mẹ | Lịch leap và chuẩn WHO đều tính được tại chỗ. Server chỉ cần cho đồng bộ, chưa đáng. |
+| Bỏ đăng nhập thay vì cắm Zalo | SDK Zalo miễn phí, nhưng Guideline 4.8 kéo theo Sign in with Apple, Expo không có module chính thức, và không có server thì đăng nhập chẳng đồng bộ được gì. |
+| Face ID + mật mã máy làm cổng | Không còn tài khoản để đăng nhập lại, nên mật mã máy là đường về duy nhất. |
+| Giá 79.000đ, mua một lần, trọn đời | Đức chốt. Không gia hạn, không trừ tiền tự động. |
+| Bỏ mã giảm giá, dùng Offer Code của Apple | Mã kiểm ở client đọc ra được từ bundle, và mã phần trăm vẫn tính tiền đầy đủ qua StoreKit. |
+| Leap đếm từ **ngày dự sinh** | Não bắt đầu phát triển trong bụng. Bé sinh non 3 tuần mà chỉ nhập ngày sinh thì mọi mốc lệch 3 tuần. |
+| `ios.bundleIdentifier = com.muby.app` | **Không đổi được** sau khi tạo app record. |
+| `supportsTablet: false` | Layout phone cố định; bật iPad phải nộp thêm ảnh iPad. |
 | `ITSAppUsesNonExemptEncryption: false` | Khỏi bị hỏi export compliance mỗi lần upload. |
-| Mã giảm giá kiểm ở client | Đủ cho promo và test. Mã nằm trong bundle, **đọc ra được** — mã không được rò rỉ thì phải kiểm phía server. |
-| Sunny mode gate theo `status` | Gate theo intensity khiến Today tuyên bố "Leap N đã qua rồi" ngay giữa leap. Xem `e9325ab`. |
 | `plugins/with-pod-deployment-target.js` | Resource bundle của CocoaPods giữ deployment target từ podspec; Xcode 27 chặn dưới 15.0. |
 
 ---
 
 ## 8. Bẫy đã gặp — đừng giẫm lại
 
-1. **`project/` là mockup, không phải nguồn chân lý.** Bản prototype là tĩnh, bé luôn ở giữa Leap 4
-   với intensity 3, nên nhiều nhánh logic chưa bao giờ chạy ở đó. Port nguyên si sẽ mang theo lỗi —
-   đã xảy ra đúng một lần với sunny mode.
-2. **Kiểm tra bằng bé ở nhiều độ tuổi khác nhau.** Hầu hết lỗi nặng chỉ lộ ra ở tuổi ngoài vùng
-   mặc định (~3.5 tháng) của sample cũ.
-3. **`ios/` và `android/` do prebuild sinh và đã gitignore.** Đừng sửa tay, đừng commit. Mọi thay đổi
-   native phải đi qua `app.json` hoặc config plugin.
-4. **`expo prebuild` đổi npm script `ios`/`android`** sang `expo run:*`. `npm start` vẫn chỉ chạy Metro.
+1. **`project/` là mockup, không phải nguồn chân lý.** Prototype tĩnh, bé luôn ở giữa Leap 4,
+   intensity 3, nên nhiều nhánh logic chưa bao giờ chạy ở đó.
+2. **Kiểm bằng bé ở nhiều độ tuổi.** Hầu hết lỗi nặng chỉ lộ ra ngoài vùng mặc định ~3,5 tháng.
+3. **`ios/` và `android/` do prebuild sinh, đã gitignore.** Đừng sửa tay. Mọi thay đổi native
+   đi qua `app.json` hoặc config plugin.
+4. **`expo-iap` đặt mã sản phẩm ở `productId`, không phải `id`.** `id` là mã giao dịch. So nhầm
+   làm khôi phục luôn rỗng. Xem `kit-api.d.ts:34-35`.
+5. **`expo-iap` dùng khoá `apple`/`google` cho thuộc tính theo nền tảng, không phải `ios`.**
+6. **Ghi xuống đĩa trước, lên màn hình sau.** Ngược lại là mẹ thấy đã lưu rồi mở lại thì mất.
+7. **Python 3.14 từ python.org không có CA cert.** Tải bằng `curl`, parse bằng `python3 -I`.
+8. **Đọc đúng tài liệu phiên bản** trước khi viết code Expo:
+   https://docs.expo.dev/versions/v57.0.0/ . API đổi nhiều giữa các SDK.
+9. **Không bao giờ vượt CAPTCHA hay bot challenge.** thewonderweeks.com chặn thì dừng và hỏi Đức.
+10. **Token Figma ở `~/.figma-token`, chmod 600, ngoài repo.** Đọc bằng `$(cat ~/.figma-token)`,
+    không bao giờ in ra.
 
 ---
 
 ## 9. Ba việc nên làm đầu tiên
 
-1. **`git push origin implement-baby-wonder-weeks-expo`** — đưa 7 commit lên GitHub trước đã.
-2. **Đối chiếu bảng WHO** trong `src/data/who.ts` với số liệu chính thức.
-3. **Chốt đường Premium**: làm IAP thật, hay tạm ẩn nút mua và chỉ phát hành bằng mã giảm giá.
+1. **`git push origin implement-baby-wonder-weeks-expo`** — 22 commit đang nằm trên một máy.
+2. **Tạo IAP `com.muby.app.premium.lifetime`** trong App Store Connect, gửi duyệt cùng 1.0.0.
+3. **Chạy app trên simulator, soi Leap / Lớn khôn / timer / onboarding, cả sáng lẫn tối** —
+   bước 3 của quy trình, chưa làm xong cho 4 commit cuối.
