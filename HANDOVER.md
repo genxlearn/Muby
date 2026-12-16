@@ -1,15 +1,26 @@
 # Muby — Hồ sơ bàn giao
 
-Cập nhật: 16/12/2026 · Nhánh `implement-baby-wonder-weeks-expo` · HEAD `2b17da4`
+Cập nhật: 16/12/2026 · Nhánh `implement-baby-wonder-weeks-expo` · HEAD `05302de`
 
 Tài liệu này đủ để một người (hoặc một agent) khác tiếp nhận dự án mà không cần hỏi lại.
-Đọc kèm [`app/AGENTS.md`](app/AGENTS.md) (quy trình bắt buộc) và [`app/RELEASE.md`](app/RELEASE.md).
+
+Bộ hồ sơ gồm bốn file, đọc theo thứ tự này:
+
+| File | Nội dung |
+|---|---|
+| **HANDOVER.md** (file này) | Dự án là gì, quy trình, kiến trúc, đã xong, chưa xong |
+| [`app/AGENTS.md`](app/AGENTS.md) | Quy trình bắt buộc, bản ngắn, agent đọc tự động |
+| [`SHIP-APPSTORE.md`](SHIP-APPSTORE.md) | Các bước đưa 1.0.0 lên App Store, từng bước một |
+| [`UI-REVIEW.md`](UI-REVIEW.md) | Những chỗ giao diện còn vướng, kèm file và dòng |
+
+[`app/RELEASE.md`](app/RELEASE.md) là tài liệu cũ về TestFlight và các đường chạy thử miễn phí,
+vẫn còn đúng nhưng không nói về App Store.
 
 ---
 
 ## 0. Việc phải làm đầu tiên
 
-**22 commit chỉ tồn tại trên một chiếc laptop.** Remote đang ở `055af56` từ đầu tháng 11.
+**24 commit chỉ tồn tại trên một chiếc laptop.** Remote đang ở `055af56` từ đầu tháng 11.
 EAS build nén thư mục làm việc trên máy rồi upload thẳng, **không** đọc GitHub, nên bản
 TestFlight số 11 chứa code chưa ai ngoài máy này có.
 
@@ -210,10 +221,21 @@ dịch thuộc về Apple ID chứ không thuộc về dữ liệu).
   leap dịu, lúc 9h sáng, hẹn sẵn trên máy. Trước đó công tắc "Nhắc nhẹ nhàng" mặc định **bật**
   mà không gắn với gì cả.
 
+### Sửa giao diện sau khi soi app thật (`05302de`)
+
+- **Vệt ngang trên đầu màn hình.** Vệt sáng ấm ở Hôm nay đặt ở `top: 0` của nội dung, mà nội
+  dung bắt đầu dưới safe area, nên dải sau đồng hồ trơ nền canvas. Đo dọc giữa màn ở chế độ
+  tối: nhảy từ `(20,20,20)` lên `(35,29,23)` ngay tại y=110. Giờ gradient bắt đầu từ
+  `-insets.top`.
+- **Chữ lọt xuống dưới thanh nav.** Lớp mờ kết thúc ở `E6` (90%), chữ trượt xuống dưới vẫn
+  đọc được. Giờ đục hoàn toàn.
+- Thanh tiến trình onboarding tô 1/2 ở màn cuối. Import `TabHeader` chết trong `growth.tsx`.
+
 ### Đã lên TestFlight
 
 Bản **1.0.0 (11)**, build `3fba9a48`, submit xong 16/12/2026.
-**Bản đó chưa có 4 commit cuối** (bỏ đăng nhập, bỏ tab Cộng đồng, thông báo, dọn paywall).
+**Bản đó chỉ có tới commit `1bb9fa7`.** Năm commit sau đó chưa lên TestFlight: bỏ đăng nhập,
+dọn paywall, bỏ tab Cộng đồng, thông báo leap, và sửa giao diện ở trên.
 
 ---
 
@@ -234,11 +256,14 @@ Bản **1.0.0 (11)**, build `3fba9a48`, submit xong 16/12/2026.
 
 ### 6.2. Chưa kiểm thử được
 
-- **Mua và khôi phục thật** chưa chạy lần nào, vì sản phẩm IAP chưa tồn tại.
-- Bản dựng trên simulator mới soi được màn Hôm nay và màn Mama. **Chưa soi** Leap, Lớn khôn,
-  hai màn timer, onboarding sau khi bỏ đăng nhập, và **chưa soi giao diện tối lần nào**.
-- Thông báo leap đã kiểm bằng tính toán (bé dự sinh 01/09/2026: leap đã qua bị loại, không mốc
-  nào rơi vào quá khứ) nhưng **chưa thấy một thông báo thật nào nhảy ra**.
+- **Mua và khôi phục thật** chưa chạy lần nào, vì sản phẩm IAP chưa tồn tại trong App Store
+  Connect. Đây là rủi ro lớn nhất còn lại.
+- Đã soi trên simulator: Hôm nay (sáng + tối), Leap (tối), Lớn khôn (sáng + tối), Mama (sáng),
+  ba bước onboarding, hộp xoá dữ liệu, hộp xin quyền thông báo, sheet Ghi nhanh.
+  **Chưa soi:** Leap detail, subtab Lịch và Hành trình, Thêm số đo, Lịch sử, Thư viện,
+  Thông báo, màn EASY, hai màn đồng hồ, sheet Dỗ bé, modal Paywall. Xem `UI-REVIEW.md`.
+- Thông báo leap: công tắc đã chạy thật trên simulator (iOS hiện hộp xin quyền, bật xong báo
+  đúng), lịch đã kiểm bằng tính toán, nhưng **chưa thấy một thông báo nào thật sự nhảy ra**.
 
 ### 6.3. Nội dung còn thiếu
 
@@ -310,7 +335,7 @@ Cần Đức chép tay 10 con số đó từ sách hoặc app chính chủ.
 
 ## 9. Ba việc nên làm đầu tiên
 
-1. **`git push origin implement-baby-wonder-weeks-expo`** — 22 commit đang nằm trên một máy.
+1. **`git push origin implement-baby-wonder-weeks-expo`** — 24 commit đang nằm trên một máy.
 2. **Tạo IAP `com.muby.app.premium.lifetime`** trong App Store Connect, gửi duyệt cùng 1.0.0.
 3. **Chạy app trên simulator, soi Leap / Lớn khôn / timer / onboarding, cả sáng lẫn tối** —
    bước 3 của quy trình, chưa làm xong cho 4 commit cuối.
