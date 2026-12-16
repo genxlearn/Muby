@@ -522,7 +522,10 @@ const PAYWALL_BENEFITS: [IconName, string, string][] = [
   ['sparkle', '10 leaps đầy đủ', 'Dấu hiệu & cách đồng hành từng leap'],
   ['sun', 'Sunny Play từng bước', 'Trò chơi đúng kỹ năng bé đang học'],
   ['music', '3 âm thanh dỗ bé', 'Tiếng mưa, suối, nhịp tim mẹ'],
-  ['users', 'Đồng bộ gia đình', 'Sắp có: cả nhà cùng chăm bé'],
+  /* "Đồng bộ gia đình · Sắp có" used to sit here. Syncing needs a
+     server Muby does not have, so it was a feature being sold on a
+     promise. The library is gated for real, see growth.tsx. */
+  ['sparkle', 'Thư viện đầy đủ', 'Bài đọc cho từng giai đoạn của bé'],
 ];
 
 export function Paywall() {
