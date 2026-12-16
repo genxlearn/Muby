@@ -122,13 +122,25 @@ function ageLabelFor(dobIso: string, now: Date): { label: string; months: number
   const [y, m, d] = dobIso.split('-').map((s) => parseInt(s, 10));
   const dob = new Date(y, m - 1, d);
   const today = startOfDay(now);
+  /* new Date(2026, 1, 31) is not 31 February, it is 3 March: the Date
+     constructor rolls the overflow into the next month. A baby born on the
+     31st then got an anchor PAST today and the age read "1 tháng -2 ngày".
+     Clamp to the last day of the target month instead, so the 31st of
+     January becomes one month old on 28 February. */
+  const monthAnchor = (step: number) => {
+    const t = new Date(dob.getFullYear(), dob.getMonth() + step, 1);
+    const lastDay = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    return new Date(t.getFullYear(), t.getMonth(), Math.min(dob.getDate(), lastDay));
+  };
   let months = (today.getFullYear() - dob.getFullYear()) * 12 + (today.getMonth() - dob.getMonth());
-  let anchor = new Date(dob.getFullYear(), dob.getMonth() + months, dob.getDate());
-  if (anchor.getTime() > today.getTime()) {
+  let anchor = monthAnchor(months);
+  /* A loop, not one correction: clamping can still leave the anchor ahead
+     of today by more than a month's worth of slack. */
+  while (months > 0 && anchor.getTime() > today.getTime()) {
     months -= 1;
-    anchor = new Date(dob.getFullYear(), dob.getMonth() + months, dob.getDate());
+    anchor = monthAnchor(months);
   }
-  const days = Math.round((today.getTime() - anchor.getTime()) / DAY_MS);
+  const days = Math.max(0, Math.round((today.getTime() - anchor.getTime()) / DAY_MS));
   if (months <= 0) return { label: `${Math.max(0, days)} ngày tuổi`, months: 0 };
   if (months >= 24) {
     const years = Math.floor(months / 12);

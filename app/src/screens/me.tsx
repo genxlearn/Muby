@@ -28,15 +28,7 @@ import type { IconName } from '../components/Icon';
 import { useAuth } from '../auth/AuthContext';
 import * as D from '../data/sampleData';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
-import {
-  applyCoupon,
-  Coupon,
-  COUPON_ERROR_TEXT,
-  formatVnd,
-  normalizeCode,
-  PREMIUM_PRICE,
-  priceAfter,
-} from '../data/coupons';
+import { formatVnd, PREMIUM_PRICE } from '../data/pricing';
 import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -401,9 +393,18 @@ export function MeScreen() {
           right={<Ic name="chevron" size={18} color={colors.textMuted} />}
         />
       </SettingsGroup>
-      <Pressable onPress={() => ctx.go('designsystem')} style={{ alignSelf: 'center', padding: 6 }}>
-        <Txt style={{ textAlign: 'center', color: colors.textMuted, fontSize: 12 }}>Muby · 1.0.0</Txt>
-      </Pressable>
+      {/* In a release build this is just the version. Tapping it opened the
+          internal design-system screen, which shipped to the App Store and
+          to every mother who happened to press the label. */}
+      {__DEV__ ? (
+        <Pressable onPress={() => ctx.go('designsystem')} style={{ alignSelf: 'center', padding: 6 }}>
+          <Txt style={{ textAlign: 'center', color: colors.textMuted, fontSize: 12 }}>Muby · 1.0.0</Txt>
+        </Pressable>
+      ) : (
+        <Txt style={{ textAlign: 'center', color: colors.textMuted, fontSize: 12, paddingVertical: 6 }}>
+          Muby · 1.0.0
+        </Txt>
+      )}
     </ScrollView>
 
     {/* --- Sheets --- */}
@@ -505,63 +506,24 @@ const PAYWALL_BENEFITS: [IconName, string, string][] = [
 export function Paywall() {
   const { colors, radii } = useTheme();
   const ctx = useApp();
-  const [code, setCode] = useState('');
-  const [coupon, setCoupon] = useState<Coupon | null>(null);
-  const [codeError, setCodeError] = useState<string | null>(null);
-
-  // audit: never gate comfort when baby is crying (intensity >= 4).
-  // Close in an effect (not during render) to avoid a setState-in-render warning.
-  useEffect(() => {
-    if (ctx.paywall && ctx.intensity >= 4) ctx.closePaywall();
-  }, [ctx.paywall, ctx.intensity]);
-  const open = !!ctx.paywall && ctx.intensity < 4;
-
-  // Start each visit clean so a code from a previous session isn't implied.
-  useEffect(() => {
-    if (!open) {
-      setCode('');
-      setCoupon(null);
-      setCodeError(null);
-    }
-  }, [open]);
-
-  const price = priceAfter(coupon);
-  const isFree = price === 0;
-
-  const redeem = () => {
-    const res = applyCoupon(code);
-    if (!res.ok) {
-      setCoupon(null);
-      setCodeError(COUPON_ERROR_TEXT[res.reason]);
-      return;
-    }
-    setCoupon(res.coupon);
-    setCodeError(null);
-    ctx.toast(`Đã áp dụng mã, giảm ${res.coupon.percent}% 🎉`);
-  };
-
-  const clearCoupon = () => {
-    setCoupon(null);
-    setCode('');
-    setCodeError(null);
-  };
+  /* The paywall used to close itself whenever intensity >= 4, meant
+     kindly: do not sell to a mother whose baby is screaming. But Restore
+     lives only in this sheet, and intensity sits at 4 or 5 for about
+     two weeks of every leap, so for those weeks a mother who had already
+     paid could not get her unlock back, and the Me-screen buy button did
+     nothing at all with no message. Apple requires Restore to be
+     reachable, so the sheet always opens now. The gate belongs on the
+     promotional triggers instead, where openPaywall is called by the leap
+     and soothing screens rather than by her. */
+  const open = !!ctx.paywall;
 
   const [busy, setBusy] = useState(false);
 
-  /* What the row and the button say. Apple shows the price in the
-     buyer's currency, so once the store answers it wins - except with a
-     coupon, which is our discount and not one the store knows about. */
-  const shownPrice = coupon == null && ctx.storePrice ? ctx.storePrice : formatVnd(price);
+  /* Apple shows the price in the buyer's own currency, so the store's
+     answer wins wherever it has arrived. */
+  const shownPrice = ctx.storePrice ?? formatVnd(PREMIUM_PRICE);
 
   const buy = async () => {
-    /* A full-price coupon is our own giveaway, not Apple's business -
-       it unlocks here without touching the store. */
-    if (isFree) {
-      ctx.setPremium(true);
-      ctx.closePaywall();
-      ctx.toast('Đã mở khoá Muby Premium bằng mã giảm giá 💛');
-      return;
-    }
     if (busy) return;
     setBusy(true);
     try {
@@ -651,83 +613,9 @@ export function Paywall() {
         <Txt style={{ fontSize: 19, fontWeight: '700', color: colors.textPrimary }}>{shownPrice}</Txt>
       </View>
 
-      {/* ---- Mã giảm giá ---- */}
-      <View style={{ marginTop: 18 }}>
-        {coupon ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              padding: 12,
-              borderRadius: radii.md,
-              backgroundColor: colors.successSoft,
-            }}
-          >
-            <Txt style={{ fontSize: 17 }}>🎟️</Txt>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt style={{ fontSize: 13.5, fontWeight: '700', color: colors.textPrimary }}>
-                {coupon.code} · giảm {coupon.percent}%
-              </Txt>
-              <Txt style={{ fontSize: 12, color: colors.textSecondary }}>{coupon.label}</Txt>
-            </View>
-            <Pressable
-              onPress={clearCoupon}
-              accessibilityLabel="Bỏ mã giảm giá"
-              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}
-            >
-              <Txt style={{ fontSize: 13, fontWeight: '700', color: colors.textMuted }}>Bỏ mã</Txt>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Input
-                label="Mã giảm giá"
-                value={code}
-                onChange={(v) => {
-                  setCode(normalizeCode(v));
-                  if (codeError) setCodeError(null);
-                }}
-                placeholder="Nhập mã nếu có"
-                error={codeError ?? undefined}
-              />
-            </View>
-            <Pressable
-              onPress={redeem}
-              style={{
-                minHeight: 50,
-                paddingHorizontal: 18,
-                justifyContent: 'center',
-                borderRadius: radii.md,
-                backgroundColor: colors.bgSunken,
-                borderWidth: 1,
-                borderColor: colors.borderDefault,
-              }}
-            >
-              <Txt style={{ fontSize: 14, fontWeight: '700', color: colors.textPrimary }}>Áp dụng</Txt>
-            </Pressable>
-          </View>
-        )}
-      </View>
-
       <View style={{ gap: 10, marginTop: 18 }}>
-        {coupon ? (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, justifyContent: 'center' }}>
-            <Txt style={{ fontSize: 14, color: colors.textMuted, textDecorationLine: 'line-through' }}>
-              {formatVnd(PREMIUM_PRICE)}
-            </Txt>
-            <Txt serif style={{ fontSize: 22, fontWeight: '700', color: colors.textPrimary }}>
-              {isFree ? 'Miễn phí' : formatVnd(price)}
-            </Txt>
-          </View>
-        ) : null}
         <ButtonPrimary onPress={buy} disabled={busy}>
-          {busy
-            ? 'Đang xử lý…'
-            : isFree
-              ? 'Mở khoá trọn đời, miễn phí'
-              : `Mở khóa trọn đời ${shownPrice}`}
+          {busy ? 'Đang xử lý…' : `Mở khóa trọn đời ${shownPrice}`}
         </ButtonPrimary>
       </View>
 

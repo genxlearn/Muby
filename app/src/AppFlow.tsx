@@ -38,7 +38,8 @@ export function AppFlow() {
           <MeScreen />
         </View>
       ),
-      designsystem: <DesignSystemScreen />,
+      /* Dev only, see the version label in me.tsx. */
+      designsystem: __DEV__ ? <DesignSystemScreen /> : null,
       feedtimer: <FeedTimerScreen />,
       sleeptimer: <SleepTimerScreen />,
     };

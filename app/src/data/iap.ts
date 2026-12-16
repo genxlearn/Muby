@@ -99,6 +99,14 @@ export type PurchaseOutcome =
 const UNAVAILABLE =
   'Thanh toán chưa sẵn sàng. Mama thử lại sau giúp mình nhé 💛';
 
+/** expo-iap carries the SKU on `productId`. `id` is the TRANSACTION id,
+ *  so comparing it to the product id never matches and restore always
+ *  came up empty. Both fields are optional in the typings, hence the
+ *  shape check here rather than at the call site. */
+function isOurProduct(p: unknown): boolean {
+  return (p as { productId?: string })?.productId === PREMIUM_PRODUCT_ID;
+}
+
 function looksCancelled(e: unknown): boolean {
   const s = String((e as { code?: string; message?: string })?.code ?? '') +
     String((e as { message?: string })?.message ?? '');
@@ -117,13 +125,39 @@ export async function purchasePremium(): Promise<PurchaseOutcome> {
     });
     const p = Array.isArray(result) ? result[0] : result;
     if (!p) return { kind: 'unavailable', message: UNAVAILABLE };
+    /* Only ours unlocks. Without this any purchase StoreKit happened to
+       hand back would open Premium. */
+    if (!isOurProduct(p)) return { kind: 'unavailable', message: UNAVAILABLE };
     /* A non-consumable must be finished, or StoreKit replays it on every
-       launch and Apple rejects the build. */
-    await m.finishTransaction({ purchase: p, isConsumable: false });
+       launch and Apple rejects the build. But she has already been
+       charged by this point, so a finish that throws must not read as a
+       failed purchase: unlock her, and StoreKit will offer the unfinished
+       transaction again next launch. */
+    try {
+      await m.finishTransaction({ purchase: p, isConsumable: false });
+    } catch {
+      /* deliberately swallowed, see above */
+    }
     return { kind: 'owned' };
   } catch (e) {
     if (looksCancelled(e)) return { kind: 'cancelled' };
     return { kind: 'unavailable', message: UNAVAILABLE };
+  }
+}
+
+/** Does the store already have her unlock? Called at launch so a mother
+ *  on a new phone, or after a reinstall that wiped AsyncStorage, is not
+ *  shown a paywall for something she owns. Unlike restorePremium this
+ *  prompts for nothing and says nothing: a false answer just means the
+ *  local record stands. */
+export async function ownsPremium(): Promise<boolean> {
+  const m = await connect();
+  if (!m) return false;
+  try {
+    const owned = await m.getAvailablePurchases();
+    return (owned ?? []).some(isOurProduct);
+  } catch {
+    return false;
   }
 }
 
@@ -136,7 +170,7 @@ export async function restorePremium(): Promise<PurchaseOutcome> {
   try {
     await m.restorePurchases();
     const owned = await m.getAvailablePurchases();
-    const hit = (owned ?? []).some((p) => p?.id === PREMIUM_PRODUCT_ID);
+    const hit = (owned ?? []).some(isOurProduct);
     return hit
       ? { kind: 'owned' }
       : {

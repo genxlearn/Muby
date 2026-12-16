@@ -35,7 +35,7 @@ import { hasBabyFor, useBaby } from '../state/BabyContext';
 import { useTheme } from '../theme/ThemeContext';
 import { fontFamily } from '../theme/tokens';
 import { Txt } from '../theme/Txt';
-import { PREMIUM_PRICE, formatVnd } from '../data/coupons';
+import { PREMIUM_PRICE, formatVnd } from '../data/pricing';
 
 /* Shared state across auth steps (phone travels A2 → A3). */
 interface AuthDraft {

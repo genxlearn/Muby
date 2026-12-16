@@ -108,6 +108,8 @@ export function FeedTimerScreen() {
   const { timer, startFeed, switchSide, setStartedAt, cancel } = useTimers();
   const [kind, setKind] = useState<string>(FEED_KINDS[0]);
   const [picking, setPicking] = useState(false);
+  /* Neither save button disabled itself, so a double tap wrote the cữ twice. */
+  const [saving, setSaving] = useState(false);
 
   const feed = timer?.kind === 'feed' ? timer : null;
   const running = !!feed?.side;
@@ -122,7 +124,13 @@ export function FeedTimerScreen() {
   const lastSide = lastFeed?.detail?.includes('bên trái') ? 'trái' : lastFeed?.detail?.includes('bên phải') ? 'phải' : null;
 
   const tapSide = (side: Side) => {
-    if (!feed) return void startFeed(side);
+    if (!feed) {
+      /* A sleep timer may be running. Say so rather than killing it. */
+      void startFeed(side).then(ok => {
+        if (!ok) ctx.toast('Mama đang đếm giờ ngủ. Ghi giấc ngủ xong rồi bú nhé 💛');
+      });
+      return;
+    }
     if (feed.side === side) return void switchSide(side === 'left' ? 'right' : 'left');
     return void switchSide(side);
   };
@@ -135,13 +143,21 @@ export function FeedTimerScreen() {
     if (right > 0) parts.push(`bên phải ${Math.round(right / MIN)}p`);
     const detail = `${kind} · ${mins} phút${parts.length ? ` (${parts.join(' · ')})` : ''}`;
     const at = feed?.startedAt ?? Date.now();
-    cancel();
+    if (saving) return;
+    setSaving(true);
+    /* Log first, clear the timer second. The old order cancelled the timer
+       and then wrote: a failed write told her to try again when the forty
+       minutes she had just tracked were already gone. */
     addLog({ type: 'feed', label: 'Cữ ăn', detail, icon: '🍼', at })
-      .then(() => {
+      .then(async () => {
+        await cancel();
         ctx.back();
         ctx.toast(`Đã ghi cữ ăn · ${mins} phút. Bạn đang làm rất tốt ❤️`);
       })
-      .catch(() => ctx.toast('Chưa lưu được. Mama thử lại giúp mình nhé 💛'));
+      .catch(() => {
+        setSaving(false);
+        ctx.toast('Chưa lưu được. Đồng hồ vẫn đang chạy, mama thử lại nhé 💛');
+      });
   };
 
   return (
@@ -196,7 +212,12 @@ export function FeedTimerScreen() {
         ) : null}
 
         <View style={{ gap: 8, marginTop: 8 }}>
-          <PillButton label="Lưu cữ bú" variant={total > 0 ? 'primary' : 'muted'} disabled={total <= 0} onPress={save} />
+          <PillButton
+            label={saving ? 'Đang lưu...' : 'Lưu cữ bú'}
+            variant={total > 0 && !saving ? 'primary' : 'muted'}
+            disabled={total <= 0 || saving}
+            onPress={save}
+          />
           <PillButton label="Nhập tay số phút" variant="ghost" onPress={() => ctx.openSheet('quicklog')} />
         </View>
       </ScrollView>
@@ -214,6 +235,7 @@ export function SleepTimerScreen() {
   const { timer, startSleep, setStartedAt, cancel } = useTimers();
   const { displayName } = useBaby();
   const [picking, setPicking] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const sleep = timer?.kind === 'sleep' ? timer : null;
   useTick(!!sleep);
@@ -224,13 +246,18 @@ export function SleepTimerScreen() {
     const mins = Math.max(1, Math.round(ms / MIN));
     const label = mins >= 60 ? `${Math.floor(mins / 60)} giờ ${mins % 60} phút` : `${mins} phút`;
     const at = sleep.startedAt;
-    cancel();
+    if (saving) return;
+    setSaving(true);
     addLog({ type: 'sleep', label: 'Giấc ngủ', detail: label, icon: '🌙', at })
-      .then(() => {
+      .then(async () => {
+        await cancel();
         ctx.back();
         ctx.toast(`Đã ghi giấc ngủ · ${label} 💤`);
       })
-      .catch(() => ctx.toast('Chưa lưu được. Mama thử lại giúp mình nhé 💛'));
+      .catch(() => {
+        setSaving(false);
+        ctx.toast('Chưa lưu được. Đồng hồ vẫn đang chạy, mama thử lại nhé 💛');
+      });
   };
 
   return (
@@ -296,11 +323,18 @@ export function SleepTimerScreen() {
         <View style={{ gap: 8, marginTop: 8 }}>
           {sleep ? (
             <>
-              <PillButton label="Bé dậy rồi" onPress={wake} />
+              <PillButton label={saving ? 'Đang lưu...' : 'Bé dậy rồi'} disabled={saving} onPress={wake} />
               <PillButton label="Huỷ giấc này" variant="ghost" onPress={() => { cancel(); ctx.back(); }} />
             </>
           ) : (
-            <PillButton label="Bắt đầu đếm giờ ngủ" onPress={() => void startSleep()} />
+            <PillButton
+              label="Bắt đầu đếm giờ ngủ"
+              onPress={() =>
+                void startSleep().then(ok => {
+                  if (!ok) ctx.toast('Mama đang đếm cữ bú. Lưu cữ bú xong rồi ghi giấc ngủ nhé 💛');
+                })
+              }
+            />
           )}
         </View>
       </ScrollView>

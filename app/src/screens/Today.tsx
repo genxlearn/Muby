@@ -31,6 +31,7 @@ import {
   IntensityPill,
   ForecastRowV2,
 } from '../components';
+import { NOTIFS } from '../data/sampleData';
 import { INTENSITY_BONG, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -83,6 +84,7 @@ function Header() {
   const ctx = useApp();
   const { state, displayName } = useBaby();
   const dow = VN_DOW[new Date().getDay()];
+  const unreadCount = [...NOTIFS.today, ...NOTIFS.earlier].filter(n => n.unread).length;
   return (
     <View style={{ paddingTop: 8, paddingHorizontal: 20, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -93,7 +95,7 @@ function Header() {
         <Pressable
           onPress={() => ctx.go('notifications')}
           accessibilityRole="button"
-          accessibilityLabel="Thông báo"
+          accessibilityLabel={unreadCount > 0 ? 'Thông báo, có tin mới' : 'Thông báo'}
           style={[
             {
               width: 44,
@@ -107,17 +109,22 @@ function Header() {
           ]}
         >
           <Ic name="bell" size={24} color={colors.iconPrimary} />
-          <View
-            style={{
-              position: 'absolute',
-              top: 4,
-              right: 4,
-              width: 10,
-              height: 10,
-              borderRadius: 5,
-              backgroundColor: colors.accentPrimary,
-            }}
-          />
+          {/* The dot was drawn unconditionally, so the bell always looked
+              like it had something waiting. Show it only when something
+              really is unread. */}
+          {unreadCount > 0 ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: 4,
+                right: 4,
+                width: 10,
+                height: 10,
+                borderRadius: 5,
+                backgroundColor: colors.accentPrimary,
+              }}
+            />
+          ) : null}
         </Pressable>
       </View>
 

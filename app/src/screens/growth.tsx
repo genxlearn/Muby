@@ -36,7 +36,7 @@ import { growthVerdict, percentileAt, sexOf, whoAt, whoMedian, whoSeries } from 
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { TabHeader } from './shared';
-import { PREMIUM_PRICE, formatVnd } from '../data/coupons';
+import { PREMIUM_PRICE, formatVnd } from '../data/pricing';
 
 type Metric = 'weight' | 'height' | 'feed' | 'sleep' | 'diaper';
 
@@ -240,19 +240,37 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
       .join(' · '),
   }));
 
-  // Latest body measurement, checked against the WHO band for this baby's
-  // age and sex, never a hardcoded "khoẻ mạnh".
-  const latestW = logs.latestOf('weight');
-  const latestH = logs.latestOf('height');
-  const wV = growthVerdict('weight', sex, st.ageMonths, latestW);
-  const hV = growthVerdict('height', sex, st.ageMonths, latestH);
+  /* Latest body measurement, checked against the WHO band for the age the
+     baby WAS when it was taken, never today's age. Checking a two-month
+     weight against a four-month band invents a problem that is not there:
+     it told mothers their healthy baby was under the WHO range purely
+     because they had not weighed in a while. */
+  const dobMs = baby?.dob ? new Date(baby.dob).getTime() : null;
+  const ageAt = (at: number) =>
+    dobMs == null ? st.ageMonthsFrac : Math.max(0, (at - dobMs) / AVG_MONTH_MS);
+  const entryW = logs.latestEntryOf('weight');
+  const entryH = logs.latestEntryOf('height');
+  const latestW = entryW?.value ?? null;
+  const latestH = entryH?.value ?? null;
+  const wV = growthVerdict('weight', sex, entryW ? ageAt(entryW.at) : st.ageMonths, latestW);
+  const hV = growthVerdict('height', sex, entryH ? ageAt(entryH.at) : st.ageMonths, latestH);
+  /* A reading older than six weeks says more about the last weigh-in than
+     about the baby, so the verdict says which day it describes. */
+  const STALE_MS = 42 * 24 * 60 * 60 * 1000;
+  const staleEntry = metric === 'weight' ? entryW : metric === 'height' ? entryH : null;
+  const isStale = staleEntry != null && Date.now() - staleEntry.at > STALE_MS;
 
   /* D1 asks for a percentile. It is null for a baby whose sex we were
      not told, or who is past the 24 months the tables cover - cases
      where the only honest answer is to leave the line out. */
   const pct =
     metric === 'weight' || metric === 'height'
-      ? percentileAt(metric, sex, st.ageMonthsFrac, (metric === 'weight' ? latestW : latestH) ?? 0)
+      ? percentileAt(
+          metric,
+          sex,
+          staleEntry ? ageAt(staleEntry.at) : st.ageMonthsFrac,
+          (metric === 'weight' ? latestW : latestH) ?? 0
+        )
       : null;
 
   // "today" counts come from what mama actually logged; the typical range
@@ -426,6 +444,13 @@ export function GrowthScreen({ initialMetric }: { initialMetric?: Metric } = {})
             {pct ? (
               <Txt style={{ fontSize: 13, color: colors.textMuted }}>
                 Bách phân vị {pct.p} · {metric === 'weight' ? 'nặng' : 'cao'} hơn {pct.p}% bé cùng tuổi
+              </Txt>
+            ) : null}
+            {/* Both lines above describe the day of the last measurement, not
+                today. Say so, or she reads an old number as current. */}
+            {isStale ? (
+              <Txt style={{ fontSize: 13, lineHeight: 20, color: colors.textSecondary }}>
+                Đây là số của lần đo trước. Mama đo lại để xem bé giờ thế nào nhé 💛
               </Txt>
             ) : null}
           </View>
@@ -617,16 +642,20 @@ export function MeasureScreen() {
   const setShown = (n: number) =>
     setVals(v => ({ ...v, [metric]: String(Math.max(0, Number(n.toFixed(M.dp)))) }));
 
-  /* What is on screen is what gets saved, so the metric she is looking
-     at counts as entered even if she agreed with the starting figure
-     without touching it. The other two are saved only if she typed them. */
+  /* Only a figure she stands behind gets saved. The stepper starts from
+     the WHO median when she has no history, and the old code counted that
+     starting figure as entered: tapping Lưu without touching anything
+     wrote the median down as her baby's real weight, and the verdict then
+     read it back as "in the normal range". Agreeing with her OWN last
+     measurement still counts, since that is a real reading. */
+  const touched = num(vals[metric]) != null || prevVal != null;
   const entered = {
     weight: num(vals.weight),
     height: num(vals.height),
     head: num(vals.head),
-    [metric]: Number(shown.toFixed(M.dp)),
+    ...(touched ? { [metric]: Number(shown.toFixed(M.dp)) } : null),
   } as { weight?: number; height?: number; head?: number };
-  const canSave = shown > 0;
+  const canSave = Object.values(entered).some((v) => typeof v === 'number' && v > 0);
 
   /* "Lần trước: 5,7 kg ngày 20/10 · +540 g" - the change is what a
      mother came for, so it is spelled out rather than left to subtract. */

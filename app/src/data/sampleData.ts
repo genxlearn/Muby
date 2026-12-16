@@ -310,15 +310,15 @@ export const SOOTHING: Soothing[] = [
 ];
 
 export interface Notif { icon: string; text: string; time: string; unread: boolean }
+/* Empty on purpose. These four lines used to be hardcoded, so every
+   mother was told "Bé đang trong Leap 4" and "Đã lưu số đo mới" whatever
+   her baby's age and whether or not she had ever measured anything. There
+   is no notification system behind the bell yet, so the honest state is
+   nothing, and the screen's own "Hết rồi" covers it. Fill these from real
+   events when reminders are built. */
 export const NOTIFS: { today: Notif[]; earlier: Notif[] } = {
-  today: [
-    { icon: '🌧️', text: 'Hôm nay bé cần mama nhiều hơn. Cứ ôm con thật chặt nhé.', time: '07:00', unread: true },
-    { icon: '🍼', text: 'Bé đang trong Leap 4 nên có thể bú ít hơn mọi khi. Chuyện này bình thường.', time: '09:15', unread: true },
-  ],
-  earlier: [
-    { icon: '💚', text: 'Đã lưu số đo mới. Bé đang phát triển khoẻ mạnh.', time: 'Hôm qua', unread: false },
-    { icon: '🌼', text: 'Tuần tới sẽ nhẹ nhàng hơn. Cùng chờ nắng lên nhé.', time: 'Hôm qua', unread: false },
-  ],
+  today: [],
+  earlier: [],
 };
 
 /* intensity copy, v5: probabilistic forecast framing (không khẳng định chắc chắn) */

@@ -42,7 +42,7 @@ import { useTimers } from '../state/TimerContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { usePopIn, usePressScale } from '../theme/motion';
-import { PREMIUM_PRICE, formatVnd } from '../data/coupons';
+import { PREMIUM_PRICE, formatVnd } from '../data/pricing';
 
 const clampLv = (n: number) => (Math.min(5, Math.max(1, n)) as 1 | 2 | 3 | 4 | 5);
 

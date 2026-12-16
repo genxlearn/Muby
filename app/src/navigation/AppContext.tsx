@@ -7,7 +7,7 @@
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { fetchProduct, purchasePremium, restorePremium } from '../data/iap';
+import { fetchProduct, ownsPremium, purchasePremium, restorePremium } from '../data/iap';
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'auth' | 'onboard' | 'app';
@@ -144,9 +144,16 @@ export function AppProvider({
     };
   }, [accountKey]);
 
-  const saveRec = (next: PremiumRecord) => {
-    setRec(next);
-    AsyncStorage.setItem(premiumKey(accountKey), JSON.stringify(next)).catch(() => {});
+  /* Takes an updater, not a value. A purchase can sit at Apple's sheet
+     for a minute, and the old code then wrote `{...rec, purchased: true}`
+     using the `rec` captured when she pressed buy, undoing anything saved
+     meanwhile. */
+  const saveRec = (update: (cur: PremiumRecord) => PremiumRecord) => {
+    setRec((cur) => {
+      const next = update(cur);
+      AsyncStorage.setItem(premiumKey(accountKey), JSON.stringify(next)).catch(() => {});
+      return next;
+    });
   };
 
   /* Ask the store what it calls this product. Apple shows the price in
@@ -164,6 +171,23 @@ export function AppProvider({
       alive = false;
     };
   }, []);
+
+  /* A reinstall, or a new phone, wipes AsyncStorage but not her purchase.
+     Ask the store once at launch so she is never shown a paywall for
+     something she has already paid for. Nothing is said either way: a
+     negative answer just leaves the local record as it is. */
+  useEffect(() => {
+    let alive = true;
+    ownsPremium()
+      .then((owns) => {
+        if (alive && owns) saveRec((cur) => (cur.purchased ? cur : { ...cur, purchased: true }));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountKey]);
 
   const daysLeft = daysLeftOf(rec);
   const trial: Trial | null = !rec.purchased && daysLeft > 0 ? { daysLeft } : null;
@@ -185,7 +209,7 @@ export function AppProvider({
     buyPremium: async () => {
       const r = await purchasePremium();
       if (r.kind === 'owned') {
-        saveRec({ ...rec, purchased: true });
+        saveRec((cur) => ({ ...cur, purchased: true }));
         return { ok: true, say: 'Cảm ơn mama đã tin Muby 💛 Premium đã mở trọn đời.' };
       }
       return { ok: false, say: r.kind === 'cancelled' ? null : r.message };
@@ -193,13 +217,13 @@ export function AppProvider({
     restorePremium: async () => {
       const r = await restorePremium();
       if (r.kind === 'owned') {
-        saveRec({ ...rec, purchased: true });
+        saveRec((cur) => ({ ...cur, purchased: true }));
         return { ok: true, say: 'Đã khôi phục Premium cho mama 💛' };
       }
       return { ok: false, say: r.kind === 'cancelled' ? 'Đã huỷ.' : r.message };
     },
-    startTrial: () => saveRec({ ...rec, trialStart: Date.now() }),
-    cancelTrial: () => saveRec({ ...rec, trialStart: null }),
+    startTrial: () => saveRec((cur) => ({ ...cur, trialStart: Date.now() })),
+    cancelTrial: () => saveRec((cur) => ({ ...cur, trialStart: null })),
     setTheme: setThemePref,
     setTab: (t) => { setRoute({ flow: 'app', tab: t, stack: null }); setSheet(null); },
     go: (stack) => { setRoute((r) => ({ ...r, flow: 'app', stack })); setSheet(null); },
@@ -210,7 +234,7 @@ export function AppProvider({
     closeSheet: () => setSheet(null),
     setIntensity,
     setEmpty,
-    setPremium: (b) => saveRec({ ...rec, purchased: b }),
+    setPremium: (b) => saveRec((cur) => ({ ...cur, purchased: b })),
     openPaywall: (title) => setPaywall({ title }),
     closePaywall: () => setPaywall(null),
     toast: (text) => {

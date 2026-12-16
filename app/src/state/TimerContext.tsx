@@ -15,7 +15,7 @@
    Both are persisted per account, matching LogContext's pattern.
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 
 export type Side = 'left' | 'right';
@@ -46,8 +46,11 @@ export interface TimerApi {
   ready: boolean;
   timer: RunningTimer;
 
-  startSleep: (at?: number) => Promise<void>;
-  startFeed: (side: Side, at?: number) => Promise<void>;
+  /** False when a timer of the OTHER kind is already running, in which
+   *  case nothing is started: the running one holds time she has not
+   *  saved, so it is never silently thrown away. */
+  startSleep: (at?: number) => Promise<boolean>;
+  startFeed: (side: Side, at?: number) => Promise<boolean>;
   /** Tap the other side: bank the current one and start the new one. */
   switchSide: (side: Side) => Promise<void>;
   /** Move the start instant (the "sửa" affordance on B10). */
@@ -141,15 +144,28 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     [account],
   );
 
+  /* There is one timer slot. Starting a feed while a sleep ran used to
+     overwrite it, destroying an unlogged giấc ngủ with no warning, and the
+     reverse happened too. Refuse instead, and let the screen say why: the
+     running timer is data she has not saved yet. */
+  const timerRef = useRef(timer);
+  timerRef.current = timer;
+
   const startSleep = useCallback<TimerApi['startSleep']>(
-    async at => save({ kind: 'sleep', startedAt: at ?? Date.now() }),
+    async at => {
+      if (timerRef.current && timerRef.current.kind !== 'sleep') return false;
+      await save({ kind: 'sleep', startedAt: at ?? Date.now() });
+      return true;
+    },
     [save],
   );
 
   const startFeed = useCallback<TimerApi['startFeed']>(
     async (side, at) => {
+      if (timerRef.current && timerRef.current.kind !== 'feed') return false;
       const t = at ?? Date.now();
       await save({ kind: 'feed', startedAt: t, side, sideSince: t, leftMs: 0, rightMs: 0 });
+      return true;
     },
     [save],
   );
