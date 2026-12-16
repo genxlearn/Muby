@@ -35,7 +35,6 @@ import { dayLabel, timeOf, useLogs } from '../state/LogContext';
 import { growthVerdict, percentileAt, sexOf, whoAt, whoMedian, whoSeries } from '../data/who';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
-import { TabHeader } from './shared';
 import { PREMIUM_PRICE, formatVnd } from '../data/pricing';
 
 type Metric = 'weight' | 'height' | 'feed' | 'sleep' | 'diaper';

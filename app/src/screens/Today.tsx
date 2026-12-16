@@ -17,6 +17,7 @@
 import React, { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ButtonPrimary,
   EmptyState,
@@ -68,11 +69,16 @@ function alpha(hex: string, a: number): string {
    the greeting. */
 function Glow() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  /* Reaches up past the safe area so the warm wash runs behind the clock
+     and the battery. It used to start at the top of the content, which
+     left the status bar sitting on bare canvas: a hard horizontal seam
+     across the top of the screen, pale cream over peach in light mode. */
   return (
     <LinearGradient
       colors={[alpha(colors.glowPeach, 0.65), alpha(colors.glowPink, 0.18), alpha(colors.glowPink, 0)]}
       locations={[0, 0.55, 1]}
-      style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 280 }}
+      style={{ position: 'absolute', top: -insets.top, left: 0, right: 0, height: 280 + insets.top }}
       pointerEvents="none"
     />
   );

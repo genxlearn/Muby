@@ -66,9 +66,12 @@ export function BottomNav({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  // hex canvas + alpha, so content scrolling under the nav fades out
+  /* Hex canvas + alpha, so content scrolling under the nav fades out.
+     The bottom stop used to be E6, which is 90%: a line of text sliding
+     under the pill stayed legible at a tenth strength and in light mode
+     it read almost normally. It has to land on the canvas exactly. */
   const fadeTop = colors.bgCanvas + '00';
-  const fadeBottom = colors.bgCanvas + 'E6';
+  const fadeBottom = colors.bgCanvas + 'FF';
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>

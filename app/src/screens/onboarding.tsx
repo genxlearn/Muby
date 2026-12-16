@@ -223,11 +223,13 @@ function BabyForm({ go, draft, setDraft, finish }: ObProps) {
   return (
     <AuthScaffold flowers={false}>
       <AppBar title="Thông tin của bé" onBack={() => go('ob2')} />
-      {/* Two steps, and this is the second: the bar says how much is left
-          so a tired mother knows the form ends here. */}
+      {/* This is where onboarding ends, so both segments are filled. The
+          second one used to be left pale, which told a mother there was
+          another screen after this one. There is not: saving goes
+          straight into the app. */}
       <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 24, marginBottom: 20 }}>
         <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.accentPrimary }} />
-        <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.bgAccentSoft }} />
+        <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.accentPrimary }} />
       </View>
       <View style={{ paddingHorizontal: 24, flex: 1 }}>
         {/* The frame leads with the heading and the reason, not a picture:
