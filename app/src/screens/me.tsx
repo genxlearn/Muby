@@ -356,7 +356,10 @@ export function MeScreen() {
             <Txt serif style={{ fontSize: 22, fontWeight: '600', color: colors.bgCanvas }}>Muby Premium</Txt>
             <Txt style={{ fontSize: 13.5, color: colors.bgCanvas, opacity: 0.7, marginTop: 4, fontWeight: '600' }}>{formatVnd(PREMIUM_PRICE)} · Một lần · Trọn đời</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
-              {['10 leaps đầy đủ', 'Sunny Play từng bước', '3 âm thanh dỗ bé', 'Đồng bộ gia đình (sắp có)'].map((p) => (
+              {/* Read off the paywall's own list. These two used to be
+                  written out separately and had already drifted: the card
+                  still offered family sync after the paywall dropped it. */}
+              {PAYWALL_BENEFITS.map(([, p]) => (
                 <View key={p} style={{ backgroundColor: colors.bgCanvas + '33', borderWidth: 1, borderColor: colors.bgCanvas + '4D', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999 }}>
                   <Txt style={{ fontSize: 11.5, fontWeight: '600', color: colors.bgCanvas }}>{p}</Txt>
                 </View>
@@ -378,19 +381,10 @@ export function MeScreen() {
       {/* The baby row that used to sit here said the same thing as the
           header and its "Sửa thông tin bé" button, so the frame drops it. */}
 
-      {/* Caregivers */}
-      <SettingsGroup title="Gia đình">
-        <SettingRow first icon="users" label="Mama (bạn)" sub="Chủ tài khoản" />
-        <SettingRow
-          icon="users"
-          tint={colors.activity.feed}
-          label="Mời bố vào cùng"
-          sub="Đồng bộ gia đình (sắp có)"
-          onPress={() => ctx.toast('Sắp có rồi, mình sẽ báo mama ngay khi mở nhé 💛')}
-          right={<Ic name="chevron" size={18} color={colors.textMuted} />}
-        />
-      </SettingsGroup>
-
+      {/* "Gia đình" sat here: mama listed as "Chủ tài khoản" of an account
+          that no longer exists, and "Mời bố vào cùng · Đồng bộ gia đình
+          (sắp có)", which needs the server Muby does not have. It comes
+          back when there is something to invite him to. */}
 
       {/* Security */}
       <SettingsGroup title="Bảo mật">
