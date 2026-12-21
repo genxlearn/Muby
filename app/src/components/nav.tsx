@@ -8,8 +8,9 @@ import type { Tab } from '../navigation/AppContext';
 
 const NAV_TABS: { id: Tab; icon: IconName; label: string }[] = [
   { id: 'today', icon: 'leap', label: 'Tuần này' },
-  { id: 'leap', icon: 'cal', label: 'Lịch Leap' },
+  { id: 'leap', icon: 'cal', label: 'Leap' },
   { id: 'play', icon: 'play', label: 'Chơi cùng bé' },
+  { id: 'tools', icon: 'heart', label: 'Tiện ích' },
 ];
 
 export function useNavClearance() {
@@ -32,7 +33,7 @@ export function BottomNav({ active, onNav }: { active: Tab; onNav: (tab: Tab) =>
           paddingTop: 9,
           paddingBottom: Math.max(10, inset.bottom),
           flexDirection: 'row',
-          gap: 4,
+          gap: 2,
           backgroundColor: dark ? '#211C27' : '#FFFEFD',
           borderTopLeftRadius: 26,
           borderTopRightRadius: 26,
@@ -60,7 +61,7 @@ export function BottomNav({ active, onNav }: { active: Tab; onNav: (tab: Tab) =>
             }}
           >
             <Ic name={icon} size={22} color={color} />
-            <Txt style={{ fontSize: 13, fontWeight: selected ? '700' : '500', textAlign: 'center', color }}>
+            <Txt numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.25} style={{ fontSize: 12, fontWeight: selected ? '700' : '500', textAlign: 'center', color }}>
               {label}
             </Txt>
           </Pressable>

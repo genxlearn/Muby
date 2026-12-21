@@ -733,6 +733,7 @@ export function LibraryScreen() {
           <Heading center>{hero.title}</Heading>
           <Copy center small color={c.teal}>Đọc trong 1 phút ›</Copy>
         </Pressable>}>
+        <Row icon="book" tint={c.lilac} title="Đọc về cả 10 Leap" onPress={() => ctx.setTab('leap','guide')} />
         <Heading size={21}>Mẹ muốn đọc gì?</Heading>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
           {topics.map(t => (

@@ -1,8 +1,15 @@
 import React from 'react';
+import { Image, ImageStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
 
+const figmaIcons = {
+  settings: require('../../assets/wonder/settings.png'),
+  book: require('../../assets/wonder/book.png'),
+};
+
 export type IconName =
+  | keyof typeof figmaIcons
   | 'home' | 'leap' | 'growth' | 'me' | 'market' | 'back' | 'bell' | 'close' | 'plus'
   | 'chevron' | 'eye' | 'eyeOff' | 'mic' | 'play' | 'pause' | 'lock'
   | 'check' | 'music' | 'camera' | 'cal' | 'faceid' | 'users'
@@ -13,7 +20,7 @@ export type IconName =
   | 'crown';
 
 /* Untitled UI free-set style; 24×24, 2px stroke, round caps (Muby App Final) */
-const PATHS: Record<IconName, string> = {
+const PATHS: Record<Exclude<IconName, keyof typeof figmaIcons>, string> = {
   home: 'M8 17h8M11.03 3.13 4.5 8.21c-.55.43-.83.65-1.02.92-.18.25-.31.53-.39.82-.09.33-.09.68-.09 1.38v5.87c0 1.12 0 1.68.22 2.11.19.37.5.68.87.87.43.22.99.22 2.11.22h11.6c1.12 0 1.68 0 2.11-.22.37-.19.68-.5.87-.87.22-.43.22-.99.22-2.11v-5.87c0-.7 0-1.05-.09-1.38a2.4 2.4 0 0 0-.39-.82c-.19-.27-.47-.49-1.02-.92l-6.53-5.08c-.35-.27-.52-.4-.71-.46a1 1 0 0 0-.62 0c-.19.05-.36.19-.71.46Z',
   leap: 'M12 21c-4 0-8-2.5-8-7 0-3.5 2.5-6 5-6 1.5 0 2.5.7 3 1.5.5-.8 1.5-1.5 3-1.5 2.5 0 5 2.5 5 6 0 4.5-4 7-8 7ZM9 3.5C9.7 3 10.8 3 12 3s2.3 0 3 .5',
   crown: 'M2.5 8.5 7 11.5 12 4.5l5 7 4.5-3-1.8 11H4.3L2.5 8.5Z',
@@ -64,6 +71,9 @@ export function Ic({
 }) {
   const { colors } = useTheme();
   const stroke = color || colors.textPrimary;
+  if (name === 'settings' || name === 'book') {
+    return <Image accessible={false} source={figmaIcons[name]} style={[{ width: size, height: size, tintColor: stroke }, style as ImageStyle]} />;
+  }
   const filled = name === 'play' || name === 'sparkle';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>

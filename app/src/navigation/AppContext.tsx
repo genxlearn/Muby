@@ -13,16 +13,19 @@ import { beginTrial, trialDays, TRIAL_MS, PremiumRecord, updatePremiumRecord } f
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'onboard' | 'app';
-export type Tab = 'today' | 'leap' | 'play';
+export type Tab = 'today' | 'leap' | 'play' | 'tools';
+export type LeapView = 'today' | 'calendar' | 'days' | 'guide';
 export type Stack =
-  | 'tools'
+  | 'article'
+  | 'weekDetail'
+  | 'dates'
+  | 'afterLeaps'
   | 'chart'
   | 'settings'
   | 'growth'
   | 'sign'
   | 'week'
   | 'weeks'
-  | 'journey'
   | 'catalog'
   | 'games'
   | 'game'
@@ -46,6 +49,7 @@ export type Sheet = 'logsleep' | 'quicklog' | 'soothing' | null;
 export interface Route {
   flow: Flow;
   tab: Tab;
+  leapView?: LeapView;
   stack: Stack;
   obStep?: string;
   leapNo?: number;
@@ -99,7 +103,7 @@ export interface AppCtx {
    *  "following the phone" apart from "pinned to light". */
   themePref: ThemePref;
   setThemePref: (p: ThemePref) => void;
-  setTab: (t: Tab) => void;
+  setTab: (t: Tab, leapView?: LeapView) => void;
   go: (stack: Exclude<Stack, null>, leapNo?: number, item?: number) => void;
   back: () => void;
   goFlow: (flow: Flow, extra?: Partial<Route>) => void;
@@ -285,8 +289,8 @@ export function AppProvider({
         .catch(() => ctx.toast('Chưa lưu được đơn vị đo.'));
     },
     setTheme: setThemePref,
-    setTab: t => {
-      setRoute({ flow: 'app', tab: t, stack: null });
+    setTab: (t, leapView) => {
+      setRoute({ flow: 'app', tab: t, stack: null, leapView });
       setSheet(null);
     },
     go: (stack, leapNo, item) => {

@@ -1,11 +1,18 @@
 import React, { useEffect } from 'react';
 import { BackHandler, View } from 'react-native';
-import { WeekHome, SignScreen, UpcomingWeek, LeapDates } from './screens/WonderWeek';
+import { WeekHome, AfterLeaps, SignScreen, UpcomingWeek, LeapDates } from './screens/WonderWeek';
 import { AppBar, BottomNav } from './components';
 import { Tab, useApp } from './navigation/AppContext';
 import { OnboardFlow } from './screens/onboarding';
-import { MeasuresOverview, GrowthScreen, HistoryScreen, LibraryScreen, MeasureScreen } from './screens/growth';
-import { LeapDetailScreen, LeapCalendar } from './screens/leap';
+import {
+  MeasuresOverview,
+  GrowthScreen,
+  HistoryScreen,
+  LibraryScreen,
+  MeasureScreen,
+} from './screens/growth';
+import { LeapDetailScreen, LeapScreen, LeapArticle } from './screens/leap';
+import { LeapCalendar, WeekDetail } from './screens/LeapCalendar';
 import { MeScreen, NotificationsScreen, ToolsScreen, BenefitsScreen } from './screens/me';
 import { EasyScreen } from './screens/easy';
 import { DesignSystemScreen } from './screens/DesignSystem';
@@ -41,7 +48,8 @@ export function AppFlow() {
       sunnyplay: <SunnyPlayScreen />,
       me: <MeScreen />,
       settings: <MeScreen settings />,
-      tools: <ToolsScreen />,
+      article: <LeapArticle />,
+      weekDetail: <WeekDetail />,
       benefits: <BenefitsScreen />,
       growth: <MeasuresOverview />,
       chart: (
@@ -53,13 +61,14 @@ export function AppFlow() {
       sign: <SignScreen />,
       skills: <LeapDetailScreen />,
       week: <UpcomingWeek />,
-      weeks: (
-        <View style={{ flex: 1 }}>
-          <AppBar title="79 tuần đầu" onBack={ctx.back} />
-          <LeapCalendar />
-        </View>
+      weeks: <LeapCalendar large />,
+      afterLeaps: <AfterLeaps />,
+      dates: (
+        <>
+          <LeapDates />
+          <BottomNav active="leap" onNav={t => ctx.setTab(t)} />
+        </>
       ),
-      journey: <LeapDates />,
       catalog: <SunnyPlayScreen />,
       games: <SunnyPlayScreen />,
       game: <SunnyPlayScreen />,
@@ -77,7 +86,8 @@ export function AppFlow() {
 
   const tabs: Record<Tab, React.ReactNode> = {
     today: <WeekHome />,
-    leap: <LeapDates />,
+    leap: <LeapScreen />,
+    tools: <ToolsScreen />,
     play: <SunnyPlayScreen />,
   };
   return (

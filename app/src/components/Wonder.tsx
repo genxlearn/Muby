@@ -17,6 +17,7 @@ export function useWonder() {
     dark,
     paper: dark ? '#211C27' : '#FFFDF9',
     card: dark ? '#342B39' : '#FFFFFF',
+    tile: dark ? '#392F3A' : '#F5F5F5',
     text: dark ? '#FFF7F1' : '#38292B',
     brown: dark ? '#FFF7F1' : '#56302F',
     muted: dark ? '#E2CED2' : '#786262',
@@ -196,7 +197,7 @@ export function CircleButton({ icon, label, onPress }: { icon: IconName; label: 
         justifyContent: 'center',
       }}
     >
-      <Ic name={icon} size={21} color={c.text} />
+      <Ic name={icon} size={21} color={icon === 'settings' ? c.violet : c.text} />
     </Pressable>
   );
 }
@@ -266,6 +267,7 @@ export function WonderPage({
   header,
   hero,
   gap = 14,
+  inset = 22,
 }: {
   children: React.ReactNode;
   title?: string;
@@ -275,6 +277,7 @@ export function WonderPage({
   header?: React.ReactNode;
   hero?: React.ReactNode;
   gap?: number;
+  inset?: number;
 }) {
   const c = useWonder();
   const ctx = useApp();
@@ -328,7 +331,7 @@ export function WonderPage({
           borderTopLeftRadius: 32,
           borderTopRightRadius: 32,
           paddingHorizontal: 18,
-          paddingTop: 22,
+          paddingTop: inset,
           backgroundColor: c.paper,
           gap,
         }}

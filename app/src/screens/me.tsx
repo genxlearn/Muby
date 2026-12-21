@@ -1,9 +1,21 @@
 import { Action, Copy, Heading, Link, Picture, Row, WonderPage, useWonder } from '../components/Wonder';
 import { useTimers } from '../state/TimerContext';
-import { ActiveTimer, dateAt } from './WonderWeek';
+import { ActiveTimer } from './WonderWeek';
+import { dateAt } from '../data/leapCalendar';
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
-import { ButtonPrimary, Card, ChipV2, DateField, Ic, IconTile, Input, Sheet, Toggle } from '../components';
+import {
+  ButtonPrimary,
+  FlowerField,
+  Card,
+  ChipV2,
+  DateField,
+  Ic,
+  IconTile,
+  Input,
+  Sheet,
+  Toggle,
+} from '../components';
 import type { IconName } from '../components/Icon';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
 import { formatVnd, PREMIUM_PRICE } from '../data/pricing';
@@ -83,7 +95,12 @@ export function NotificationsScreen() {
         sub={s.leap.fullName}
         onPress={() => ctx.go('leapdetail', s.leap.n)}
       />
-      <Row icon="play" title={l.sunnyPlay[0].title} sub="Chơi cùng bé" onPress={() => ctx.go('game', l.n, 0)} />
+      <Row
+        icon="play"
+        title={l.sunnyPlay[0].title}
+        sub="Chơi cùng bé"
+        onPress={() => ctx.go('game', l.n, 0)}
+      />
       <Row icon="cal" title="7 ngày tới" sub="Xem lịch dự kiến" onPress={() => ctx.go('week')} />
       {next && (s.sunny.daysToNext ?? 0) > 3 && !enabled && (
         <Row
@@ -106,40 +123,69 @@ export function NotificationsScreen() {
 
 export function ToolsScreen() {
   const ctx = useApp();
+  const c = useWonder();
   return (
     <WonderPage
+      tab
       title="Tiện ích chăm bé"
       sky="#D1EFE2"
-      gap={8}
+      gap={9}
+      inset={14}
       hero={
         <View style={{ alignItems: 'center' }}>
-          <Bong size={150} emotion="happy" onesie="orange" />
+          <FlowerField
+            items={[
+              { x: 55, y: 32, s: 37, c: '#EDAD4D' },
+              { x: 259, y: 92, s: 35, c: '#68CDB6' },
+            ]}
+          />
+          <Bong size={126} emotion="happy" onesie="orange" />
         </View>
       }
     >
       <ActiveTimer />
       <Row
+        tint={c.tile}
+        icon="music"
+        title="Âm thanh dỗ bé"
+        sub="Chọn âm và hẹn tắt"
+        onPress={() => ctx.openSheet('soothing')}
+      />
+      <Row
+        tint={c.tile}
+        icon="bottle"
+        title="Đếm giờ bú mẹ"
+        sub="Bên trái và bên phải"
+        onPress={() => ctx.go('feedtimer')}
+      />
+      <Row
+        tint={c.tile}
+        icon="sun"
+        title="Ăn, chơi và ngủ"
+        sub="Tìm hiểu EASY"
+        onPress={() => ctx.go('easy')}
+      />
+      <Row
+        tint={c.tile}
         icon="growth"
         title="Số đo của bé"
         sub="Cân nặng, chiều cao và vòng đầu"
         onPress={() => ctx.go('growth')}
       />
       <Row
+        tint={c.tile}
         icon="plus"
         title="Ghi nhanh"
         sub="Cữ ăn, giấc ngủ, tã và tâm trạng"
         onPress={() => ctx.openSheet('quicklog')}
       />
-      <Row icon="edit" title="Nhật ký của bé" sub="Xem lại các lần đã ghi" onPress={() => ctx.go('history')} />
-      <Row icon="sun" title="Ăn, chơi và ngủ" sub="Tìm hiểu EASY" onPress={() => ctx.go('easy')} />
       <Row
-        icon="music"
-        title="Âm thanh dỗ bé"
-        sub="Chọn âm và hẹn tắt"
-        onPress={() => ctx.openSheet('soothing')}
+        tint={c.tile}
+        icon="book"
+        title="Nhật ký của bé"
+        sub="Xem lại các lần đã ghi"
+        onPress={() => ctx.go('history')}
       />
-      <Row icon="bottle" title="Đếm giờ bú mẹ" sub="Bên trái và bên phải" onPress={() => ctx.go('feedtimer')} />
-      <Row icon="moon" title="Đếm giờ ngủ" onPress={() => ctx.go('sleeptimer')} />
     </WonderPage>
   );
 }
@@ -170,7 +216,12 @@ export function BenefitsScreen() {
               ', Muby tự về gói miễn phí. Mẹ không mất phí.'
             : 'Mẹ vẫn xem được lịch Leap và chơi trò miễn phí. Hồ sơ và các lần ghi vẫn còn trên máy.'}
       </Copy>
-      <Row icon="play" title="30 trò theo Leap" sub="Xem hướng dẫn từng bước" onPress={() => ctx.go('catalog')} />
+      <Row
+        icon="play"
+        title="30 trò theo Leap"
+        sub="Xem hướng dẫn từng bước"
+        onPress={() => ctx.go('catalog')}
+      />
       <Row
         icon="music"
         title="Âm thanh dỗ bé"
@@ -270,6 +321,7 @@ function SettingRow({
 export function MeScreen({ settings = false }: { settings?: boolean }) {
   const { colors, radii } = useTheme();
   const ctx = useApp();
+  const palette = useWonder();
   const lock = useLock();
   const { baby, displayName, state: st, saveBaby, deleteAll } = useBaby();
   const logs = useLogs();
@@ -337,7 +389,9 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
     const ok = await setRemindersEnabled(next, baby);
     if (!ok) {
       ctx.toast(
-        next ? 'Chưa hẹn được. Kiểm tra quyền thông báo và thử lại.' : 'Chưa tắt được lời nhắc. Mẹ thử lại nhé.',
+        next
+          ? 'Chưa hẹn được. Kiểm tra quyền thông báo và thử lại.'
+          : 'Chưa tắt được lời nhắc. Mẹ thử lại nhé.',
       );
       return;
     }
@@ -394,8 +448,8 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
     <View style={{ flex: 1 }}>
       {!settings ? (
         <WonderPage
-          title="Hồ sơ của bé"
-          gap={10}
+          title="Cài đặt"
+          gap={16}
           hero={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 10 }}>
               <BongFace size={74} />
@@ -408,24 +462,7 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
           }
         >
           <Row
-            icon="bell"
-            title="Tin của bé"
-            sub="Nhắc lịch và gợi ý theo Leap"
-            onPress={() => ctx.go('notifications')}
-          />
-          <Row
-            icon="heart"
-            title="Tiện ích chăm bé"
-            sub="Nhật ký, số đo, đếm giờ và dỗ bé"
-            onPress={() => ctx.go('tools')}
-          />
-          <Row
-            icon="sparkle"
-            title="Thư viện"
-            sub="Bài đọc về ăn, ngủ và chơi"
-            onPress={() => ctx.go('library')}
-          />
-          <Row
+            tint={palette.lilac}
             icon="crown"
             title="Muby Premium"
             sub={
@@ -442,15 +479,30 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
             }
           />
           <Row
-            icon="me"
-            title="Cài đặt"
+            tint={palette.tile}
+            icon="bell"
+            title="Tin của bé"
+            sub="Nhắc lịch và gợi ý theo Leap"
+            onPress={() => ctx.go('notifications')}
+          />
+          <Row
+            tint={palette.tile}
+            icon="book"
+            title="Thư viện"
+            sub="Bài đọc về ăn, ngủ và chơi"
+            onPress={() => ctx.go('library')}
+          />
+          <Row
+            tint={palette.tile}
+            icon="settings"
+            title="Tùy chọn ứng dụng"
             sub="Giao diện, bảo mật và thông báo"
             onPress={() => ctx.go('settings')}
           />
           <Link onPress={() => ctx.setTab('today')}>Về Tuần này</Link>
         </WonderPage>
       ) : (
-        <WonderPage title="Cài đặt" sky="#E3DFFF">
+        <WonderPage title="Tùy chọn ứng dụng" sky="#E3DFFF">
           {/* Security */}
           <SettingsGroup title="Bảo mật">
             {lock.faceIdSupported ? (
@@ -490,7 +542,9 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
               tint={colors.activity.growth}
               label="Đơn vị đo"
               onPress={() => setSheet('units')}
-              right={<Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{units}</Txt>}
+              right={
+                <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{units}</Txt>
+              }
             />
             <SettingRow
               icon="moon"
@@ -510,8 +564,8 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
               label="Đánh giá Muby"
               sub="Chỉ có trên App Store"
               onPress={() =>
-                void Linking.openURL('https://apps.apple.com/app/id6844614621?action=write-review').catch(() =>
-                  ctx.toast('Chưa mở được App Store.'),
+                void Linking.openURL('https://apps.apple.com/app/id6844614621?action=write-review').catch(
+                  () => ctx.toast('Chưa mở được App Store.'),
                 )
               }
               right={<Ic name="chevron" size={18} color={colors.textMuted} />}
@@ -561,7 +615,12 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
         title={`Thông tin của ${displayName}`}
       >
         <View style={{ gap: 14, paddingTop: 6 }}>
-          <Input label="Tên bé · không bắt buộc" value={babyName} onChange={setBabyName} placeholder="VD: Bống" />
+          <Input
+            label="Tên bé · không bắt buộc"
+            value={babyName}
+            onChange={setBabyName}
+            placeholder="VD: Bống"
+          />
           <DateField
             label="Ngày sinh"
             value={babyDob}
@@ -661,22 +720,22 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
       >
         <View style={{ gap: 12, paddingTop: 4 }}>
           <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Dữ liệu của bé là của bạn.</Txt> Nhật ký
-            và số đo được lưu trên máy này. Mẹ vẫn xem và ghi thêm khi hết thời gian dùng thử.
+            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Dữ liệu của bé là của bạn.</Txt>{' '}
+            Nhật ký và số đo được lưu trên máy này. Mẹ vẫn xem và ghi thêm khi hết thời gian dùng thử.
           </Txt>
           <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Không bán dữ liệu.</Txt> Muby không bán
-            hoặc chia sẻ nhật ký của bé với bên thứ ba.
+            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Không bán dữ liệu.</Txt> Muby không
+            bán hoặc chia sẻ nhật ký của bé với bên thứ ba.
           </Txt>
           <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Nội dung tham khảo.</Txt> Lịch Leap ước
-            tính theo The Wonder Weeks. Thời điểm học kỹ năng ở mỗi bé có thể khác nhau. Nếu lo về sức khỏe của bé,
-            hãy hỏi bác sĩ.
+            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Nội dung tham khảo.</Txt> Lịch Leap
+            ước tính theo The Wonder Weeks. Thời điểm học kỹ năng ở mỗi bé có thể khác nhau. Nếu lo về sức
+            khỏe của bé, hãy hỏi bác sĩ.
           </Txt>
           <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Muby Premium.</Txt> Mẹ chọn khi nào bắt
-            đầu dùng thử miễn phí 7 ngày. Hết 7 ngày, Muby tự chuyển về gói miễn phí. Nếu muốn giữ Premium, mẹ trả
-            một lần {formatVnd(PREMIUM_PRICE)}. Không tự gia hạn.
+            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Muby Premium.</Txt> Mẹ chọn khi nào
+            bắt đầu dùng thử miễn phí 7 ngày. Hết 7 ngày, Muby tự chuyển về gói miễn phí. Nếu muốn giữ
+            Premium, mẹ trả một lần {formatVnd(PREMIUM_PRICE)}. Không tự gia hạn.
           </Txt>
           <Action onPress={() => setSheet(null)}>Đã hiểu</Action>
         </View>

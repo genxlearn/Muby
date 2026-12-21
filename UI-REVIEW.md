@@ -1,5 +1,13 @@
 # Soi giao diện — những gì còn lại
 
+## Muby 3.3 · 21/12/2026 · Kiểm thử trước khi đẩy Git
+
+Đã đối chiếu bản [sáng](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=271-3681) và [tối](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=271-4236) trên iPhone 17 giả lập. Bản Metro tạm dùng hồ sơ mẫu và đặt sẵn màn để chụp 39 trạng thái ở mỗi chế độ. Trang xem cục bộ là `Muby33-iOS.html`. Nút nổi của Expo Go che chuông ở góc phải trên Tuần này. Một số tiêu đề dài có thể cần cuộn để xem đủ hàng biểu hiện.
+
+- Đạt `./scripts/preflight.sh`, kiểm tra nội dung ở múi giờ Việt Nam và New York, các bộ thử Premium, IAP, chuyển động và `git diff --check`. Bộ thử nội dung bao gồm 79 tuần, 10 bài, 8.708 ngày dự báo, chuyển năm, ngày dự sinh và trạng thái sau Leap cuối.
+- Bộ thử React tạm dùng dịch vụ mô phỏng để chạm đủ 79 ô lịch, quay về Theo ngày, chuyển sang các mốc, dự báo và sau tuần 79, mở mười bài và mười danh sách trò chơi, mở Dỗ bé, Ghi nhanh, Premium và vào 10 Leap từ Thư viện.
+- Chưa thử trên máy thật, chưa kiểm tra giao dịch StoreKit thực tế hoặc phát thông báo. Chưa tạo bản TestFlight mới.
+
 ## Muby 3.2 · 21/12/2026 · TestFlight 1.0.0 (16)
 
 Đức đã duyệt. Đã chạy lại preflight, kiểm thử nội dung, Premium, IAP, chuyển động và kiểm tra thay đổi trước khi gửi. App Store Connect xác nhận bản 16 đang kiểm thử nội bộ lúc 16:44 giờ Việt Nam.

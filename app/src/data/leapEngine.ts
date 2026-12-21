@@ -4,6 +4,7 @@
    for every baby. Leap timing counts from the DUE date when given;
    a missing due date means the schedule uses birth as an estimate.
    ============================================================ */
+import { dayAt } from './leapCalendar';
 import { ForecastDay, Leap, LEAPS } from './sampleData';
 
 export interface BabyProfile {
@@ -176,7 +177,7 @@ export function computeBabyState(dobIso: string, dueDateIso?: string | null, now
 
   const forecast: ForecastDay[] = [];
   for (let i = 0; i < 7; i++) {
-    const d = new Date(startOfDay(now).getTime() + i * DAY_MS);
+    const d = dayAt(i, now);
     forecast.push({
       day: VN_DAYS[d.getDay()],
       n: intensityAtWeek((leapDays + i) / 7),
@@ -187,7 +188,7 @@ export function computeBabyState(dobIso: string, dueDateIso?: string | null, now
   /* ---- Sunny-state engine ---- */
   const refLeap = inLeap ?? last ?? leap;
   const daysToNext = next ? Math.max(0, Math.ceil(next.range[0] * 7 - leapDays)) : null;
-  const nextStart = next && daysToNext != null ? new Date(startOfDay(now).getTime() + daysToNext * DAY_MS) : null;
+  const nextStart = next && daysToNext != null ? dayAt(daysToNext, now) : null;
   const pad2 = (n: number) => String(n).padStart(2, '0');
   const sunny: SunnyState = {
     daysToNext,

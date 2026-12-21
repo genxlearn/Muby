@@ -1,5 +1,14 @@
 # Muby — Hồ sơ bàn giao
 
+## Muby 3.3 · 21/12/2026 · Bản trên Git
+
+Đức đã duyệt [Figma 3.3](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=271-3681) để triển khai, kiểm thử và đẩy Git. Mốc mã 3.2 trước khi sửa là `ba21d36`. TestFlight gần nhất vẫn là 1.0.0 (16). Chưa build hay submit 3.3.
+
+- Bốn tab là Tuần này, Leap, Chơi cùng bé và Tiện ích. Ảnh bé và bánh răng đều mở Cài đặt. Muby Premium nằm ngay dưới hồ sơ, trước Tin của bé, Thư viện và Tùy chọn ứng dụng.
+- Leap có Hôm nay, Lịch và 10 Leap. Xem `app/src/screens/LeapCalendar.tsx` và `app/src/data/leapCalendar.ts`. Lịch dùng ngày dự sinh nếu có. Trong lịch, tuần 5 bao gồm ngày 32 đến 38 để khớp các ranh giới nửa tuần của bộ tính Leap. Tuổi hiển thị ở đầu trang vẫn tính từ ngày sinh.
+- Tuần này hiển thị bảy ngày từ ngày mai. Lịch theo ngày bắt đầu từ hôm nay. Màu lịch thể hiện ước tính, không bảo đảm bé sẽ quấy. Mười bài trong `app/src/data/leapGuide.ts` đọc được ngoại tuyến, mở từ 10 Leap và Thư viện.
+- Tab Tiện ích gồm Dỗ bé, đếm giờ bú, EASY, số đo, ghi nhanh và nhật ký. Đếm giờ ngủ nằm trong Ghi nhanh → Giấc ngủ. Xem phạm vi kiểm thử trong [UI-REVIEW.md](UI-REVIEW.md).
+
 ## Điểm tiếp tục mới nhất · 21/12/2026 · TestFlight 1.0.0 (16)
 
 Đức đã duyệt đưa P0, P1 và P2 theo [Figma 3.2](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=241-1465) lên TestFlight. Lúc 16:44 giờ Việt Nam, [App Store Connect](https://appstoreconnect.apple.com/apps/6844614621/testflight/ios) xác nhận bản 16 hợp lệ (`VALID`) và đang kiểm thử nội bộ (`IN_BETA_TESTING`). Chưa gửi xét duyệt beta ngoài hoặc App Store Review.

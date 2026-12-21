@@ -134,3 +134,57 @@ checkSchedule().catch(e => {
   console.error(e);
   process.exitCode = 1;
 });
+
+// Figma 3.3: the same week and phase must be shown on Home and both calendars.
+const { calendar, dayAt, dateAt, dateRange, firstDay, forecast, leapDays, nextLabel, phaseAt } = load('./leapCalendar');
+const { leapGuide } = load('./leapGuide');
+assert.equal(calendar.length, 79);
+assert.equal(leapGuide.length, LEAPS.length);
+assert.equal(new Set(leapGuide.map(a => a.title)).size, 10);
+for (const entry of leapGuide) {
+  for (const key of ['title', 'story', 'learning', 'action', 'weekTip']) assert.ok(entry[key]?.trim());
+}
+const sample = new Date(2026, 11, 19, 10);
+const sampleState = computeBabyState('2025-12-05', null, sample);
+assert.equal(dateAt(sampleState.leapTotal - sampleState.leapDay, sample), '28/12');
+assert.equal(nextLabel(sampleState), 'Leap 9 bắt đầu khoảng 26/01 · Còn 38 ngày');
+assert.equal(dateRange(1, sample), '20 – 26/12');
+assert.equal(dateRange(-4, sample, true, true), '15/12 – 21/12/2026');
+assert.equal(dateRange(10, sample), '29/12/2026 – 04/01/2027');
+assert.equal(phaseAt(leapDays(sampleState)).week, 54);
+assert.equal(phaseAt(leapDays(sampleState)).tone, 2);
+assert.equal(nextLabel(at(555)), null);
+assert.equal(nextLabel(at(559)), null);
+assert.equal(phaseAt(-4).before, true);
+assert.equal(phaseAt(557).label, 'Sau Leap 10');
+const transition = computeBabyState('2025-12-05', null, new Date(2027, 0, 21));
+assert.deepEqual(forecast(transition, 1).map(d => d.leap?.n ?? 0), [0, 0, 0, 0, 9, 9, 9]);
+for (const cell of calendar) {
+  const { week, leap, tone } = cell;
+  assert.equal(tone, !leap ? 0 : Math.abs(week - leap.wk) <= 1 ? 2 : 1);
+  for (let i = 0; i < 7; ++i) {
+    const day = firstDay(week) + i;
+    assert.equal(phaseAt(day).week, week);
+    const state = at(day);
+    assert.equal(state.status === 'in-leap' ? state.leap.n : null, leap?.n ?? null);
+  }
+}
+for (let day = -22; day < 600; day++) {
+  const s = at(day);
+  for (const start of [0, 1]) {
+    const days = forecast(s, start, date(day));
+    assert.equal(days.length, 7);
+    days.forEach((d, i) => {
+      const target = at(day + start + i);
+      assert.equal(d.leap?.n ?? null, target.status === 'in-leap' ? target.leap.n : null);
+      assert.equal(d.date.toDateString(), date(day + start + i).toDateString());
+      assert.equal(d.offset, start + i);
+    });
+  }
+  if (s.sunny.daysToNext != null) {
+    assert.equal(s.sunny.nextDate, dateAt(s.sunny.daysToNext, date(day)));
+    assert.equal(at(day + s.sunny.daysToNext).leapDay, 1);
+  }
+}
+assert.equal(dayAt(1, new Date(2026, 10, 1)).getDate(), 2);
+console.log('PASS 3.3: 79 weeks, 10 articles, 8,708 forecast days, due-date transitions, year boundaries');
