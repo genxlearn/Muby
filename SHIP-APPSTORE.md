@@ -42,20 +42,80 @@ cd /Users/mac/Desktop/muby/Muby && git push origin implement-baby-wonder-weeks-e
 (`app/src/data/iap.ts`), nên nếu sản phẩm không tồn tại thì `fetchProducts` trả rỗng, màn
 Premium hỏng, và reviewer bấm vào sẽ thấy nút mua không làm gì.
 
-Trong App Store Connect → app Muby → **Monetization → In-App Purchases → +**:
+**Điều kiện trước tiên:** Account Holder phải chấp nhận **Paid Apps Agreement** trong mục
+**Business** của App Store Connect. Chưa ký thì app chỉ phát hành miễn phí được, không tạo
+được giá cho IAP. Việc này chỉ Đức làm, agent không ký hộ.
 
-| Trường | Giá trị |
+Vai trò cần có: Account Holder, Admin hoặc App Manager.
+
+### Bước 1. Tạo sản phẩm
+
+App Store Connect → **Apps** → Muby → thanh bên trái, mục **Monetization** →
+**In-App Purchases** → nút **+**. Hộp thoại "Create an In-App Purchase" hiện ra với ba ô:
+
+| Ô | Giá trị | Giới hạn |
+|---|---|---|
+| **Type** | **Non-Consumable** | không phải subscription |
+| **Reference Name** | Muby Premium Lifetime | ≤ 64 ký tự, chỉ nội bộ, sửa lúc nào cũng được |
+| **Product ID** | `com.muby.app.premium.lifetime` | ≤ 100 ký tự |
+
+> **Product ID gõ sai là hỏng vĩnh viễn.** Lưu xong không sửa được, và xoá đi rồi cũng không
+> dùng lại chuỗi đó cho app này được nữa. Chép đúng từng ký tự từ
+> [iap.ts:26](app/src/data/iap.ts:26), đừng gõ tay.
+
+Bấm **Create**.
+
+### Bước 2. Điền metadata
+
+**Localizable Information**, ít nhất một ngôn ngữ (tiếng Việt):
+
+| Ô | Giá trị đề nghị | Giới hạn |
+|---|---|---|
+| **Display Name** | Muby Premium | 2 đến 30 ký tự |
+| **Description** | Mở khoá toàn bộ Muby, trả một lần, dùng mãi | **tối đa 45 ký tự** |
+
+45 ký tự là rất chật. Câu trên đếm được 43. Đừng cố nhét hết quyền lợi vào đây, chỗ liệt kê
+quyền lợi là màn Paywall trong app.
+
+**App Review Screenshot**: ảnh chụp màn Paywall. Chỉ App Review xem, không hiện trên App Store.
+Thay được nhưng **không gỡ được** sau khi tải lên.
+
+**Review Notes** (≤ 4000 ký tự): nên ghi rõ rằng Muby không có đăng nhập, reviewer mở app, điền
+ngày sinh bất kỳ, vào Cài đặt → Muby Premium là thấy nút mua.
+
+### Bước 3. Đặt giá
+
+Giá **không** nằm trong hộp thoại tạo. Mở sản phẩm vừa tạo → mục **Price Schedule** →
+**Add Pricing** → chọn quốc gia gốc là Việt Nam → chọn mức giá gần 79.000đ nhất (danh sách hiện
+25 mức đầu, bấm **See Additional Prices** để xem thêm) → **Next** → xem bảng giá quy đổi cho các
+nước khác, để nguyên cho Apple tự tính → **Next** → **Confirm**.
+
+Phải đặt giá xong mới nộp duyệt được.
+
+### Bước 4. Nộp duyệt, kèm bản 1.0.0
+
+**Sản phẩm non-consumable đầu tiên của một app bắt buộc nộp cùng một bản app mới.** Không có
+đường tắt. Sau khi cái đầu tiên được duyệt thì những cái sau mới đi riêng được.
+
+Mở sản phẩm → **Add for Review** → tạo submission mới (**Create New Submission**) hoặc thêm vào
+submission đang có → chọn nền tảng và **bản app 1.0.0** để gộp chung → xem lại → **Submit for Review**.
+
+### Trạng thái sẽ thấy
+
+| Trạng thái | Nghĩa |
 |---|---|
-| Type | **Non-Consumable** (không phải subscription) |
-| Reference Name | Muby Premium Lifetime |
-| Product ID | `com.muby.app.premium.lifetime` — **phải khớp từng ký tự** |
-| Price | 79.000đ (chọn tier VND tương ứng) |
-| Display Name (vi) | Muby Premium |
-| Description (vi) | Mở khoá trọn bộ 10 leap, Sunny Play từng bước, 3 âm thanh dỗ bé và thư viện đầy đủ. Trả một lần, dùng trọn đời, không gia hạn. |
-| Review screenshot | Ảnh chụp màn Paywall trong app |
+| **Prepare for Submission** (vàng) | mới tạo, còn thiếu metadata hoặc chưa nộp |
+| **Ready for Review** (vàng) | đã thêm vào submission, chưa gửi đi |
+| **Waiting for Review** (vàng) | đã gửi, Apple chưa xem |
+| **In Review** (vàng) | Apple đang xem |
+| **Approved** (xanh) | duyệt rồi |
+| **Rejected** (đỏ) | bị từ chối, sửa rồi bấm **Update Review** |
 
-Rồi **gắn IAP này vào bản 1.0.0 và gửi duyệt cùng lúc**. Apple duyệt IAP riêng với app, nhưng
-lần đầu thì phải nộp chung, nếu không app được duyệt mà nút mua vẫn chết.
+### Lưu ý về 7 ngày dùng thử
+
+Muby tự quản lý 7 ngày dùng thử bằng code trong máy (`premiumRecord.ts`), không dùng
+introductory offer của Apple. Đúng, vì offer dùng thử của Apple chỉ áp dụng cho subscription,
+không áp dụng cho non-consumable. Không cần khai gì thêm trong App Store Connect.
 
 Sau khi tạo xong, agent chạy lại app và kiểm `fetchProduct()` trả về giá thật chứ không phải
 `null`. Đến lúc đó mới mua thử được bằng Sandbox tester.
