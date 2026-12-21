@@ -1,5 +1,6 @@
 import { Action, Copy, Heading, Link, Picture, Row, WonderPage, useWonder } from '../components/Wonder';
 import { useTimers } from '../state/TimerContext';
+import { purgeAllBabyData } from '../state/migrateToLocal';
 import { ActiveTimer } from './WonderWeek';
 import { dateAt } from '../data/leapCalendar';
 import React, { useEffect, useState } from 'react';
@@ -429,13 +430,27 @@ export function MeScreen({ settings = false }: { settings?: boolean }) {
           style: 'destructive',
           onPress: async () => {
             try {
-              if (!(await setRemindersEnabled(false, baby))) throw new Error('reminders');
               await timers.clearBabyData();
               await logs.clearAll();
               await deleteAll();
+              /* The three above clear the keys the app reads today. A
+                 mother who came from a TestFlight build also has her
+                 baby's name and weights under the old '+84…' keys that
+                 the migration copied from and left behind. */
+              await purgeAllBabyData();
             } catch {
               ctx.toast('Chưa xoá được. Hãy thử lại.');
               return;
+            }
+            /* The reminders come last and on their own. Cancelling them used
+               to run first and abort the whole thing when it failed, which
+               made a notification hiccup block the only way she has to erase
+               her baby's diary. Her data is already gone by this line; a
+               leftover reminder is worth far less than the erase itself. */
+            try {
+              await setRemindersEnabled(false, baby);
+            } catch {
+              /* nothing left to tell her: the data is gone either way */
             }
             ctx.goFlow('onboard', { obStep: 'ob1' });
           },

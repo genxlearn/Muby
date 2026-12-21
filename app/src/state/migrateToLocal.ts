@@ -92,3 +92,36 @@ export async function migrateToLocal(): Promise<void> {
     await AsyncStorage.setItem(DONE_KEY, '1');
   } catch {}
 }
+
+/* ============================================================
+   ERASING EVERYTHING.
+
+   The migration above copies and never moves, which is the right call
+   while it runs: a wrong guess destroys nothing. The cost is that a
+   mother who came from a TestFlight build still has her baby's name,
+   birthday and weight history sitting under the old '+84…' keys long
+   after the app stopped reading them.
+
+   "Xoá toàn bộ dữ liệu" promises those are gone. Clearing only the
+   'local' keys left them on disk, so the promise was not true for
+   exactly the mothers who had used Muby the longest.
+
+   Premium survives on purpose: that purchase belongs to her Apple ID,
+   not to the data, and wiping it would make her buy it twice. The
+   migration flag survives so the copy never runs a second time.
+   ============================================================ */
+export async function purgeAllBabyData(): Promise<void> {
+  let keys: readonly string[];
+  try {
+    keys = await AsyncStorage.getAllKeys();
+  } catch {
+    return;
+  }
+  const doomed = keys.filter(
+    k => k.startsWith('bww.') && !k.startsWith('bww.premium.') && k !== DONE_KEY
+  );
+  if (!doomed.length) return;
+  try {
+    await AsyncStorage.multiRemove(doomed);
+  } catch {}
+}
