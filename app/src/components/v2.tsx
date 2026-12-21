@@ -10,6 +10,7 @@
    36pt chip, a 52pt pill, a 64pt row. Links are text/brand (#E5565D),
    not the coral fill, the fill is reserved for things you press.
    ============================================================ */
+import { INTENSITY_COPY } from '../data/sampleData';
 import React from 'react';
 import { Animated, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { Ic, IconName } from './Icon';
@@ -208,7 +209,7 @@ export function RowV2({
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Txt numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{title}</Txt>
         {sub ? (
-          <Txt numberOfLines={1} style={{ fontSize: 13, color: colors.textSecondary }}>{sub}</Txt>
+          <Txt numberOfLines={2} style={{ fontSize: 13, color: colors.textSecondary }}>{sub}</Txt>
         ) : null}
       </View>
       {trailing}
@@ -312,14 +313,6 @@ export function PillButton({
    tab, so they live here rather than being drawn twice.
    ============================================================ */
 
-const INTENSITY_LABEL: Record<number, string> = {
-  1: 'Ngày nắng',
-  2: 'Khá dễ chịu',
-  3: 'Hơi khó',
-  4: 'Có thể khá khó',
-  5: 'Có thể rất khó',
-};
-
 export function IntensityPill({ level, compact }: { level: number; compact?: boolean }) {
   const { colors, radii } = useTheme();
   return (
@@ -339,7 +332,7 @@ export function IntensityPill({ level, compact }: { level: number; compact?: boo
     >
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.intensity[(level as 1) || 1] }} />
       <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textPrimary }}>
-        {INTENSITY_LABEL[level] ?? INTENSITY_LABEL[3]}
+        {INTENSITY_COPY[level]?.label ?? INTENSITY_COPY[3].label}
       </Txt>
     </View>
   );
@@ -382,11 +375,13 @@ export function ForecastRowV2({ data }: { data: { day: string; n: number; today?
 export function BongInsight({
   label,
   quote,
+  action = 'Chi tiết',
   source,
   onPress,
 }: {
   label: string;
   quote: string;
+  action?: string;
   source: string;
   onPress?: () => void;
 }) {
@@ -404,7 +399,7 @@ export function BongInsight({
           <Txt style={{ flex: 1, fontSize: 12, color: colors.textSecondary }}>{source}</Txt>
           {onPress ? (
             <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button">
-              <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.ai }}>Chi tiết →</Txt>
+              <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.ai }}>{action} →</Txt>
             </Pressable>
           ) : null}
         </View>

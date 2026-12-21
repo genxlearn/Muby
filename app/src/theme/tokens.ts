@@ -361,13 +361,9 @@ export function makeTheme(mode: ThemeMode): Theme {
    @expo-google-fonts exposes one family name per weight, so a numeric
    fontWeight (+ serif flag) has to be mapped to a loaded family.
 
-   Fraunces is always 400. Every Fraunces style in Foundations, the 40,
-   34, 22 and 17pt headings and Bống's voice, is weight 400, so asking
-   for a heavier serif is asking for something the design does not have.
-   That is why headings in v1 read heavier than the Figma screens. Inter
-   keeps its full ladder. */
+   Muby 3.2 uses Fraunces Semibold for key headings. */
 export function fontFamily(weight?: TextStyle['fontWeight'], serif?: boolean): string {
-  if (serif) return 'Fraunces_400Regular';
+  if (serif) return Number(weight) >= 600 ? 'Fraunces_600SemiBold' : 'Fraunces_400Regular';
   const n = typeof weight === 'number' ? weight : parseInt((weight as string) || '400', 10) || 400;
   const suffix = n >= 700 ? '700Bold' : n >= 600 ? '600SemiBold' : n >= 500 ? '500Medium' : '400Regular';
   return `Inter_${suffix}`;

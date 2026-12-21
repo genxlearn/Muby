@@ -6,46 +6,42 @@
    ============================================================ */
 import React from 'react';
 import { ScrollView, View } from 'react-native';
-import { AppBar, Banner, Card, Icon3D } from '../components';
-import * as D from '../data/sampleData';
+import { AppBar, Card, Icon3D } from '../components';
 import { Bong } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
-import { useBaby } from '../state/BabyContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 
 const EASY_STEPS = [
-  { k: 'E', name: 'Ăn', icon: '🍼', desc: 'Bé thức dậy là được ăn ngay. Bú lúc tỉnh táo giúp bé ăn no hơn, không ngủ quên giữa cữ.' },
-  { k: 'A', name: 'Chơi', icon: '✨', desc: 'Sau ăn là lúc bé tỉnh táo nhất: tummy time, nói chuyện, nhìn ngắm. Với bé 3-4 tháng, 60-90 phút thức là vừa đủ.' },
-  { k: 'S', name: 'Ngủ', icon: '🌙', desc: 'Thấy bé dụi mắt, ngáp, quay mặt đi thì đó là tín hiệu buồn ngủ. Đặt bé xuống khi lim dim, bé sẽ học tự vào giấc.' },
-  { k: 'Y', name: 'Của mama', icon: '☕', desc: 'Bé ngủ = giờ của bạn. Nghỉ ngơi, ăn uống, hay đơn giản là ngồi yên một chút. Chăm mình cũng là chăm con.' },
+  { k: 'E', name: 'Ăn', icon: '🍼', desc: 'Cho bé bú khi thấy dấu hiệu đói. Nếu bé ngậm miệng hoặc quay đi, cho bé nghỉ.' },
+  { k: 'A', name: 'Chơi', icon: '✨', desc: 'Khi bé tỉnh, mẹ gọi tên bé rồi đợi bé nhìn lại.' },
+  { k: 'S', name: 'Ngủ', icon: '🌙', desc: 'Với bé dưới một tuổi, đặt bé nằm ngửa trên mặt phẳng chắc, riêng cho bé. Để gối, chăn rời và thú bông ở ngoài.' },
+  { k: 'Y', name: 'Mẹ nghỉ', icon: '☕', desc: 'Tranh thủ ăn hoặc nghỉ khi bé ngủ.' },
 ];
 
 export function EasyScreen() {
   const { colors } = useTheme();
   const ctx = useApp();
-  const { state: st } = useBaby();
-  const info = D.EASY_INFO;
   return (
     <View style={{ flex: 1 }}>
-      <AppBar title="Phương pháp EASY" onBack={ctx.back} />
+      <AppBar title="Ăn, chơi và ngủ (EASY)" onBack={ctx.back} />
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 44 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 24 }}>
-          <Bong emotion="snug" onesie="sage" size={92} float />
+          <Bong emotion="snug" onesie="sage" size={92} />
           <Txt style={{ flex: 1, fontSize: 14, color: colors.textSecondary, lineHeight: 22 }}>
-            Trong Leap {st.leap.n}, thế giới của bé đang thay đổi, nên cần một nhịp <Txt style={{ color: colors.textPrimary, fontWeight: '700' }}>quen thuộc</Txt> giúp con đoán được điều gì đến tiếp theo, nên bớt bất an hơn.
+            EASY gợi ý một thứ tự sinh hoạt. Bé đói hay buồn ngủ sớm, mẹ có thể đổi thứ tự.
           </Txt>
         </View>
 
         <Card pad={16} style={{ backgroundColor: colors.bgAccentSoft, marginBottom: 24 }}>
           <Txt style={{ fontSize: 12, fontWeight: '700', letterSpacing: 0.6, color: colors.accentPrimary, marginBottom: 12 }}>
-            EASY GIÚP GÌ TRONG LEAP {st.leap.n}?
+            MẸ NHÌN VÀO DẤU HIỆU NÀO?
           </Txt>
           <View style={{ gap: 10 }}>
             {([
-              ['🍼', 'Bé có thể bú ít mỗi cữ nhưng đòi ăn nhiều lần. Cứ theo nhịp E, đừng ép đủ lượng.'],
-              ['🌙', 'Trong leap bé dễ mệt sớm, mama đặt ngủ sớm hơn 30 phút so với lịch quen.'],
-              ['✨', 'Giữ nguyên trình tự Ăn → Chơi → Ngủ. Sự quen thuộc là điểm tựa của con lúc này.'],
+              ['🍼', 'Bé chép môi, quay đầu tìm ti. Mẹ có thể mời bé bú.'],
+              ['🌙', 'Bé ngáp, dụi mắt. Mẹ thử dừng chơi và dỗ bé ngủ.'],
+              ['✨', 'Bé quay đi khi đang chơi. Mẹ dừng lại và chờ bé nhìn lại.'],
             ] as [string, string][]).map(([e, t], i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
                 <Txt style={{ fontSize: 13.5, lineHeight: 21 }}>{e}</Txt>
@@ -73,17 +69,11 @@ export function EasyScreen() {
 
         <Card pad={16} style={{ backgroundColor: colors.bgAccentSoft, marginBottom: 24 }}>
           <Txt style={{ fontSize: 13, fontWeight: '700', color: colors.accentPrimary, marginBottom: 6 }}>
-            {st.easyVariant} · DÀNH CHO BÉ {st.ageLabel.toUpperCase()}
+            KHI LỊCH THAY ĐỔI
           </Txt>
-          <Txt style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 22 }}>{st.easyDetail}</Txt>
+          <Txt style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 22 }}>Hôm nay bé ngủ ngắn, mẹ có thể rút ngắn lúc chơi nếu con ngáp sớm.</Txt>
         </Card>
-
-        <Banner icon="☁️" tone="soft" style={{ marginBottom: 24 }}>{info.note}</Banner>
-
-        <Txt style={{ fontSize: 13, color: colors.textMuted, lineHeight: 21, textAlign: 'center' }}>
-          EASY là khung tham khảo, không phải lịch cứng.{'\n'}Bé của bạn luôn là người dẫn nhịp 💛
-        </Txt>
-      </ScrollView>
+            </ScrollView>
     </View>
   );
 }

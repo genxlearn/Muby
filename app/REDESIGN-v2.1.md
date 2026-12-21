@@ -180,14 +180,14 @@ Trước mỗi lần gọi `use_figma`, nạp skill `figma:figma-use` (bắt bu�
 
 ## 9. Spec `Bottom Nav v2` (đọc ở Dev Mode, 2026-12-09)
 
-Components › `03 · MVP v2.1` › `Bottom Nav v2` (node `36-346`, 4 biến thể theo `Active`).
+Components › `03 · MVP v2.1` › `Bottom Nav v2` (node `36-346`). Cập nhật 18/12/2026 cho ba tab đang dùng. Cộng đồng vẫn ẩn.
 
 | Lớp | Spec |
 |---|---|
 | Hàng | 358×64 (màn 390, lề 16), flex ngang, `gap 12`, không nền |
 | Tabs | flex 1, cao 64, padding `6 4`, pill, `--bg-elevated`, `shadow/float: 0 8 28 rgba(35,35,35,.08)` |
-| Tab đang chọn | 104×52, padding `0 10`, cột, `gap 2`, pill, `--bg-surface`; icon 24 + nhãn `caption` Inter 11/13 w500, màu `--icon-brand` / `--text-brand` |
-| Tab thường | flex 1, cao 52, chỉ icon 24, `--icon-primary` |
+| Tab đang chọn | flex 1, cao 52, padding `0 10`, cột, `gap 2`, pill, `--bg-surface`, icon 24 + nhãn `caption` Inter 11/13 w500, màu `--icon-brand` / `--text-brand` |
+| Tab thường | flex 1, cao 52, icon 24 và nhãn 11/13 w500, `gap 2`, màu chính |
 | FAB · Ghi nhanh | 56 tròn, `--bg-brand`, `shadow/fab: 0 8 20 rgba(242,100,108,.35)`, icon plus 26 `--text-on-brand` |
 
 Icon: `Icon/home`, `Icon/leap`, `Icon/growth`, `Icon/users`, `Icon/plus`.
@@ -391,14 +391,15 @@ nội dung mới. Không chạy liên tục ở chỗ mẹ đang đọc. **Tắt
 |---|---|---|
 | Chạm (press) | thu nhỏ 0.97 trong 90ms, trả về 160ms | Thẻ, dải trạng thái, nút + |
 | Vào màn (enter) | mờ→rõ, trượt lên 10px, 280ms, lệch 50ms mỗi khối | Hôm nay lần đầu mở; đổi tab 200ms |
-| Đổi tab | tab đang chọn giãn ra, chữ hiện dần, 220ms | Thanh điều hướng |
+| Đổi tab | Giữ nguyên chiều rộng và nhãn, đổi màu tab được chọn | Thanh điều hướng |
+| Bống 3D và hoa | Phát một lần trong 1,44 giây khi máy rảnh, sau khi đã hiện ảnh tĩnh ít nhất 550 ms | Minh họa lớn, trừ khi Bống khóc hoặc đồng hồ ngủ đang chạy |
 | Trạng thái sống | nhịp thở 1,6s, phóng 1,35 và mờ dần | Chấm đồng hồ đang chạy, vòng quanh nút bên đang bú |
 | Ru ngủ | **đứng yên** (bỏ nhịp thở 4s theo unslop) | Vòng tròn Bống khi bé đang ngủ |
 | Hoàn thành | lò xo 0.6 → 1 (friction 5, tension 160) | Dấu tích "Bé đang học" |
 | Easing | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Mọi chuyển động vào |
 
 **Không làm:** không nảy, không trôi lặp (Bống đứng yên), không animate độ rộng.
-Dấu tích hiện mượt ease-out, tab chỉ hiện dần chữ. Không animate chữ đang đọc,
+Dấu tích hiện mượt ease-out, tab luôn hiện chữ. Không animate chữ đang đọc,
 biểu đồ, hay khi bé đang khóc nhiều (mức 4–5).
 
 ### 11.5 Node ID của các khung MVP v2.1

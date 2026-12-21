@@ -1,36 +1,71 @@
-/* ============================================================
-   APP CONTEXT: state machine ported from app-clean.jsx.
-   Pure immersive flow (no external controls): Onboarding → App.
-   Premium is a reverse trial: 7 days start automatically on first
-   launch (no card), then the app falls back to Free until the one-off
-   unlock. Both are kept on this phone.
-   ============================================================ */
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  observePremium,
+  fetchProduct,
+  ownsPremium,
+  purchasePremium,
+  restorePremium,
+  PREMIUM_SAVE_ERROR,
+} from '../data/iap';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { fetchProduct, ownsPremium, purchasePremium, restorePremium } from '../data/iap';
+import { beginTrial, trialDays, TRIAL_MS, PremiumRecord, updatePremiumRecord } from '../data/premiumRecord';
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'onboard' | 'app';
-/** Bottom Nav v2 (MVP v2.1): Mama is no longer a tab, it opens as the `me`
- *  stack from the avatar at the top of every tab. */
-export type Tab = 'today' | 'leap' | 'growth';
+export type Tab = 'today' | 'leap' | 'play';
 export type Stack =
-  | 'leapdetail' | 'measure' | 'history' | 'library' | 'notifications'
-  | 'easy' | 'me' | 'designsystem'
+  | 'tools'
+  | 'chart'
+  | 'settings'
+  | 'growth'
+  | 'sign'
+  | 'week'
+  | 'weeks'
+  | 'journey'
+  | 'catalog'
+  | 'games'
+  | 'game'
+  | 'skills'
+  | 'benefits'
+  | 'leapdetail'
+  | 'measure'
+  | 'history'
+  | 'library'
+  | 'notifications'
+  | 'easy'
+  | 'me'
+  | 'designsystem'
   /* MVP v2.1: the two running-timer screens, opened from Ghi nhanh. */
-  | 'feedtimer' | 'sleeptimer' | null;
-export type Sheet = 'quicklog' | 'soothing' | null;
+  | 'feedtimer'
+  | 'sleeptimer'
+  | 'sunnyplay'
+  | null;
+export type Sheet = 'logsleep' | 'quicklog' | 'soothing' | null;
 
 export interface Route {
   flow: Flow;
   tab: Tab;
   stack: Stack;
   obStep?: string;
+  leapNo?: number;
+  item?: number;
+  previous?: Route;
 }
 
-export interface Toast { text: string; id: number }
-export interface Trial { daysLeft: number }
-export interface Paywall { title: string }
+export interface Toast {
+  text: string;
+  id: number;
+}
+export interface Trial {
+  daysLeft: number;
+  endsAt: number;
+}
+export interface Paywall {
+  title: string;
+  resume?: () => void;
+  action?: string;
+}
 
 export interface AppCtx {
   theme: ThemeMode;
@@ -40,7 +75,7 @@ export interface AppCtx {
   intensity: number;
   empty: boolean;
   paywall: Paywall | null;
-  premium: boolean;       // effective unlock (purchased OR reverse trial running)
+  premium: boolean; // effective unlock (purchased OR trial running)
   purchased: boolean;
   trial: Trial | null;
 
@@ -53,16 +88,19 @@ export interface AppCtx {
   /** The store's own localised price, once fetched. Null until then,
    *  or where the product does not exist yet, show PREMIUM_PRICE. */
   storePrice: string | null;
-  /** (Re)start the 7-day reverse trial, normally only fired at signup. */
-  startTrial: () => void;
-  cancelTrial: () => void;
+  canTry: boolean;
+  premiumReady: boolean;
+  trialUsed: boolean;
+  startTrial: () => Promise<boolean>;
+  imperial: boolean;
+  setImperial: (value: boolean) => void;
   setTheme: (m: ThemeMode) => void;
   /** Which of the three she picked - the settings row needs to tell
    *  "following the phone" apart from "pinned to light". */
   themePref: ThemePref;
   setThemePref: (p: ThemePref) => void;
   setTab: (t: Tab) => void;
-  go: (stack: Exclude<Stack, null>) => void;
+  go: (stack: Exclude<Stack, null>, leapNo?: number, item?: number) => void;
   back: () => void;
   goFlow: (flow: Flow, extra?: Partial<Route>) => void;
   setRoute: React.Dispatch<React.SetStateAction<Route>>;
@@ -71,7 +109,7 @@ export interface AppCtx {
   setIntensity: (n: number) => void;
   setEmpty: (b: boolean) => void;
   setPremium: (b: boolean) => void;
-  openPaywall: (title: string) => void;
+  openPaywall: (title: string, resume?: () => void, action?: string) => void;
   closePaywall: () => void;
   toast: (text: string) => void;
 }
@@ -82,17 +120,6 @@ export function useApp(): AppCtx {
   const c = useContext(Ctx);
   if (!c) throw new Error('useApp must be used within <AppProvider>');
   return c;
-}
-
-/* ---- persisted premium record ---- */
-const TRIAL_DAYS = 7;
-const PREMIUM_KEY = 'bww.premium.v2.local';
-interface PremiumRecord { purchased: boolean; trialStart: number | null }
-
-function daysLeftOf(rec: PremiumRecord): number {
-  if (rec.trialStart == null) return 0;
-  const elapsed = Math.floor((Date.now() - rec.trialStart) / 86400000);
-  return Math.max(0, TRIAL_DAYS - elapsed);
 }
 
 export function AppProvider({
@@ -109,48 +136,71 @@ export function AppProvider({
   children: React.ReactNode;
 }) {
   const [route, setRoute] = useState<Route>(
-    initialRoute ?? { flow: 'onboard', tab: 'today', stack: null, obStep: 'ob1' }
+    initialRoute ?? { flow: 'onboard', tab: 'today', stack: null, obStep: 'ob1' },
   );
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toastVal, setToastVal] = useState<Toast | null>(null);
   const [intensity, setIntensity] = useState(2);
   const [empty, setEmpty] = useState(false);
   const [rec, setRec] = useState<PremiumRecord>({ purchased: false, trialStart: null });
+  const [loaded, setLoaded] = useState(false);
+  const [imperial, showImperial] = useState(false);
+  const [, refresh] = useState(0);
   const [paywall, setPaywall] = useState<Paywall | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastSeq = useRef(0);
 
-  // Load the premium record; first launch starts the reverse trial.
+  const saveRec = useCallback(async (update?: (cur: PremiumRecord) => PremiumRecord) => {
+    const saved = await updatePremiumRecord(update);
+    setRec(saved);
+    setLoaded(true);
+    return saved;
+  }, []);
+
+  const grantPremium = useCallback(async () => {
+    await saveRec(cur => (cur.purchased ? cur : { ...cur, purchased: true }));
+  }, [saveRec]);
+
   useEffect(() => {
     let alive = true;
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(PREMIUM_KEY);
-        if (raw) {
-          if (alive) setRec(JSON.parse(raw) as PremiumRecord);
-        } else {
-          const fresh: PremiumRecord = { purchased: false, trialStart: Date.now() };
-          if (alive) setRec(fresh);
-          await AsyncStorage.setItem(PREMIUM_KEY, JSON.stringify(fresh));
-        }
-      } catch {}
-    })();
+    AsyncStorage.getItem('muby.imperial')
+      .then(x => {
+        if (alive) showImperial(x === '1');
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
   }, []);
-
-  /* Takes an updater, not a value. A purchase can sit at Apple's sheet
-     for a minute, and the old code then wrote `{...rec, purchased: true}`
-     using the `rec` captured when she pressed buy, undoing anything saved
-     meanwhile. */
-  const saveRec = (update: (cur: PremiumRecord) => PremiumRecord) => {
-    setRec((cur) => {
-      const next = update(cur);
-      AsyncStorage.setItem(PREMIUM_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
+  useEffect(() => {
+    if (rec.purchased || rec.trialStart == null) return;
+    const tick = () => refresh(i => i + 1);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') tick();
     });
-  };
+    const handle = setInterval(tick, 30000);
+    const remaining = rec.trialStart + TRIAL_MS - Date.now();
+    const timeout = remaining > 0 && remaining <= TRIAL_MS ? setTimeout(tick, remaining) : null;
+    return () => {
+      subscription.remove();
+      clearInterval(handle);
+      if (timeout) clearTimeout(timeout);
+    };
+  }, [rec]);
+  useEffect(() => {
+    if (rec.purchased && paywall) {
+      setPaywall(null);
+      paywall.resume?.();
+    }
+  }, [rec.purchased, paywall]);
+  useEffect(() => {
+    void saveRec().catch(() => {});
+    return observePremium(grantPremium);
+  }, [saveRec, grantPremium]);
+
+  useEffect(() => {
+    if (paywall && !loaded) void saveRec().catch(() => {});
+  }, [paywall, loaded, saveRec]);
 
   /* Ask the store what it calls this product. Apple shows the price in
      the buyer's own currency, which may not be the đồng figure we wrote
@@ -159,7 +209,7 @@ export function AppProvider({
   useEffect(() => {
     let alive = true;
     fetchProduct()
-      .then((p) => {
+      .then(p => {
         if (alive && p?.displayPrice) setStorePrice(p.displayPrice);
       })
       .catch(() => {});
@@ -175,18 +225,18 @@ export function AppProvider({
   useEffect(() => {
     let alive = true;
     ownsPremium()
-      .then((owns) => {
-        if (alive && owns) saveRec((cur) => (cur.purchased ? cur : { ...cur, purchased: true }));
+      .then(owns => {
+        if (alive && owns) return grantPremium();
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [grantPremium]);
 
-  const daysLeft = daysLeftOf(rec);
-  const trial: Trial | null = !rec.purchased && daysLeft > 0 ? { daysLeft } : null;
+  const daysLeft = trialDays(rec);
+  const trial: Trial | null =
+    !rec.purchased && daysLeft > 0 ? { daysLeft, endsAt: rec.trialStart! + TRIAL_MS } : null;
 
   const ctx: AppCtx = {
     theme: themeMode,
@@ -205,35 +255,61 @@ export function AppProvider({
     buyPremium: async () => {
       const r = await purchasePremium();
       if (r.kind === 'owned') {
-        saveRec((cur) => ({ ...cur, purchased: true }));
-        return { ok: true, say: 'Cảm ơn mama đã tin Muby 💛 Premium đã mở trọn đời.' };
+        return { ok: true, say: 'Đã mở Muby Premium trọn đời.' };
       }
       return { ok: false, say: r.kind === 'cancelled' ? null : r.message };
     },
     restorePremium: async () => {
       const r = await restorePremium();
       if (r.kind === 'owned') {
-        saveRec((cur) => ({ ...cur, purchased: true }));
-        return { ok: true, say: 'Đã khôi phục Premium cho mama 💛' };
+        try {
+          await grantPremium();
+        } catch {
+          return { ok: false, say: PREMIUM_SAVE_ERROR };
+        }
+        return { ok: true, say: 'Đã khôi phục Muby Premium.' };
       }
       return { ok: false, say: r.kind === 'cancelled' ? 'Đã huỷ.' : r.message };
     },
-    startTrial: () => saveRec((cur) => ({ ...cur, trialStart: Date.now() })),
-    cancelTrial: () => saveRec((cur) => ({ ...cur, trialStart: null })),
+    premiumReady: loaded,
+    canTry: loaded && !rec.purchased && rec.trialStart === null,
+    trialUsed: rec.trialStart !== null && daysLeft === 0,
+    startTrial: async () => {
+      const saved = await saveRec(beginTrial);
+      return trialDays(saved) > 0;
+    },
+    imperial,
+    setImperial: value => {
+      void AsyncStorage.setItem('muby.imperial', value ? '1' : '0')
+        .then(() => showImperial(value))
+        .catch(() => ctx.toast('Chưa lưu được đơn vị đo.'));
+    },
     setTheme: setThemePref,
-    setTab: (t) => { setRoute({ flow: 'app', tab: t, stack: null }); setSheet(null); },
-    go: (stack) => { setRoute((r) => ({ ...r, flow: 'app', stack })); setSheet(null); },
-    back: () => setRoute((r) => ({ ...r, stack: null })),
-    goFlow: (flow, extra = {}) => { setRoute({ flow, tab: 'today', stack: null, ...extra }); setSheet(null); },
+    setTab: t => {
+      setRoute({ flow: 'app', tab: t, stack: null });
+      setSheet(null);
+    },
+    go: (stack, leapNo, item) => {
+      setRoute(r => ({ flow: 'app', tab: r.tab, stack, leapNo, item, previous: r }));
+      setSheet(null);
+    },
+    back: () => {
+      setSheet(null);
+      setRoute(r => r.previous ?? { flow: 'app', tab: r.tab, stack: null });
+    },
+    goFlow: (flow, extra = {}) => {
+      setRoute({ flow, tab: 'today', stack: null, ...extra });
+      setSheet(null);
+    },
     setRoute,
-    openSheet: (s) => setSheet(s),
+    openSheet: s => setSheet(s),
     closeSheet: () => setSheet(null),
     setIntensity,
     setEmpty,
-    setPremium: (b) => saveRec((cur) => ({ ...cur, purchased: b })),
-    openPaywall: (title) => setPaywall({ title }),
+    setPremium: b => saveRec(cur => ({ ...cur, purchased: b })).catch(() => {}),
+    openPaywall: (title, resume, action) => setPaywall({ title, resume, action }),
     closePaywall: () => setPaywall(null),
-    toast: (text) => {
+    toast: text => {
       toastSeq.current += 1;
       setToastVal({ text, id: toastSeq.current });
       if (toastTimer.current) clearTimeout(toastTimer.current);

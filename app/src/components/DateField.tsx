@@ -5,7 +5,7 @@
    modal, so it works inside bottom sheets too).
    ============================================================ */
 import React, { useMemo, useState } from 'react';
-import { LayoutAnimation, Pressable, View } from 'react-native';
+import { Keyboard, LayoutAnimation, Pressable, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { Ic } from './Icon';
@@ -23,7 +23,9 @@ export function maskDateInput(raw: string): string {
 function parseLoose(v: string): Date | null {
   const m = v.trim().match(/^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})$/);
   if (!m) return null;
-  const day = +m[1], mo = +m[2], y = +m[3];
+  const day = +m[1],
+    mo = +m[2],
+    y = +m[3];
   const dt = new Date(y, mo - 1, day);
   if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== day) return null;
   return dt;
@@ -57,6 +59,7 @@ function CalendarPanel({
     return new Date(base.getFullYear(), base.getMonth(), 1);
   });
 
+  const [choosing, setChoosing] = useState<'month' | 'year' | null>(null);
   const cells = useMemo(() => {
     const first = new Date(view.getFullYear(), view.getMonth(), 1);
     const lead = (first.getDay() + 6) % 7; // Monday-first offset
@@ -69,88 +72,202 @@ function CalendarPanel({
   }, [view]);
 
   const canPrev = !minDate || view.getTime() > new Date(minDate.getFullYear(), minDate.getMonth(), 1).getTime();
-  const canNext = !maxDate || new Date(view.getFullYear(), view.getMonth() + 1, 1).getTime() <= new Date(maxDate.getFullYear(), maxDate.getMonth(), 1).getTime();
-  const move = (dir: -1 | 1) => setView((v) => new Date(v.getFullYear(), v.getMonth() + dir, 1));
+  const canNext =
+    !maxDate ||
+    new Date(view.getFullYear(), view.getMonth() + 1, 1).getTime() <=
+      new Date(maxDate.getFullYear(), maxDate.getMonth(), 1).getTime();
+  const move = (dir: -1 | 1) => setView(v => new Date(v.getFullYear(), v.getMonth() + dir, 1));
 
   const disabled = (d: Date) =>
-    (minDate ? d.getTime() < new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate()).getTime() : false) ||
-    (maxDate ? d.getTime() > new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate()).getTime() : false);
+    (minDate
+      ? d.getTime() < new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate()).getTime()
+      : false) ||
+    (maxDate
+      ? d.getTime() > new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate()).getTime()
+      : false);
 
   return (
     <View
       style={[
-        { marginTop: 10, backgroundColor: colors.bgElevated, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.borderSubtle, padding: 12 },
+        {
+          marginTop: 10,
+          backgroundColor: colors.bgElevated,
+          borderRadius: radii.lg,
+          borderWidth: 1,
+          borderColor: colors.borderSubtle,
+          padding: 12,
+        },
         shadows[2],
       ]}
     >
       {/* month header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}
+      >
         <Pressable
           disabled={!canPrev}
           onPress={() => move(-1)}
-          style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken, opacity: canPrev ? 1 : 0.35 }}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.bgSunken,
+            opacity: canPrev ? 1 : 0.35,
+          }}
         >
           <Ic name="back" size={18} color={colors.textPrimary} />
         </Pressable>
-        <Txt style={{ fontSize: 15, fontWeight: '700', color: colors.textPrimary }}>
-          Tháng {view.getMonth() + 1} · {view.getFullYear()}
-        </Txt>
+        {(['month', 'year'] as const).map(unit => (
+          <Pressable
+            key={unit}
+            accessibilityRole="button"
+            accessibilityLabel={unit === 'month' ? 'Chọn tháng' : 'Chọn năm'}
+            style={{
+              backgroundColor: colors.bgAccentSoft,
+              paddingHorizontal: 10,
+              minHeight: 44,
+              justifyContent: 'center',
+              borderRadius: 22,
+            }}
+            onPress={() => setChoosing(choosing === unit ? null : unit)}
+          >
+            <Txt style={{ fontSize: 15, color: colors.textPrimary, fontWeight: '600' }}>
+              {unit === 'month' ? 'Tháng ' + (view.getMonth() + 1) : view.getFullYear()}
+            </Txt>
+          </Pressable>
+        ))}
         <Pressable
           disabled={!canNext}
           onPress={() => move(1)}
-          style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken, opacity: canNext ? 1 : 0.35 }}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.bgSunken,
+            opacity: canNext ? 1 : 0.35,
+          }}
         >
           <Ic name="chevron" size={18} color={colors.textPrimary} />
         </Pressable>
       </View>
-      {/* weekday header */}
-      <View style={{ flexDirection: 'row' }}>
-        {DOW.map((d) => (
-          <View key={d} style={{ flex: 1, alignItems: 'center', paddingVertical: 4 }}>
-            <Txt style={{ fontSize: 11, fontWeight: '700', color: colors.textMuted }}>{d}</Txt>
-          </View>
-        ))}
-      </View>
-      {/* day grid */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {cells.map((d, i) => {
-          if (!d) return <View key={i} style={{ width: `${100 / 7}%`, height: 40 }} />;
-          const off = disabled(d);
-          const isSel = !!selected && sameDay(d, selected);
-          const isToday = sameDay(d, today);
-          return (
-            <Pressable
-              key={i}
-              disabled={off}
-              onPress={() => onPick(d)}
-              style={{ width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <View
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: isSel ? colors.accentPrimary : 'transparent',
-                  borderWidth: isToday && !isSel ? 1.5 : 0,
-                  borderColor: colors.accentPrimary,
-                }}
-              >
-                <Txt
-                  style={{
-                    fontSize: 14,
-                    fontWeight: isSel || isToday ? '700' : '500',
-                    color: off ? colors.borderDefault : isSel ? '#fff' : colors.textPrimary,
+      {choosing && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginVertical: 10 }}>
+          {Array.from(
+            {
+              length:
+                choosing === 'month'
+                  ? 12
+                  : (maxDate?.getFullYear() ?? today.getFullYear() + 1) -
+                    (minDate?.getFullYear() ?? today.getFullYear() - 5) +
+                    1,
+            },
+            (_, i) => {
+              const month = choosing === 'month';
+              const y = month ? view.getFullYear() : (minDate?.getFullYear() ?? today.getFullYear() - 5) + i;
+              const m = month ? i : view.getMonth();
+              const off =
+                month &&
+                ((!!minDate && new Date(y, m + 1, 0, 23, 59) < minDate) ||
+                  (!!maxDate && new Date(y, m, 1) > maxDate));
+              const active = month ? m === view.getMonth() : y === view.getFullYear();
+              return (
+                <Pressable
+                  key={i}
+                  disabled={off}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active, disabled: off }}
+                  onPress={() => {
+                    let selectedMonth = m;
+                    if (minDate && y === minDate.getFullYear())
+                      selectedMonth = Math.max(selectedMonth, minDate.getMonth());
+                    if (maxDate && y === maxDate.getFullYear())
+                      selectedMonth = Math.min(selectedMonth, maxDate.getMonth());
+                    setView(new Date(y, selectedMonth, 1));
+                    setChoosing(null);
                   }}
+                  style={{ width: '33.33%', padding: 3 }}
                 >
-                  {d.getDate()}
-                </Txt>
+                  <View
+                    style={{
+                      backgroundColor: active ? '#B63746' : colors.bgSunken,
+                      minHeight: 46,
+                      borderRadius: 18,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Txt
+                      style={{
+                        color: active ? 'white' : off ? colors.textMuted : colors.textPrimary,
+                        fontWeight: '600',
+                        fontSize: 14,
+                      }}
+                    >
+                      {month ? 'Tháng ' + (i + 1) : y}
+                    </Txt>
+                  </View>
+                </Pressable>
+              );
+            },
+          )}
+        </View>
+      )}
+      {!choosing && (
+        <>
+          {/* weekday header */}
+          <View style={{ flexDirection: 'row' }}>
+            {DOW.map(d => (
+              <View key={d} style={{ flex: 1, alignItems: 'center', paddingVertical: 4 }}>
+                <Txt style={{ fontSize: 11, fontWeight: '700', color: colors.textMuted }}>{d}</Txt>
               </View>
-            </Pressable>
-          );
-        })}
-      </View>
+            ))}
+          </View>
+          {/* day grid */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {cells.map((d, i) => {
+              if (!d) return <View key={i} style={{ width: `${100 / 7}%`, height: 40 }} />;
+              const off = disabled(d);
+              const isSel = !!selected && sameDay(d, selected);
+              const isToday = sameDay(d, today);
+              return (
+                <Pressable
+                  key={i}
+                  disabled={off}
+                  onPress={() => onPick(d)}
+                  style={{ width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 17,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: isSel ? colors.accentPrimary : 'transparent',
+                      borderWidth: isToday && !isSel ? 1.5 : 0,
+                      borderColor: colors.accentPrimary,
+                    }}
+                  >
+                    <Txt
+                      style={{
+                        fontSize: 14,
+                        fontWeight: isSel || isToday ? '700' : '500',
+                        color: off ? colors.borderDefault : isSel ? '#fff' : colors.textPrimary,
+                      }}
+                    >
+                      {d.getDate()}
+                    </Txt>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
     </View>
   );
 }
@@ -159,7 +276,7 @@ export function DateField({
   label,
   value,
   onChange,
-  placeholder = 'DD/MM/YYYY',
+  placeholder,
   error,
   minDate,
   maxDate,
@@ -180,9 +297,17 @@ export function DateField({
   const [open, setOpen] = useState(false);
   const selected = parseLoose(value);
 
+  const missing = 8 - value.replace(/\D/g, '').length;
+  const partial =
+    missing > 0 && missing < 8
+      ? missing <= 3
+        ? 'Mẹ nhập thêm ' + missing + ' chữ số cuối của năm.'
+        : 'Mẹ nhập đủ ngày, tháng và năm nhé.'
+      : '';
   const toggle = () => {
+    Keyboard.dismiss();
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setOpen((o) => !o);
+    setOpen(o => !o);
   };
 
   return (
@@ -190,23 +315,42 @@ export function DateField({
       <Input
         label={label}
         value={value}
-        onChange={(v) => onChange(maskDateInput(v))}
-        placeholder={placeholder}
-        type="tel"
-        error={error || ''}
+        onChange={v => {
+          setOpen(false);
+          onChange(maskDateInput(v));
+        }}
+        placeholder={placeholder ?? 'Chọn ' + label.split(' ·')[0].toLowerCase()}
+        type="number"
+        error={partial || error || ''}
         rightSlot={
-          <Pressable onPress={toggle} hitSlop={10} accessibilityLabel="Mở lịch">
+          <Pressable
+            onPress={toggle}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={'Mở lịch ' + label.toLowerCase()}
+          >
             <Ic name="cal" size={20} color={open ? colors.accentPrimary : colors.textMuted} />
           </Pressable>
         }
       />
+      {value && label?.includes('dự sinh') ? (
+        <Pressable
+          style={{ alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center' }}
+          onPress={() => {
+            onChange('');
+            setOpen(false);
+          }}
+        >
+          <Txt style={{ color: colors.textBrand }}>Để trống và dùng ngày sinh</Txt>
+        </Pressable>
+      ) : null}
       {open ? (
         <CalendarPanel
           selected={selected}
           minDate={minDate}
           maxDate={maxDate}
           initialMonth={initialMonth}
-          onPick={(d) => {
+          onPick={d => {
             onChange(fmt(d));
             LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
             setOpen(false);

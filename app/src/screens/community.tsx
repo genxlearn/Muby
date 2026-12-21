@@ -8,7 +8,7 @@
    ============================================================ */
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { IconTile, NAV_CLEARANCE, PillButton, RowV2, Tag } from '../components';
+import { IconTile, useNavClearance, PillButton, RowV2, Tag } from '../components';
 import { Bong } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -17,6 +17,7 @@ import { Txt } from '../theme/Txt';
 import { MamaAvatarButton } from './shared';
 
 export function CommunityScreen() {
+  const navClearance = useNavClearance();
   const { colors, radii, shadows } = useTheme();
   const ctx = useApp();
   const { state } = useBaby();
@@ -52,7 +53,7 @@ export function CommunityScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: NAV_CLEARANCE + 24, gap: 10 }}
+        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: navClearance, gap: 10 }}
       >
         <View style={{ alignSelf: 'center' }}>
           <Bong emotion="excited" onesie="orange" size={108} />

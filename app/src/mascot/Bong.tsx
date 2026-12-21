@@ -1,5 +1,6 @@
 /* ============================================================
-   BỐNG: semi-3D baby mascot (Muby v1.0), ported to react-native-svg.
+   BỐNG: pre-rendered motion for large illustrations, SVG for small sizes,
+   the splash screen and unavailable assets.
    <Bong emotion="happy" onesie="orange" size={130} />
    ViewBox 0 0 200 240. CSS variables resolved from the active theme.
    ============================================================ */
@@ -15,7 +16,8 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg';
-import { Floating, Hop } from '../components/anim/Floating';
+import { Hop } from '../components/anim/Floating';
+import { Illustration } from './Illustration';
 import { useTheme } from '../theme/ThemeContext';
 import { ThemeColors } from '../theme/tokens';
 
@@ -218,7 +220,7 @@ export interface BongProps {
   emotion?: Emotion;
   onesie?: Onesie;
   size?: number;
-  float?: boolean;
+  staticOnly?: boolean;
   hop?: boolean;
   shadow?: boolean;
   tears?: number;
@@ -229,7 +231,7 @@ export function Bong({
   emotion = 'happy',
   onesie = 'orange',
   size = 130,
-  float = false,
+  staticOnly = false,
   hop = false,
   shadow = true,
   tears = 1,
@@ -262,9 +264,14 @@ export function Bong({
     </Svg>
   );
 
-  const sized = <View style={[{ width: w, height: h }, style]}>{svg}</View>;
+  const sized = (
+    <View style={[{ width: w, height: h }, style]}>
+      {staticOnly || size < 88 || !shadow ? svg : (
+        <Illustration name={`body-${emotion}-${onesie}`} width={w} height={h}>{svg}</Illustration>
+      )}
+    </View>
+  );
   if (hop) return <Hop>{sized}</Hop>;
-  if (float) return <Floating>{sized}</Floating>;
   return sized;
 }
 
@@ -273,42 +280,51 @@ export function BongFace({
   emotion = 'happy',
   size = 32,
   ring = false,
+  stillOnly = false,
   style,
 }: {
   emotion?: Emotion;
   size?: number;
   ring?: boolean;
+  stillOnly?: boolean;
   style?: object;
 }) {
   const { colors: c } = useTheme();
   const idRef = useRef<string>('');
   if (!idRef.current) idRef.current = 'bf' + ++UID;
   const id = idRef.current;
+  const face = (
+    <Svg width={size} height={size} viewBox="38 36 124 110" style={{ overflow: 'visible' }}>
+      <Defs>
+        <RadialGradient id={`${id}-skin`} cx="0.38" cy="0.3" r="0.85">
+          <Stop offset="0%" stopColor={c.charSkinHi} />
+          <Stop offset="55%" stopColor={c.charSkin} />
+          <Stop offset="100%" stopColor={c.charSkinShade} />
+        </RadialGradient>
+        <RadialGradient id={`${id}-blush`} cx="0.5" cy="0.5" r="0.5">
+          <Stop offset="0%" stopColor={c.charBlush} stopOpacity="0.75" />
+          <Stop offset="100%" stopColor={c.charBlush} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      {ring && <Circle cx={100} cy={92} r={62} fill={c.bgSunken} />}
+      <Ellipse cx={42} cy={92} rx={10} ry={14} fill={`url(#${id}-skin)`} />
+      <Ellipse cx={158} cy={92} rx={10} ry={14} fill={`url(#${id}-skin)`} />
+      <Ellipse cx={100} cy={90} rx={58} ry={55} fill={`url(#${id}-skin)`} />
+      <Ellipse cx={76} cy={56} rx={24} ry={14} fill="#fff" opacity={0.35} transform="rotate(-18 76 56)" />
+      <Path d="M100,37 C100,24 87,22 91,12 C93,7 102,8 101,16" stroke={c.charHair} strokeWidth={6.5} fill="none" strokeLinecap="round" />
+      <Ellipse cx={66} cy={108} rx={11} ry={7.5} fill={`url(#${id}-blush)`} />
+      <Ellipse cx={134} cy={108} rx={11} ry={7.5} fill={`url(#${id}-blush)`} />
+      <G transform="translate(0 4)"><Face emotion={emotion} c={c} /></G>
+      {emotion === 'crying' && <Tear x={70} y={104} c={c} />}
+    </Svg>
+  );
   return (
-    <View style={[{ width: size, height: size }, style]}>
-      <Svg width={size} height={size} viewBox="38 36 124 110" style={{ overflow: 'visible' }}>
-        <Defs>
-          <RadialGradient id={`${id}-skin`} cx="0.38" cy="0.3" r="0.85">
-            <Stop offset="0%" stopColor={c.charSkinHi} />
-            <Stop offset="55%" stopColor={c.charSkin} />
-            <Stop offset="100%" stopColor={c.charSkinShade} />
-          </RadialGradient>
-          <RadialGradient id={`${id}-blush`} cx="0.5" cy="0.5" r="0.5">
-            <Stop offset="0%" stopColor={c.charBlush} stopOpacity="0.75" />
-            <Stop offset="100%" stopColor={c.charBlush} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        {ring && <Circle cx={100} cy={92} r={62} fill={c.bgSunken} />}
-        <Ellipse cx={42} cy={92} rx={10} ry={14} fill={`url(#${id}-skin)`} />
-        <Ellipse cx={158} cy={92} rx={10} ry={14} fill={`url(#${id}-skin)`} />
-        <Ellipse cx={100} cy={90} rx={58} ry={55} fill={`url(#${id}-skin)`} />
-        <Ellipse cx={76} cy={56} rx={24} ry={14} fill="#fff" opacity={0.35} transform="rotate(-18 76 56)" />
-        <Path d="M100,37 C100,24 87,22 91,12 C93,7 102,8 101,16" stroke={c.charHair} strokeWidth={6.5} fill="none" strokeLinecap="round" />
-        <Ellipse cx={66} cy={108} rx={11} ry={7.5} fill={`url(#${id}-blush)`} />
-        <Ellipse cx={134} cy={108} rx={11} ry={7.5} fill={`url(#${id}-blush)`} />
-        <G transform="translate(0 4)"><Face emotion={emotion} c={c} /></G>
-        {emotion === 'crying' && <Tear x={70} y={104} c={c} />}
-      </Svg>
+    <View style={[{ width: size, height: size }, ring && { borderRadius: size/2, backgroundColor: c.bgSunken }, style]}>
+      {size >= 54 ? (
+        <Illustration name={`face-${emotion}`} width={size} height={size} stillOnly={stillOnly || emotion === 'crying'}>
+          {face}
+        </Illustration>
+      ) : face}
     </View>
   );
 }
@@ -324,9 +340,8 @@ export const INTENSITY_BONG: Record<number, { emotion: Emotion; onesie: Onesie; 
 export function BongIntensity({
   level = 2,
   size = 130,
-  float = false,
   ...rest
-}: { level?: number; size?: number; float?: boolean } & Partial<BongProps>) {
+}: { level?: number } & BongProps) {
   const m = INTENSITY_BONG[level] || INTENSITY_BONG[2];
-  return <Bong emotion={m.emotion} onesie={m.onesie} tears={m.tears ?? 1} size={size} float={float} {...rest} />;
+  return <Bong emotion={m.emotion} onesie={m.onesie} tears={m.tears ?? 1} size={size} {...rest} />;
 }

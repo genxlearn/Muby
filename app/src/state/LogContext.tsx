@@ -47,13 +47,13 @@ export function timeOf(at: number): string {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
-/** '1g trước' / '25p trước' / 'Vừa xong', matches the design's phrasing. */
+/** Spell out units so parents can read elapsed time without guessing. */
 export function agoOf(at: number, now = Date.now()): string {
   const mins = Math.max(0, Math.round((now - at) / 60000));
   if (mins < 2) return 'Vừa xong';
-  if (mins < 60) return `${mins}p trước`;
+  if (mins < 60) return `${mins} phút trước`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}g trước`;
+  if (hrs < 24) return `${hrs} giờ trước`;
   const days = Math.floor(hrs / 24);
   return days === 1 ? 'Hôm qua' : `${days} ngày trước`;
 }

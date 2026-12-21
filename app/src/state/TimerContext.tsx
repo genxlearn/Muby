@@ -56,6 +56,7 @@ export interface TimerApi {
   setStartedAt: (at: number) => Promise<void>;
   /** Drop the timer without logging anything. */
   cancel: () => Promise<void>;
+  clearBabyData: () => Promise<void>;
 
   milestones: MilestoneMap;
   toggleMilestone: (key: string) => Promise<void>;
@@ -214,9 +215,15 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const clearBabyData = useCallback(async () => {
+    await AsyncStorage.multiRemove([TIMER_KEY, STONE_KEY]);
+    setTimer(null);
+    setMilestones({});
+  }, []);
+
   const api = useMemo<TimerApi>(
-    () => ({ ready, timer, startSleep, startFeed, switchSide, setStartedAt, cancel, milestones, toggleMilestone }),
-    [ready, timer, startSleep, startFeed, switchSide, setStartedAt, cancel, milestones, toggleMilestone],
+    () => ({ ready, timer, startSleep, startFeed, switchSide, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone }),
+    [ready, timer, startSleep, startFeed, switchSide, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

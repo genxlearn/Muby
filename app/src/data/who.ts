@@ -128,25 +128,28 @@ export function growthVerdict(
   value: number | null | undefined
 ): Verdict {
   if (value == null || !isFinite(value)) {
-    return { tone: 'unknown', text: 'Thêm số đo để cùng theo dõi đường lớn của bé 💛' };
+    return { tone: 'unknown', text: 'Thêm số đo để xem biểu đồ.' };
   }
   if (months > WHO_MAX_MONTH) {
-    return { tone: 'unknown', text: 'Chuẩn WHO trong app dừng ở 24 tháng. Mama theo dõi cùng bác sĩ nhé 💛' };
+    return { tone: 'unknown', text: 'Muby chỉ so sánh với số liệu WHO đến 24 tháng.' };
+  }
+  if (sex === 'unknown') {
+    return { tone: 'unknown', text: 'Để so sánh với biểu đồ WHO, chọn bé trai hoặc bé gái trong hồ sơ.' };
   }
   const { lo, hi } = whoAt(metric, sex, months);
   if (value < lo) {
     return {
       tone: 'below',
-      text: 'Thấp hơn vùng chuẩn WHO một chút. Mama hỏi bác sĩ ở lần khám tới nhé 💛',
+      text: 'Số đo thấp hơn khoảng tham khảo của WHO. Kiểm tra lại số đo và trao đổi với bác sĩ.',
     };
   }
   if (value > hi) {
     return {
       tone: 'above',
-      text: 'Cao hơn vùng chuẩn WHO một chút. Mama hỏi bác sĩ ở lần khám tới nhé 💛',
+      text: 'Số đo cao hơn khoảng tham khảo của WHO. Kiểm tra lại số đo và trao đổi với bác sĩ.',
     };
   }
-  return { tone: 'good', text: 'Bé đang phát triển khoẻ mạnh 💚' };
+  return { tone: 'good', text: 'Số đo này nằm trong khoảng tham khảo của WHO.' };
 }
 
 /* ============================================================

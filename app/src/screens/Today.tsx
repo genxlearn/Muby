@@ -15,6 +15,7 @@
    blocks is the ceiling, and nothing is ever sold on this screen.
    ============================================================ */
 import React, { useMemo } from 'react';
+import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +23,7 @@ import {
   ButtonPrimary,
   EmptyState,
   Ic,
-  NAV_CLEARANCE,
+  useNavClearance,
   PressCard,
   RowV2,
   SectionHeader,
@@ -49,10 +50,10 @@ export { EasyScreen } from './easy';
 const VN_DOW = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
 function greeting(h = new Date().getHours()): string {
-  if (h < 11) return 'Chào buổi sáng, mama 💛';
-  if (h < 14) return 'Chào buổi trưa, mama 💛';
-  if (h < 18) return 'Chào buổi chiều, mama 💛';
-  return 'Chào buổi tối, mama 💛';
+  if (h < 11) return 'Chào buổi sáng, mẹ';
+  if (h < 14) return 'Chào buổi trưa, mẹ';
+  if (h < 18) return 'Chào buổi chiều, mẹ';
+  return 'Chào buổi tối, mẹ';
 }
 
 /* ---------- Glow: the warm wash behind the header ---------- */
@@ -176,18 +177,16 @@ function StatusStrip() {
   } else if (timer?.kind === 'feed') {
     icon = 'timer';
     title = `Đang bú · ${Math.max(1, Math.round(elapsedMs(timer) / 60000))} phút`;
-  } else if (lastSleep) {
-    icon = 'sun';
-    title = `Đang thức · ${agoOf(lastSleep.at).replace(' trước', '')}`;
   } else {
     icon = 'sun';
-    title = 'Đang thức';
+    title = 'Nhật ký của bé';
   }
 
   const bits: string[] = [];
-  if (lastFeed) bits.push(`Bú lần cuối ${agoOf(lastFeed.at)}`);
-  if (lastDiaper) bits.push(`Tã ${agoOf(lastDiaper.at)}`);
-  const sub = bits.length ? bits.join(' · ') : 'Chưa có ghi chép nào hôm nay';
+  if (lastSleep && !lastFeed && !lastDiaper) bits.push(`Giấc ngủ ${agoOf(lastSleep.at)}`);
+  if (lastFeed) bits.push(`Cữ ăn ${agoOf(lastFeed.at)}`);
+  if (lastDiaper) bits.push(`Thay tã ${agoOf(lastDiaper.at)}`);
+  const sub = bits.length ? bits.join(' · ') : 'Chạm để xem các lần đã ghi';
 
   const tint = timer?.kind === 'feed' ? colors.activity.feed : colors.activity.sleep;
 
@@ -200,7 +199,7 @@ function StatusStrip() {
       <IconTile name={icon} bg={tint.bg} fg={tint.fg} size={40} icon={20} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Txt numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{title}</Txt>
-        <Txt numberOfLines={1} style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>{sub}</Txt>
+        <Txt numberOfLines={2} style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>{sub}</Txt>
       </View>
       <Ic name="chevron" size={18} color={colors.iconSecondary} />
     </PressCard>
@@ -244,9 +243,8 @@ function LeapCard() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ic name="cloud" size={16} color={colors.textBrand} />
-            <Txt numberOfLines={1} style={{ flex: 1, fontSize: 13, fontWeight: '500', color: colors.textBrand }}>
-              {state.leapDay >= state.leapTotal / 2 ? 'Cao điểm' : 'Đang lên'} · còn khoảng{' '}
-              {Math.max(0, state.leapTotal - state.leapDay)} ngày
+            <Txt style={{ flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '500', color: colors.textBrand }}>
+              {state.leap.fullName}
             </Txt>
           </View>
         </View>
@@ -264,30 +262,28 @@ function LeapCard() {
         </View>
       </View>
 
-      {/* progress */}
-      <View style={{ gap: 8 }}>
-        <View style={{ height: 14, borderRadius: 7, backgroundColor: colors.bgSurface, justifyContent: 'center' }}>
-          <LinearGradient
-            colors={[colors.accentSoftBg, colors.accentPrimary]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct * 100}%`, borderRadius: 7 }}
-          />
-          <View
-            style={{
-              position: 'absolute',
-              left: `${pct * 100}%`,
-              width: 3,
-              height: 22,
-              marginLeft: -1.5,
-              borderRadius: 2,
-              backgroundColor: colors.textPrimary,
-            }}
-          />
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ Leap ${state.leap.n}`}
+        accessibilityValue={{ min: 0, max: state.leapTotal, now: state.leapDay, text: `Ngày ${state.leapDay} trên ${state.leapTotal}` }}
+        style={{ gap: 8 }}>
+        <View style={{ height: 14, borderRadius: 7, backgroundColor: colors.borderDefault }}>
+          <LinearGradient colors={[colors.accentSoftBg, colors.accentPrimary]}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+            style={{ height: 14, width: `${pct * 100}%`, borderRadius: 7 }} />
+          {/* One path for all day boundaries, independent of screen width. */}
+          <Svg width="100%" height={14} style={{ position: 'absolute' }} viewBox="0 0 310 14" preserveAspectRatio="none">
+            <Path stroke={colors.bgElevated} opacity={0.82} strokeWidth={1}
+              d={Array.from({ length: Math.max(0, state.leapTotal - 1) }, (_, i) =>
+                `M${310 * (i + 1) / state.leapTotal} 0v14`).join(' ')} />
+          </Svg>
+          <View style={{
+            position: 'absolute', top: -3, left: `${pct * 100}%`, marginLeft: -10,
+            width: 20, height: 20, borderRadius: 10, borderWidth: 5,
+            borderColor: colors.accentPrimary, backgroundColor: colors.bgElevated,
+          }} />
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
           <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Bắt đầu {startLabel}</Txt>
-          <Txt style={{ fontSize: 11, fontWeight: '600', color: colors.textPrimary }}>Hôm nay</Txt>
+          <Txt style={{ fontSize: 11, fontWeight: '600', color: colors.textBrand }}>Hôm nay · {Math.round(pct * 100)}%</Txt>
           <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>~{endLabel}</Txt>
         </View>
       </View>
@@ -295,9 +291,9 @@ function LeapCard() {
       <View style={{ height: 1, backgroundColor: colors.borderDefault }} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>7 ngày tới</Txt>
+        <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Dự kiến 7 ngày tới</Txt>
         <Pressable onPress={() => ctx.go('leapdetail')} hitSlop={8} accessibilityRole="button">
-          <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Xem chi tiết</Txt>
+          <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Xem Leap {state.leap.n}</Txt>
         </Pressable>
       </View>
 
@@ -312,45 +308,40 @@ function TodayAction() {
   const { colors, radii, shadows } = useTheme();
   const ctx = useApp();
   const { state } = useBaby();
-  const action = state.leap.actions[0];
+  const action = state.sunny.refLeap.actions[0];
   if (!action) return null;
   return (
     <View style={{ gap: 12 }}>
-      <SectionHeader title="Việc nên làm hôm nay" action="Thêm ở Leap" onAction={() => ctx.setTab('leap')} />
+      <SectionHeader title="Mẹ có thể thử" action={`Xem Leap ${state.leap.n}`} onAction={() => ctx.setTab('leap')} />
       <View style={[{ backgroundColor: colors.bgElevated, borderRadius: radii.md, padding: 20, gap: 12 }, shadows.card]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconTile name="heart" bg={colors.bgAccentSoft} fg={colors.iconBrand} size={40} icon={22} />
           <Txt style={{ flex: 1, fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>{action.title}</Txt>
         </View>
-        <Txt style={{ fontSize: 15, lineHeight: 22, color: colors.textSecondary }}>Vì sao? {action.why}</Txt>
+        <Txt style={{ fontSize: 15, lineHeight: 22, color: colors.textSecondary }}>{action.why}</Txt>
         <View style={{ backgroundColor: colors.bgAccentSoft, borderRadius: radii.md - 4, paddingVertical: 12, paddingHorizontal: 14 }}>
-          <Txt style={{ fontSize: 13, lineHeight: 20, color: colors.textPrimary }}>Nên làm: {action.what}</Txt>
+          <Txt style={{ fontSize: 13, lineHeight: 20, color: colors.textPrimary }}>{action.what}</Txt>
         </View>
       </View>
     </View>
   );
 }
 
-/* ---------- Block 4 · Three stat tiles ----------
-   Figma shows a count, then one line of context: "5 cữ" over
-   "470 ml · 2g15 trước". The engine's own stat strings are a sentence
-   long and were written for the old full-width rows, so the numbers
-   here come from the logs and the normal range is the fallback when
-   nothing has been recorded yet. */
+/* Today totals use only entries recorded on this device. */
 const H_MIN = /(\d+)\s*gi[ờo]/i;
 const M_MIN = /(\d+)\s*ph[uú]t/i;
 
 /** Minutes encoded in a sleep entry's detail, e.g. "1 giờ 30 phút". */
 function minutesOf(detail: string): number {
   const h = H_MIN.exec(detail);
-  const m = M_MIN.exec(detail);
+  // Older quick entries store minutes without a trailing unit, e.g. “1 giờ 30”.
+  const m = M_MIN.exec(detail) ?? /giờ\s+(\d+)\s*$/.exec(detail);
   if (!h && !m) return 0;
   return (h ? parseInt(h[1], 10) * 60 : 0) + (m ? parseInt(m[1], 10) : 0);
 }
 
 function StatsRow() {
   const ctx = useApp();
-  const { state } = useBaby();
   const { todayCount, logs } = useLogs();
 
   const tiles = useMemo(() => {
@@ -358,13 +349,14 @@ function StatsRow() {
     startOfDay.setHours(0, 0, 0, 0);
     const today = logs.filter(l => l.at >= startOfDay.getTime());
     const lastAgo = (type: string) => {
-      const l = logs.find(e => e.type === type);
+      const l = today.find(e => e.type === type);
       return l ? agoOf(l.at) : null;
     };
 
-    const r = state.statRanges;
     const feedN = todayCount('feed');
     const sleepMin = today.filter(l => l.type === 'sleep').reduce((n, l) => n + minutesOf(l.detail), 0);
+    const sleepTotal = sleepMin < 60 ? `${sleepMin} phút`
+      : `${Math.floor(sleepMin / 60)} giờ${sleepMin % 60 ? ` ${sleepMin % 60}` : ''}`;
     const diaperN = todayCount('diaper');
     const feedAgo = lastAgo('feed');
     const diaperAgo = lastAgo('diaper');
@@ -374,26 +366,26 @@ function StatsRow() {
         kind: 'feed' as ActivityKind,
         label: 'Cữ ăn',
         value: `${feedN} cữ`,
-        sub: feedAgo ? `Gần nhất ${feedAgo}` : `Thường ${r.feed.lo}-${r.feed.hi} cữ`,
+        sub: feedAgo ? `Gần nhất ${feedAgo}` : 'Chưa ghi hôm nay',
       },
       {
         kind: 'sleep' as ActivityKind,
         label: 'Giấc ngủ',
-        value: sleepMin > 0 ? `${Math.floor(sleepMin / 60)}g${String(sleepMin % 60).padStart(2, '0')}` : `${todayCount('sleep')} giấc`,
-        sub: `Thường ${r.sleep.lo}-${r.sleep.hi} giờ`,
+        value: sleepMin ? sleepTotal : `${todayCount('sleep')} giấc`,
+        sub: todayCount('sleep') ? `${todayCount('sleep')} giấc đã ghi` : 'Chưa ghi hôm nay',
       },
       {
         kind: 'diaper' as ActivityKind,
         label: 'Tã',
         value: `${diaperN} lần`,
-        sub: diaperAgo ? `Gần nhất ${diaperAgo}` : `Thường ${r.diaper.lo}-${r.diaper.hi} lần`,
+        sub: diaperAgo ? `Gần nhất ${diaperAgo}` : 'Chưa ghi hôm nay',
       },
     ];
-  }, [state.statRanges, todayCount, logs]);
+  }, [todayCount, logs]);
 
   return (
     <View style={{ gap: 12 }}>
-      <SectionHeader title="Hôm nay đến giờ" action="Xem tất cả" onAction={() => ctx.go('history')} />
+      <SectionHeader title="Đã ghi hôm nay" action="Xem tất cả" onAction={() => ctx.go('history')} />
       {/* Three 164pt tiles do not fit 350pt of screen, and the Figma frame
           shows the third one cut off at the edge: the row scrolls. Squeezing
           them to a third each left no room beside a 32pt icon for the word
@@ -401,8 +393,9 @@ function StatsRow() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 12, paddingRight: 20 }}
-        style={{ marginHorizontal: -20, paddingHorizontal: 20 }}
+        removeClippedSubviews={false}
+        contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 }}
+        style={{ marginHorizontal: -20, marginTop: -10, marginBottom: -24, flexGrow: 0 }}
       >
         {tiles.map(t => (
           <StatTile
@@ -441,7 +434,7 @@ function RecentList() {
           <RowV2
             leading={<ActivityTile kind={LOG_KIND[l.type] ?? 'growth'} size={40} />}
             title={`${l.label} · ${l.detail}`}
-            sub="bởi mama"
+            sub={agoOf(l.at)}
             trailing={<Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{timeOf(l.at)}</Txt>}
             onPress={() => ctx.go('history')}
           />
@@ -461,6 +454,7 @@ function Block({ i, children }: { i: number; children: React.ReactNode }) {
 
 
 export function TodayScreen() {
+  const navClearance = useNavClearance();
   const { colors } = useTheme();
   const ctx = useApp();
   const { state } = useBaby();
@@ -479,15 +473,15 @@ export function TodayScreen() {
         <ScrollView
           style={{ flex: 1 }}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: NAV_CLEARANCE + 24, flexGrow: 1 }}
+          contentContainerStyle={{ paddingBottom: navClearance, flexGrow: 1 }}
         >
           <Header />
           <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 20 }}>
             <EmptyState
               emotion="snug"
               onesie="lavender"
-              heading="Chưa có gì hôm nay"
-              helper="Cứ thong thả mama. Khi nào sẵn sàng, mình ghi lại khoảnh khắc đầu tiên nhé."
+              heading="Hôm nay chưa có ghi chép"
+              helper="Chọn Ghi nhanh để lưu cữ ăn, giấc ngủ hoặc lần thay tã. Vào tab Leap để xem bé đang học gì."
               /* The frame sizes this to its words, not to the screen: it is
                  an invitation, not the only thing she can do. */
               action={
@@ -508,7 +502,7 @@ export function TodayScreen() {
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: NAV_CLEARANCE + 24 }}
+        contentContainerStyle={{ paddingBottom: navClearance }}
       >
         <Header />
         <View style={{ paddingTop: 20, paddingHorizontal: 20, gap: 28 }}>
@@ -536,18 +530,15 @@ function BetweenLeaps() {
     <View style={[{ backgroundColor: colors.bgElevated, borderRadius: radii.lg, padding: 20, gap: 16 }, shadows.card]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-          <Txt style={{ fontSize: 15, fontWeight: '500', color: colors.textSecondary }}>Giữa hai leap</Txt>
-          <Txt style={{ fontSize: 40, fontWeight: '600', letterSpacing: -0.8, color: colors.textPrimary }}>
-            Ngày nắng
+          <Txt style={{ fontSize: 15, fontWeight: '500', color: colors.textSecondary }}>
+            {next ? `Leap ${next.n} · Dự kiến sau ${state.daysUntilLeap} ngày` : 'Đã qua 10 Leap'}
           </Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ic name="sun" size={16} color={colors.textSuccess} />
-            <Txt numberOfLines={1} style={{ flex: 1, fontSize: 13, fontWeight: '500', color: colors.textSuccess }}>
-              {next && state.sunny.daysToNext != null
-                ? `Leap ${next.n} còn khoảng ${state.sunny.daysToNext} ngày`
-                : 'Bé đang ổn định'}
-            </Txt>
-          </View>
+          <Txt serif style={{ fontSize: 22, lineHeight: 29, color: colors.textPrimary }}>
+            {next ? next.fullName : 'Xem lại kỹ năng của bé'}
+          </Txt>
+          <Txt style={{ fontSize: 13, lineHeight: 19, color: colors.textSecondary }}>
+            {next ? `Khoảng ngày ${state.sunny.nextDate}` : 'Mẹ vẫn có thể ghi cữ ăn, giấc ngủ và số đo.'}
+          </Txt>
         </View>
         <View
           style={{
@@ -562,24 +553,22 @@ function BetweenLeaps() {
           <BongFace emotion="happy" size={54} />
         </View>
       </View>
-      <View style={{ height: 1, backgroundColor: colors.borderDefault }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>7 ngày tới</Txt>
-        <Pressable onPress={() => ctx.setTab('leap')} hitSlop={8} accessibilityRole="button">
-          <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Xem chi tiết</Txt>
-        </Pressable>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 2 }}>
-        {state.forecast.slice(0, 7).map((d, i) => (
-          <View key={i} style={{ flex: 1, height: 92, paddingTop: 8, alignItems: 'center', gap: 10 }}>
-            <Txt style={{ fontSize: 11, fontWeight: '500', color: d.today ? colors.textBrand : colors.textSecondary }}>
-              {d.today ? 'Nay' : d.day}
-            </Txt>
-            <BongFace emotion={INTENSITY_BONG[d.n]?.emotion ?? 'happy'} size={32} />
-            <View style={{ width: 20, height: 4, borderRadius: 2, backgroundColor: colors.intensity[(d.n as 1) || 1] }} />
+      {next ? (
+        <>
+          <View style={{ height: 1, backgroundColor: colors.borderDefault }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Dự kiến 7 ngày tới</Txt>
+            <Pressable onPress={() => ctx.setTab('leap')} hitSlop={8} accessibilityRole="button">
+              <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Xem Leap {next.n}</Txt>
+            </Pressable>
           </View>
-        ))}
-      </View>
+          <ForecastRowV2 data={state.forecast} />
+        </>
+      ) : (
+        <Pressable onPress={() => ctx.setTab('leap')} accessibilityRole="button" hitSlop={8}>
+          <Txt style={{ fontSize: 14, fontWeight: '600', color: colors.textBrand }}>Xem lại Leap 10</Txt>
+        </Pressable>
+      )}
     </View>
   );
 }

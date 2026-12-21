@@ -50,18 +50,16 @@ function load(): Iap | null {
   return mod;
 }
 
-let connected = false;
+let connection: Promise<Iap | null> | undefined;
 async function connect(): Promise<Iap | null> {
   const m = load();
   if (!m) return null;
-  if (connected) return m;
-  try {
-    await m.initConnection();
-    connected = true;
-    return m;
-  } catch {
-    return null;
-  }
+  connection ??= Promise.resolve().then(() => m.initConnection())
+    .then(ok => ok ? m : null).catch(() => null);
+  const current = connection;
+  const result = await current;
+  if (!result && current === connection) connection = undefined;
+  return result;
 }
 
 /** True when this build can actually reach the store. */
@@ -77,7 +75,7 @@ export async function fetchProduct(): Promise<IapProduct | null> {
   try {
     const found = await m.fetchProducts({ skus: [PREMIUM_PRODUCT_ID], type: 'in-app' });
     const p = Array.isArray(found) ? found[0] : null;
-    if (!p) return null;
+    if (p?.id !== PREMIUM_PRODUCT_ID) return null;
     return {
       id: p.id ?? PREMIUM_PRODUCT_ID,
       displayPrice: p.displayPrice ?? '',
@@ -89,7 +87,7 @@ export async function fetchProduct(): Promise<IapProduct | null> {
 }
 
 export type PurchaseOutcome =
-  /** Paid, or already owned and restored. The caller unlocks. */
+  /** Purchase saved by the observer, or ownership confirmed on restore. */
   | { kind: 'owned' }
   /** She backed out at the sheet. Say nothing. */
   | { kind: 'cancelled' }
@@ -97,14 +95,16 @@ export type PurchaseOutcome =
   | { kind: 'unavailable'; message: string };
 
 const UNAVAILABLE =
-  'Thanh toán chưa sẵn sàng. Mama thử lại sau giúp mình nhé 💛';
+  'Chưa thể thanh toán. Hãy thử lại sau.';
 
 /** expo-iap carries the SKU on `productId`. `id` is the TRANSACTION id,
  *  so comparing it to the product id never matches and restore always
  *  came up empty. Both fields are optional in the typings, hence the
  *  shape check here rather than at the call site. */
 function isOurProduct(p: unknown): boolean {
-  return (p as { productId?: string })?.productId === PREMIUM_PRODUCT_ID;
+  const item = p as import('expo-iap').Purchase;
+  return item?.productId === PREMIUM_PRODUCT_ID && item.purchaseState === 'purchased'
+    && !('revocationDateIOS' in item && item.revocationDateIOS != null);
 }
 
 function looksCancelled(e: unknown): boolean {
@@ -113,36 +113,82 @@ function looksCancelled(e: unknown): boolean {
   return /cancel/i.test(s);
 }
 
-/** Buy the unlock. Resolves only once StoreKit has settled. */
+type Settle = (result: PurchaseOutcome) => void;
+let pending: Settle | undefined;
+let listening = false;
+const unavailable: PurchaseOutcome = { kind: 'unavailable', message: UNAVAILABLE };
+export const PREMIUM_SAVE_ERROR =
+  'Chưa lưu được Premium. Chọn Khôi phục giao dịch, không cần mua lại.';
+
+// Stay subscribed after the sheet closes, including deferred approvals.
+export function observePremium(grant: () => Promise<void>): () => void {
+  const m = load();
+  if (!m) return () => {};
+  const seen = new Set<string>();
+  const subscriptions: { remove(): void }[] = [];
+  const cleanup = () => {
+    listening = false;
+    subscriptions.forEach(sub => sub.remove());
+    pending?.({ kind: 'cancelled' });
+  };
+  try {
+    subscriptions.push(m.purchaseUpdatedListener(async p => {
+      if (!isOurProduct(p) || !p.id || seen.has(p.id)) return;
+      seen.add(p.id);
+      const settle = pending;
+      try {
+        await grant();
+      } catch {
+        seen.delete(p.id);
+        settle?.({ kind: 'unavailable', message: PREMIUM_SAVE_ERROR });
+        return;
+      }
+      settle?.({ kind: 'owned' });
+      try {
+        await m.finishTransaction({ purchase: p, isConsumable: false });
+      } catch {
+        // Access is durable. Retry acknowledgement on StoreKit redelivery.
+        seen.delete(p.id);
+      }
+    }, { dedupeTransactionIOS: false }));
+    subscriptions.push(m.purchaseErrorListener(error => {
+      pending?.(looksCancelled(error) ? { kind: 'cancelled' } : unavailable);
+    }));
+    listening = true;
+  } catch {
+    cleanup();
+    return () => {};
+  }
+  return cleanup;
+}
+
 export async function purchasePremium(): Promise<PurchaseOutcome> {
   const m = await connect();
-  if (!m) return { kind: 'unavailable', message: UNAVAILABLE };
-  try {
-    const result = await m.requestPurchase({
-      /* 'apple', not 'ios': expo-iap keys these by SDK platform. */
-      request: { apple: { sku: PREMIUM_PRODUCT_ID } },
-      type: 'in-app',
-    });
-    const p = Array.isArray(result) ? result[0] : result;
-    if (!p) return { kind: 'unavailable', message: UNAVAILABLE };
-    /* Only ours unlocks. Without this any purchase StoreKit happened to
-       hand back would open Premium. */
-    if (!isOurProduct(p)) return { kind: 'unavailable', message: UNAVAILABLE };
-    /* A non-consumable must be finished, or StoreKit replays it on every
-       launch and Apple rejects the build. But she has already been
-       charged by this point, so a finish that throws must not read as a
-       failed purchase: unlock her, and StoreKit will offer the unfinished
-       transaction again next launch. */
-    try {
-      await m.finishTransaction({ purchase: p, isConsumable: false });
-    } catch {
-      /* deliberately swallowed, see above */
-    }
-    return { kind: 'owned' };
-  } catch (e) {
-    if (looksCancelled(e)) return { kind: 'cancelled' };
-    return { kind: 'unavailable', message: UNAVAILABLE };
-  }
+  if (!m || !listening || pending || !(await fetchProduct())) return unavailable;
+  if (!listening || pending) return unavailable;
+  return new Promise(resolve => {
+    const settle: Settle = result => {
+      if (pending !== settle) return;
+      clearTimeout(timer);
+      pending = undefined;
+      resolve(result);
+    };
+    const timer = setTimeout(() => settle({
+      kind: 'unavailable', message: 'Muby chưa nhận được xác nhận từ Apple. Chọn Khôi phục giao dịch để kiểm tra lại.',
+    }), 120000);
+    pending = settle;
+    // The request only dispatches. Never grant access from its return value.
+    void (async () => {
+      try {
+        await m.requestPurchase({
+          request: { apple: { sku: PREMIUM_PRODUCT_ID, andDangerouslyFinishTransactionAutomatically: false } },
+          type: 'in-app',
+        });
+      } catch (error) {
+        settle(looksCancelled(error) ? { kind: 'cancelled' } : unavailable);
+      }
+    })();
+  });
 }
 
 /** Does the store already have her unlock? Called at launch so a mother

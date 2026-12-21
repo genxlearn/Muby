@@ -1,0 +1,136 @@
+// node scripts/test-content.cjs — real leap calculations with local notification APIs stubbed.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+const modules = {
+  'expo-notifications': { __esModule: true, setNotificationHandler() {} },
+  'react-native': { Platform: { OS: 'ios' } },
+  '@react-native-async-storage/async-storage': {__esModule:true,default:{}},
+};
+function load(name) {
+  if (modules[name]) return modules[name];
+  assert.match(name, /^\.\/\w+$/);
+  const file = require.resolve('../src/data/' + name + '.ts');
+  const { outputText } = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  });
+  const out = {};
+  new Function('exports', 'require', outputText)(out, load);
+  return (modules[name] = out);
+}
+
+const { LEAPS, weekRange, buildCalendar } = load('./sampleData');
+const { computeBabyState } = load('./leapEngine');
+const { leapReminders } = load('./notifications');
+const { featured, library } = load('./library');
+const { growthVerdict } = load('./who');
+const profile = { dob: '2025-12-10', dueDate: '2026-01-01' };
+const date = days => new Date(2026, 0, 1 + days, 9);
+const at = days => computeBabyState(profile.dob, profile.dueDate, date(days));
+const reminders = leapReminders(profile, date(-22));
+
+assert.equal(reminders.length, 20);
+assert.equal(at(-22).daysUntilLeap, at(0).daysUntilLeap + 22);
+assert.equal(at(0).status, 'before-first');
+assert.equal(at(42).status, 'between');
+assert.equal(at(600).status, 'after-all');
+assert.equal(at(600).sunny.nextLeap, null);
+assert.equal(at(379).leap.fullName, 'Bé thử nhiều cách để lấy đồ chơi');
+assert.equal(at(379).leapDay, 26);
+assert.equal(at(106).leapDay, 5);
+assert.equal(at(106).leapTotal, 35);
+assert.equal(weekRange(LEAPS[0].range), 'Tuần 5');
+assert.equal(buildCalendar(79).at(-1).current, true);
+assert.equal(new Set(LEAPS.map(lp => lp.fullName)).size, 10);
+assert.equal(new Set(LEAPS.flatMap(lp => lp.actions.map(a => a.what))).size, 30);
+for (const lp of LEAPS) {
+  const first = Math.ceil(lp.range[0] * 7);
+  const last = Math.floor(lp.range[1] * 7);
+  const [heads, play] = reminders.slice((lp.n - 1) * 2);
+  assert.equal(+heads.at, +date(first - 3));
+  assert.equal(+play.at, +date(last));
+  assert.ok(heads.body.includes(lp.fullName) && heads.body.includes(lp.desc));
+  assert.equal(play.body, lp.play);
+  assert.equal(at(first - 3).daysUntilLeap, 3);
+  assert.equal(at(first).leapDay, 1);
+  assert.equal(at(last).leapDay, at(last).leapTotal);
+  assert.equal(at(first).leap.n, lp.n);
+  assert.equal(at(last).leap.n, lp.n);
+  assert.equal(lp.milestones.length, 3);
+  assert.equal(new Set(lp.actions.map(a => a.sign)).size, 3);
+  for (const a of lp.actions) assert.ok(a.title && a.why && a.what && a.sign);
+}
+assert.equal(leapReminders(profile, date(600)).length, 0);
+assert.equal(growthVerdict('weight', 'unknown', 3, 6).tone, 'unknown');
+assert.doesNotMatch(JSON.stringify({ LEAPS, featured, library, reminders }),
+  /Sắp đến phần vui|làm bạn bất ngờ|Thế giới kế hoạch|đó là leap|quấn chặt|nằm nghiêng khi dỗ|mama/i);
+console.log('PASS 10 leap windows, 30 tips, 30 milestones, 20 local reminders, early birth and growth copy');
+
+const { measureUnits } = load('./measureUnits');
+const metric = measureUnits(false),
+  imperial = measureUnits(true);
+assert.equal(metric.parse('weight', '9,62'), 9.62);
+assert.equal(imperial.format('weight', 9.6), '21,16 lb');
+assert.equal(imperial.format('height', 76.2), '30 in');
+assert.equal(imperial.parse('weight', '1'), 0.45359237);
+assert.equal(imperial.parse('head', '18'), 45.72);
+assert.equal(metric.format('head', 45.2), '45,2 cm');
+for (const bad of ['', '0', '-20', '1e3', '2.3.4', '20 kg', '0,001']) {
+  assert.equal(metric.parse('weight', bad), undefined);
+}
+for (let day = -22; day < 600; day++) {
+  const s = at(day);
+  const end = Math.floor(s.leap.range[1] * 7);
+  const start = Math.ceil(s.leap.range[0] * 7);
+  if (s.status === 'in-leap') assert.equal(s.leapTotal - s.leapDay, end - day);
+  if (s.status === 'before-first' || s.status === 'between') assert.equal(s.daysUntilLeap, start - day);
+}
+console.log('PASS: metric storage, imperial display, invalid input, 622 daily countdowns');
+
+const { isSample } = load('./sampleData');
+for (let current = 1; current <= 10; current++) {
+  for (const leap of LEAPS) {
+    assert.equal(isSample(leap.n, 0, current), leap.n === current || leap.n === 8);
+    assert(!isSample(leap.n, 1, current) && !isSample(leap.n, 2, current));
+  }
+}
+async function checkSchedule() {
+  const jobs = [];
+  let saved = null;
+  Object.assign(modules['@react-native-async-storage/async-storage'].default, {
+    setItem: async (_, v) => {
+      saved = v;
+    },
+    removeItem: async () => {
+      saved = null;
+    },
+    getItem: async () => saved,
+  });
+  const notifications = modules['expo-notifications'];
+  Object.assign(notifications, {
+    getPermissionsAsync: async () => ({ granted: true }),
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    cancelAllScheduledNotificationsAsync: async () => {
+      jobs.length = 0;
+    },
+    scheduleNotificationAsync: async job => {
+      jobs.push(job);
+    },
+  });
+  const api = load('./notifications');
+  const p = { dob: new Date().toISOString().slice(0, 10) };
+  assert.equal(await api.setRemindersEnabled(true, p), true);
+  assert.equal(jobs.length, 20);
+  await Promise.all([api.syncLeapReminders(p), api.setRemindersEnabled(false, p)]);
+  assert.equal(jobs.length, 0);
+  notifications.scheduleNotificationAsync = async () => {
+    throw Error('offline');
+  };
+  assert.equal(await api.setRemindersEnabled(true, p), false);
+  assert.equal(await api.remindersEnabled(), false);
+  console.log('PASS: game access for 10 Leaps, schedule changes, failed reminder rollback');
+}
+checkSchedule().catch(e => {
+  console.error(e);
+  process.exitCode = 1;
+});

@@ -32,8 +32,8 @@ export const PRESS_SCALE = 0.97;
 export const SPRING_DONE = { friction: 5, tension: 160, useNativeDriver: true } as const;
 
 /** Tracks the OS "Reduce Motion" switch, live. */
-export function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
+export function useReduceMotion(initial = false): boolean {
+  const [reduce, setReduce] = useState(initial);
   useEffect(() => {
     let alive = true;
     AccessibilityInfo.isReduceMotionEnabled().then(v => {

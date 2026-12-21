@@ -1,3 +1,4 @@
+import { Action, Heading, Copy, Row, Link, WonderPage, sceneFor, useWonder } from '../components/Wonder';
 /* ============================================================
    SCREEN 3: LEAP TAB (C1 Hôm nay · C2 Lịch · C3 Hành trình)
    SCREEN 4: LEAP DETAIL (C4 v2)
@@ -18,13 +19,12 @@ import { Animated, Pressable, ScrollView, View } from 'react-native';
 import {
   BongInsight,
   AppBar,
-  Card,
   ChipV2,
   ForecastRowV2,
   Ic,
   IconTile,
   IntensityPill,
-  NAV_CLEARANCE,
+  useNavClearance,
   PillButton,
   PressCard,
   RowV2,
@@ -33,6 +33,7 @@ import {
   SubTabs,
   Tag,
 } from '../components';
+import { LeapSigns } from './shared';
 import { intensityAtWeek } from '../data/leapEngine';
 import * as D from '../data/sampleData';
 import { BongFace, BongIntensity } from '../mascot/Bong';
@@ -50,153 +51,130 @@ type Sub = 'today' | 'journey' | 'cal';
 
 /* ---- C1 · Hôm nay ---- */
 function LeapToday() {
+  const navClearance = useNavClearance();
   const { colors, radii, shadows } = useTheme();
   const ctx = useApp();
-  const { intensity } = ctx;
   const { state: st } = useBaby();
-  const leap = st.leap;
+  const { leap, todayIntensity: intensity } = st;
   const inLeap = st.status === 'in-leap';
-  const PHASE = D.leapPhase(Math.max(1, st.leapDay), st.leapTotal);
+  const finished = st.status === 'after-all';
 
   return (
     <ScrollView
       style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: NAV_CLEARANCE + 24, gap: 24 }}
+      contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: navClearance, gap: 28 }}
     >
-      {/* The leap, as one card that opens the detail screen. */}
-      <PressCard onPress={() => ctx.go('leapdetail')} style={{ padding: 20, gap: 12 }}>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-            <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>
-              {inLeap ? 'Đang xảy ra' : st.status === 'after-all' ? 'Đã trọn vẹn' : 'Sắp tới'}
-            </Txt>
-            <Txt serif style={{ fontSize: 22, lineHeight: 30, color: colors.textPrimary }}>
-              {st.status === 'after-all' ? 'Bé đã đi qua 10 leap' : `Leap ${leap.n} · ${leap.world}`}
-            </Txt>
+      <View style={{ gap: 12 }}>
+        {/* The leap, as one card that opens the detail screen. */}
+        <PressCard onPress={() => ctx.go('leapdetail')} style={{ padding: 20, borderRadius: radii.lg, gap: 12 }}>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+              <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>
+                {finished ? 'Xem lại Leap 10' : `Leap ${leap.n} · ${inLeap ? 'Tuần này' : 'Sắp tới'}`}
+              </Txt>
+              <Txt serif style={{ fontSize: 22, lineHeight: 30, color: colors.textPrimary }}>
+                {leap.fullName}
+              </Txt>
+            </View>
+            {/* A face in a tinted circle, as the frame draws it: the full
+                standing figure at this size left a hole beside the copy. */}
+            <View
+              style={{
+                width: 72,
+                height: 72,
+                borderRadius: 36,
+                backgroundColor: colors.bgAccentSoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <BongFace emotion={D.FORECAST_EMO[clampLv(intensity)]} size={54} />
+            </View>
           </View>
-          {/* A face in a tinted circle, as the frame draws it: the full
-              standing figure at this size left a hole beside the copy. */}
+
+          <Txt style={{ fontSize: 14, lineHeight: 22, color: colors.textSecondary }}>
+            {finished ? 'Lịch kết thúc ở Leap 10. Mẹ vẫn có thể xem lại và ghi thêm kỹ năng.' : leap.desc}
+          </Txt>
+
+          {st.status !== 'after-all' ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Tag label={D.weekRange(leap.range)} bg={colors.bgSunken} fg={colors.textSecondary} />
+              {inLeap ? <IntensityPill level={intensity} compact /> :
+                <Tag label={`Còn khoảng ${st.daysUntilLeap} ngày`} bg={colors.bgSunken} fg={colors.textSecondary} />}
+            </View>
+          ) : null}
+
           <View
             style={{
-              width: 72,
-              height: 72,
-              borderRadius: 36,
-              backgroundColor: colors.bgAccentSoft,
+              alignSelf: 'flex-start',
+              flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
+              gap: 6,
+              marginTop: 4,
+              paddingVertical: 10,
+              paddingHorizontal: 16,
+              borderRadius: radii.full,
+              backgroundColor: colors.bgAccentSoft,
             }}
           >
-            <BongFace emotion={D.FORECAST_EMO[clampLv(intensity)]} size={54} />
+            <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Xem kỹ năng</Txt>
+            <Ic name="chevron" size={14} sw={2.4} color={colors.textBrand} />
           </View>
-        </View>
+        </PressCard>
 
-        <Txt style={{ fontSize: 14, lineHeight: 22, color: colors.textSecondary }}>
-          {st.status === 'after-all'
-            ? 'Hành trình Wonder Weeks đã trọn vẹn. Tận hưởng từng khoảnh khắc lớn khôn của con nhé.'
-            : inLeap
-              ? PHASE.desc
-              : 'Bé đang ở tuần nắng giữa hai leap. Quãng này dễ chịu để chơi và nghỉ cùng con.'}
-        </Txt>
-
-        {st.status !== 'after-all' ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <Tag label={D.weekRange(leap.range)} bg={colors.bgSunken} fg={colors.textSecondary} />
-            <IntensityPill level={intensity} compact />
+        {!finished && (
+          <View style={[{ backgroundColor: colors.bgElevated, borderRadius: radii.lg, padding: 20, gap: 14 }, shadows.card]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Txt style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>Dự kiến 7 ngày tới</Txt>
+              {inLeap ? (
+                <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Ngày {st.leapDay}/{st.leapTotal}</Txt>
+              ) : null}
+            </View>
+            <ForecastRowV2 data={st.forecast} />
           </View>
-        ) : null}
-
-        <View
-          style={{
-            alignSelf: 'flex-start',
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            marginTop: 4,
-            paddingVertical: 10,
-            paddingHorizontal: 16,
-            borderRadius: radii.full,
-            backgroundColor: colors.bgAccentSoft,
-          }}
-        >
-          <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Xem chi tiết</Txt>
-          <Ic name="chevron" size={14} sw={2.4} color={colors.textBrand} />
-        </View>
-      </PressCard>
-
-      {/* Seven days ahead, counted in days of this leap. */}
-      <View style={[{ backgroundColor: colors.bgElevated, borderRadius: radii.lg, padding: 16, gap: 12 }, shadows.card]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Txt style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>7 ngày tới</Txt>
-          {inLeap ? (
-            <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Ngày {st.leapDay}/{st.leapTotal}</Txt>
-          ) : null}
-        </View>
-        <ForecastRowV2 data={st.forecast} />
+        )}
       </View>
 
-      {/* The signs, as neutral chips: they describe, they do not warn. */}
-      {st.status !== 'after-all' && leap.symptoms.length > 0 ? (
-        <View style={{ gap: 12 }}>
-          <SectionHeader title="Biểu hiện thường thấy" action="Cách giúp bé" onAction={() => ctx.openSheet('soothing')} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {leap.symptoms.map((s, i) => (
-              <View
-                key={i}
-                style={{
-                  paddingVertical: 8,
-                  paddingHorizontal: 14,
-                  borderRadius: radii.sm,
-                  backgroundColor: colors.bgSunken,
-                }}
-              >
-                <Txt style={{ fontSize: 13, color: colors.textPrimary }}>{s}</Txt>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Muby's own read on where the baby is, with its source. */}
-      {inLeap ? (
-        <View style={{ gap: 12 }}>
-          <SectionHeader title="Bống nhận thấy" />
-          <BongInsight
-            label={`BỐNG NHẬN THẤY · ${PHASE.name.toUpperCase()}`}
-            quote={PHASE.desc}
-            source="Theo nghiên cứu Wonder Weeks"
-            onPress={() => ctx.go('leapdetail')}
-          />
-        </View>
-      ) : null}
+      {!finished && <LeapSigns key={leap.n} leap={leap} sound={() => ctx.openSheet('soothing')} />}
+      <View style={{ gap: 12 }}>
+        <SectionHeader title="Chơi cùng bé" />
+        <BongInsight
+          label="THỬ KHI BÉ ĐANG TỈNH"
+          quote={st.sunny.refLeap.play}
+          source={`Gợi ý cho Leap ${st.sunny.refLeap.n}`}
+          action="Xem trò chơi"
+          onPress={() => ctx.go('sunnyplay')}
+        />
+      </View>
     </ScrollView>
   );
 }
 
 /* ---- C3 · Hành trình ---- */
 function LeapJourney() {
+  const navClearance = useNavClearance();
   const { colors, radii } = useTheme();
   const ctx = useApp();
   const { LEAPS } = D;
-  const { state: st, displayName } = useBaby();
-  const passed = LEAPS.filter((lp) => lp.range[1] < st.ageWeeksFrac).length;
+  const { state: st } = useBaby();
   const pct = st.leapTotal > 0 ? Math.min(1, Math.max(0, st.leapDay / st.leapTotal)) : 0;
 
   return (
     <ScrollView
       style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: NAV_CLEARANCE + 24 }}
+      contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: navClearance }}
     >
       <Txt serif style={{ fontSize: 28, lineHeight: 36, color: colors.textPrimary }}>
-        Hành trình 10 leap của {displayName}
+        10 giai đoạn học kỹ năng mới
       </Txt>
       <Txt style={{ fontSize: 13, color: colors.textSecondary, marginTop: 6, marginBottom: 20 }}>
-        {passed} leap đã qua · đang ở Leap {st.leap.n} · mỗi bé có nhịp riêng
+        Tuần chỉ để tham khảo. Bé có thể làm được sớm hoặc muộn hơn.
       </Txt>
 
       {LEAPS.map((lp) => {
-        const past = lp.range[1] < st.ageWeeksFrac;
+        const past = lp.range[1] < st.leapWeeksFrac;
         const current = lp.n === st.leap.n && st.status === 'in-leap';
         return (
           <View key={lp.n} style={{ flexDirection: 'row', gap: 14, marginBottom: 12 }}>
@@ -214,7 +192,7 @@ function LeapJourney() {
               />
             </View>
             <PressCard
-              onPress={current ? () => ctx.go('leapdetail') : undefined}
+              onPress={() => ctx.go('leapdetail',lp.n)}
               style={{
                 flex: 1,
                 padding: 14,
@@ -229,7 +207,7 @@ function LeapJourney() {
                   Leap {lp.n}
                 </Txt>
                 <Tag
-                  label={current ? 'Đang diễn ra' : past ? 'Đã qua' : 'Sắp tới'}
+                  label={current ? 'Tuần này' : past ? 'Đã qua' : 'Sắp tới'}
                   bg={current ? colors.bgAccentSoft : past ? colors.activity.sleep.bg : colors.bgSunken}
                   fg={current ? colors.textBrand : past ? colors.success : colors.textSecondary}
                 />
@@ -238,9 +216,7 @@ function LeapJourney() {
               <Txt style={{ fontSize: 13, color: colors.textMuted }}>
                 {current
                   ? `${D.weekRange(lp.range)} · ngày ${st.leapDay}/${st.leapTotal}`
-                  : past
-                    ? `Tuần ${lp.wk}`
-                    : `~ ${D.weekRange(lp.range).toLowerCase()}`}
+                  : D.weekRange(lp.range)}
               </Txt>
               {current ? (
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.bgSunken, marginTop: 8 }}>
@@ -272,11 +248,11 @@ type CalMode = 'week' | 'day';
 /** dd/MM, built by hand: the vi-VN short date comes back as "06-12". */
 const dmy = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-function LeapCalendar() {
+export function LeapCalendar() {
+  const navClearance = useNavClearance();
   const { colors, radii, shadows } = useTheme();
   const { state: st, displayName } = useBaby();
-  const ctx = useApp();
-  const curWeek = Math.min(77, Math.max(1, Math.floor(st.leapWeeksFrac)));
+  const curWeek = Math.floor(st.leapWeeksFrac);
   const weeks = D.buildCalendar(curWeek);
   const [pick, setPick] = useState<D.CalendarWeek | null>(null);
   const [mode, setMode] = useState<CalMode>('week');
@@ -288,31 +264,26 @@ function LeapCalendar() {
     const d = new Date();
     d.setDate(d.getDate() + i);
     const wf = st.leapWeeksFrac + i / 7;
-    return { d, n: clampLv(intensityAtWeek(wf)), today: i === 0, w: Math.min(77, Math.max(1, Math.floor(wf))) };
+    return { d, n: clampLv(intensityAtWeek(wf)), today: i === 0, w: Math.floor(wf) };
   });
 
-  /* "Sắp tới" is three dates read off the engine, not a stored list:
-     when this leap peaks, when it eases, and when the next one opens. */
-  const dateAtWeek = (w: number) => {
+  const dateAtWeek = (week: number, start: boolean) => {
     const d = new Date();
-    d.setDate(d.getDate() + Math.round((w - st.leapWeeksFrac) * 7));
+    const target = start ? Math.ceil(week * 7) : Math.floor(week * 7);
+    d.setDate(d.getDate() + target - Math.round(st.leapWeeksFrac * 7));
     return d;
   };
-  const next = D.LEAPS.find((lp) => lp.n === st.leap.n + 1);
-  const upcoming = [
-    { icon: 'heart' as const, tint: colors.activity.feed, title: `Cao điểm Leap ${st.leap.n}`, sub: 'Ôm bé nhiều hơn bình thường', at: dateAtWeek(st.leap.wk) },
-    { icon: 'cloud' as const, tint: colors.activity.diaper, title: `Leap ${st.leap.n} dịu dần`, sub: 'Bé bắt đầu khoe kỹ năng mới', at: dateAtWeek(st.leap.range[1]) },
-    ...(next
-      ? [{ icon: 'sparkle' as const, tint: colors.activity.growth, title: `Leap ${next.n} · ${next.world}`, sub: 'Dự kiến bắt đầu', at: dateAtWeek(next.range[0]) }]
-      : []),
-  ].filter((u) => u.at.getTime() >= Date.now() - 86400000);
+  const upcoming = D.LEAPS.flatMap(lp => [
+    { icon: 'sparkle' as const, tint: colors.activity.growth, title: `Bắt đầu Leap ${lp.n}`, sub: lp.world, at: dateAtWeek(lp.range[0], true) },
+    { icon: 'heart' as const, tint: colors.activity.feed, title: `Cuối Leap ${lp.n}`, sub: lp.skill, at: dateAtWeek(lp.range[1], false) },
+  ]).filter(u => u.at.getTime() >= new Date().setHours(0, 0, 0, 0)).slice(0, 3);
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: NAV_CLEARANCE + 24, gap: 24 }}
+        contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: navClearance, gap: 24 }}
       >
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <ChipV2 label="Theo tuần" selected={mode === 'week'} onPress={() => setMode('week')} />
@@ -325,7 +296,7 @@ function LeapCalendar() {
               <Txt style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
                 Tuần 1-{weeks.length}
               </Txt>
-              <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Hành trình của {displayName}</Txt>
+              <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Lịch của {displayName}</Txt>
             </View>
 
             {/* alignItems flex-start, or the wrapped line stretches each
@@ -363,16 +334,18 @@ function LeapCalendar() {
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-              {([[1, 'Nắng'], [3, 'Vừa'], [5, 'Bão']] as [number, string][]).map(([l, t]) => (
+              {([[1, 'Ít quấy'], [3, 'Đòi bế'], [5, 'Hay khóc']] as [number, string][]).map(([l, t]) => (
                 <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: colors.intensityCell[clampLv(l)].bg }} />
                   <Txt style={{ fontSize: 12, color: colors.textSecondary }}>{t}</Txt>
                 </View>
               ))}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={{ width: 12, height: 12, borderRadius: 4, borderWidth: 1.5, borderColor: colors.accentPrimary }} />
-                <Txt style={{ fontSize: 12, color: colors.textBrand }}>Bé đang ở đây</Txt>
-              </View>
+              {weeks.some(w => w.current) && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: 12, height: 12, borderRadius: 4, borderWidth: 1.5, borderColor: colors.accentPrimary }} />
+                  <Txt style={{ fontSize: 12, color: colors.textBrand }}>Tuần này</Txt>
+                </View>
+              )}
             </View>
           </View>
         ) : (
@@ -400,9 +373,9 @@ function LeapCalendar() {
                   <Txt style={{ fontSize: 14, fontWeight: '600', color: colors.textPrimary }}>
                     {d.today ? 'Hôm nay' : `${DOW[(d.d.getDay() + 6) % 7]} · ${dmy(d.d)}`}
                   </Txt>
-                  <Txt style={{ fontSize: 12, color: colors.textMuted }}>Tuần {d.w} · {D.INTENSITY_COPY[d.n].label}</Txt>
+                  <Txt style={{ fontSize: 12, color: colors.textMuted }}>{d.w < 1 ? 'Trước tuần đầu' : d.w > weeks.length ? 'Đã qua lịch Leap' : `Tuần ${d.w} · ${D.INTENSITY_COPY[d.n].label}`}</Txt>
                 </View>
-                {d.today ? <Txt style={{ fontSize: 12, fontWeight: '600', color: colors.textBrand }}>Bé đang ở đây</Txt> : null}
+
               </View>
             ))}
           </View>
@@ -410,7 +383,7 @@ function LeapCalendar() {
 
         {upcoming.length > 0 ? (
           <View style={{ gap: 12 }}>
-            <SectionHeader title="Sắp tới" />
+            <SectionHeader title="Mốc dự kiến" />
             <View style={[{ backgroundColor: colors.bgElevated, borderRadius: radii.lg, paddingHorizontal: 16 }, shadows.card]}>
               {upcoming.map((u, i) => (
                 <View key={i} style={{ borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.borderSubtle }}>
@@ -475,19 +448,14 @@ function LeapCalendar() {
 
 export function LeapScreen({ initialSub }: { initialSub?: Sub }) {
   const { colors } = useTheme();
-  const { state: st, displayName } = useBaby();
+  const { baby } = useBaby();
   const [sub, setSub] = useState<Sub>(initialSub || 'today');
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: 12 }}>
         <Txt serif style={{ fontSize: 40, letterSpacing: -0.4, color: colors.textPrimary }}>Leap</Txt>
         <Txt style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>
-          {displayName} · tuần {Math.floor(st.ageWeeksFrac)} ·{' '}
-          {st.status === 'in-leap'
-            ? `Leap ${st.leap.n} đang diễn ra`
-            : st.status === 'after-all'
-              ? '10 leap đã trọn vẹn'
-              : `Leap ${st.leap.n} sắp tới`}
+          {baby?.dueDate ? 'Lịch dự kiến theo ngày dự sinh' : 'Lịch tạm tính theo ngày sinh'}
         </Txt>
       </View>
       <SubTabs<Sub>
@@ -497,7 +465,7 @@ export function LeapScreen({ initialSub }: { initialSub?: Sub }) {
         tabs={[
           { id: 'today', label: 'Hôm nay' },
           { id: 'cal', label: 'Lịch' },
-          { id: 'journey', label: 'Hành trình' },
+          { id: 'journey', label: '10 Leap' },
         ]}
       />
       {sub === 'today' ? <LeapToday /> : sub === 'journey' ? <LeapJourney /> : <LeapCalendar />}
@@ -523,143 +491,56 @@ export function LeapScreen({ initialSub }: { initialSub?: Sub }) {
    quotes it moves together when the figure changes.
    ============================================================ */
 export function LeapDetailScreen() {
-  const { colors, radii, shadows } = useTheme();
   const ctx = useApp();
-  const { state: st } = useBaby();
+  const c = useWonder();
+  const { state } = useBaby();
   const { milestones, toggleMilestone } = useTimers();
-  const leap = st.leap;
-  const locked = leap.n >= 4 && !ctx.premium;
-  const inLeap = st.status === 'in-leap';
-  const next = D.LEAPS.find((l) => l.n === leap.n + 1) ?? null;
-
-  const skills = (leap.bloom ?? []).map((b, i) => ({ key: `leap${leap.n}-${i}`, text: b.sign }));
-  const doneCount = skills.filter((s) => milestones[s.key]).length;
-
+  const leap = ctx.route.leapNo ? D.LEAPS[ctx.route.leapNo - 1] : state.leap;
+  const n = leap.n;
+  const skills = ctx.route.stack === 'skills';
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bgCanvas }}>
-      <AppBar title={`Leap ${leap.n}`} onBack={ctx.back} />
-      <ScrollView
-        style={{ flex: 1 }}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 20, paddingBottom: 48, gap: 24 }}
-      >
-        {/* hero */}
-        <View
-          style={{
-            borderRadius: radii.lg,
-            backgroundColor: colors.bgAccentSoft,
-            paddingTop: 20,
-            paddingBottom: 12,
-            alignItems: 'center',
-          }}
-        >
-          <BongIntensity level={st.todayIntensity} size={168} />
-        </View>
-
-        <View style={{ gap: 8 }}>
-          <Tag
-            label={inLeap ? `Đang diễn ra · ngày ${st.leapDay}/${st.leapTotal}` : `Sau khoảng ${st.daysUntilLeap} ngày`}
-          />
-          <Txt serif style={{ fontSize: 34, color: colors.textPrimary }}>{leap.fullName}</Txt>
-          <Txt style={{ fontSize: 13, color: colors.textSecondary }}>
-            {D.weekRange(leap.range)} · cao điểm quanh tuần {leap.wk}
-          </Txt>
-        </View>
-
-        {/* về leap này */}
-        <View style={{ gap: 4 }}>
-          <Txt style={{ fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>Về leap này</Txt>
-          <View
-            style={[
-              { backgroundColor: colors.bgElevated, borderRadius: radii.md, paddingHorizontal: 16 },
-              shadows.card,
-            ]}
-          >
-            <RowV2
-              leading={<IconTile name="sparkle" bg={colors.activity.growth.bg} fg={colors.activity.growth.fg} size={40} icon={22} />}
-              title="Bé đang học"
-              sub={leap.skill}
-            />
-            <RowV2
-              leading={<IconTile name="heart" bg={colors.bgAccentSoft} fg={colors.iconBrand} size={40} icon={22} />}
-              title="Kéo dài"
-              sub={`Khoảng ${Math.max(1, Math.round(leap.range[1] - leap.range[0]))} tuần`}
-              trailing={
-                <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
-                  {inLeap ? `~${Math.max(0, st.leapTotal - st.leapDay)} ngày` : 'Chưa tới'}
-                </Txt>
-              }
-            />
-            <RowV2
-              leading={<IconTile name="leap" bg={colors.aiSubtle} fg={colors.iconAi} size={40} icon={22} />}
-              title="Tiếp theo"
-              sub={next ? `Leap ${next.n} · ${next.world}` : 'Đã qua hết 10 leap'}
-              trailing={
-                <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
-                  {next ? `~ tuần ${next.wk}` : '🎉'}
-                </Txt>
-              }
-            />
-          </View>
-        </View>
-
-        {/* dấu hiệu */}
-        {leap.symptoms.length ? (
-          <View style={{ gap: 12 }}>
-            <Txt style={{ fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>Dấu hiệu</Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {leap.symptoms.map((sym) => (
-                <ChipV2 key={sym} label={sym} />
-              ))}
-            </View>
-          </View>
-        ) : null}
-
-        {/* bé đang học */}
-        {skills.length ? (
-          <View style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Txt style={{ flex: 1, fontSize: 17, fontWeight: '600', color: colors.textPrimary }}>Bé đang học</Txt>
-              <Txt style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary }}>
-                {doneCount}/{skills.length} đã làm được
-              </Txt>
-            </View>
-            <Txt style={{ fontSize: 13, lineHeight: 20, color: colors.textSecondary }}>
-              Leap này mở ra kỹ năng mới. Chạm khi bé làm được để lưu lại ngày đó.
-            </Txt>
-            <View
-              style={[
-                { backgroundColor: colors.bgElevated, borderRadius: radii.md, paddingVertical: 4, paddingHorizontal: 16 },
-                shadows.card,
-              ]}
-            >
-              {skills.map((sk) => (
+    <WonderPage title={skills ? 'Kỹ năng ở Leap ' + n : 'Leap ' + n} sky="#D9F1E7" scene={sceneFor(n)}>
+      {skills ? (
+        <>
+          <Heading center>Bé đã thử cách nào?</Heading>
+          <Copy center>Mỗi bé có nhịp riêng. Chạm để lưu ngày mẹ thấy bé làm được, chạm lại để bỏ dấu.</Copy>
+          {leap.milestones.map((text, i) => {
+            const key = 'leap' + n + '-' + i;
+            return (
+              <View key={key} style={{ backgroundColor: c.card, borderRadius: 18, paddingHorizontal: 15 }}>
                 <MilestoneRow
-                  key={sk.key}
-                  text={sk.text}
-                  at={milestones[sk.key] ?? null}
-                  onToggle={() => void toggleMilestone(sk.key)}
+                  text={text}
+                  at={milestones[key] ?? null}
+                  onToggle={() => void toggleMilestone(key)}
                 />
-              ))}
-            </View>
-          </View>
-        ) : null}
-
-        {/* paywall: never shown on Hôm nay, and not while the baby is at 4-5 */}
-        {locked && st.todayIntensity < 4 ? (
-          <View style={{ backgroundColor: colors.bgAccentSoft, borderRadius: radii.md, padding: 20, gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Ic name="lock" size={20} color={colors.iconBrand} />
-              <Txt style={{ flex: 1, fontSize: 15, fontWeight: '600', lineHeight: 22, color: colors.textPrimary }}>
-                Đọc đầy đủ dấu hiệu & cách đồng hành cùng bé qua Leap {leap.n}…
-              </Txt>
-            </View>
-            <Txt style={{ fontSize: 13, color: colors.textSecondary }}>Mở khóa trọn đời {formatVnd(PREMIUM_PRICE)}</Txt>
-            <PillButton label="Mở khóa" onPress={() => ctx.openPaywall('Mở khóa Leap đầy đủ')} />
-          </View>
-        ) : null}
-      </ScrollView>
-    </View>
+              </View>
+            );
+          })}
+        </>
+      ) : (
+        <>
+          <Copy small color={c.accent}>
+            {D.weekRange(leap.range)} · Mốc dự kiến
+          </Copy>
+          <Heading size={26}>{leap.fullName}</Heading>
+          <Copy>{leap.desc}</Copy>
+          <LeapSigns leap={leap} />
+          <Row
+            title="Bé đang học gì?"
+            icon="sparkle"
+            sub={leap.skill}
+            tint={c.mint}
+            onPress={() => ctx.go('skills', n)}
+          />
+        </>
+      )}
+      {skills && (D.isSample(n, 0, state.sunny.refLeap.n) || ctx.premium) ? (
+        <Action onPress={() => ctx.go('game', n, 0)}>{'Chơi trò ' + leap.sunnyPlay[0].title.toLowerCase()}</Action>
+      ) : (
+        <Action onPress={() => ctx.go('games', n)}>Xem trò chơi ở Leap {n}</Action>
+      )}
+      <Link onPress={() => ctx.setTab('leap')}>Về lịch Leap</Link>
+    </WonderPage>
   );
 }
 

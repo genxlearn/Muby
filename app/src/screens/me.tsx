@@ -1,31 +1,10 @@
-/* ============================================================
-   SCREEN 9A Notifications · 9B Profile/Me · Muby Premium Paywall
-   Ported from project/screens/me.jsx (Muby v3).
-   Premium is a reverse trial: 7 days open automatically at signup
-   (no card, no auto-charge), then Free; unlock is a one-time
-   one-off purchase via ctx.buyPremium().
-   ============================================================ */
+import { Action, Copy, Heading, Link, Picture, Row, WonderPage, useWonder } from '../components/Wonder';
+import { useTimers } from '../state/TimerContext';
+import { ActiveTimer, dateAt } from './WonderWeek';
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
-import {
-  AppBar,
-  Banner,
-  ButtonPrimary,
-  ButtonText,
-  Card,
-  ChipV2,
-  DateField,
-  EmptyState,
-  Ic,
-  IconTile,
-  Input,
-  Tag,
-  NAV_CLEARANCE,
-  Sheet,
-  Toggle,
-} from '../components';
+import { Alert, Linking, Pressable, View } from 'react-native';
+import { ButtonPrimary, Card, ChipV2, DateField, Ic, IconTile, Input, Sheet, Toggle } from '../components';
 import type { IconName } from '../components/Icon';
-import * as D from '../data/sampleData';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
 import { formatVnd, PREMIUM_PRICE } from '../data/pricing';
 import { remindersEnabled, setRemindersEnabled } from '../data/notifications';
@@ -41,68 +20,171 @@ import { DueDateField, DUE_WINDOW_DAYS } from './onboarding';
 /* ============================================================
    9A: NOTIFICATIONS
    ============================================================ */
-function NotifGroup({ title, items }: { title: string; items: D.Notif[] }) {
-  const { colors } = useTheme();
+export function NotificationsScreen() {
+  const ctx = useApp();
+  const { baby, state: s } = useBaby();
+  const next = s.sunny.nextLeap;
+  const [confirmed, setConfirmed] = useState(false);
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    void remindersEnabled().then(setEnabled);
+  }, []);
+  const enable = async () => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await setRemindersEnabled(true, baby);
+    setBusy(false);
+    if (ok) {
+      setEnabled(true);
+      setShow(false);
+      setConfirmed(true);
+    } else ctx.toast('Chưa hẹn được. Mẹ kiểm tra quyền thông báo và thử lại nhé.');
+  };
+  if (confirmed && next && s.sunny.daysToNext != null)
+    return (
+      <WonderPage title="Lời nhắc Leap" scene={1}>
+        <Heading center>Đã hẹn ngày {dateAt(s.sunny.daysToNext - 3)}</Heading>
+        <Copy center>Muby sẽ nhắc mẹ 3 ngày trước khi Leap {next.n} dự kiến bắt đầu.</Copy>
+        <Row
+          icon="leap"
+          title={'Leap ' + next.n}
+          sub={next.fullName}
+          onPress={() => ctx.go('leapdetail', next.n)}
+        />
+        <Action onPress={() => ctx.setTab('today')}>Về Tuần này</Action>
+      </WonderPage>
+    );
+  if (show && next)
+    return (
+      <WonderPage title="Lời nhắc Leap" scene={1}>
+        <Heading center>Leap {next.n} bắt đầu khi nào?</Heading>
+        <Copy center>Dự kiến từ {s.sunny.nextDate}</Copy>
+        <Copy>Muby sẽ nhắc trước 3 ngày và vào cuối mỗi Leap. Mẹ có thể tắt trong Cài đặt.</Copy>
+        <Row
+          icon="leap"
+          title={next.fullName}
+          sub={'Xem ví dụ ở Leap ' + next.n}
+          onPress={() => ctx.go('leapdetail', next.n)}
+        />
+        <Action disabled={busy} onPress={enable}>
+          Nhắc mẹ trước 3 ngày
+        </Action>
+        <Link onPress={() => setShow(false)}>Để sau</Link>
+      </WonderPage>
+    );
+  const l = s.sunny.refLeap;
   return (
-    <View style={{ marginBottom: 24 }}>
-      <Txt style={{ fontSize: 12.5, fontWeight: '700', color: colors.textMuted, marginTop: 4, marginBottom: 8, marginHorizontal: 2 }}>
-        {title}
-      </Txt>
-      <Card pad={6}>
-        {items.map((nt, i) => (
-          <View
-            key={i}
-            style={{
-              flexDirection: 'row',
-              gap: 12,
-              alignItems: 'flex-start',
-              paddingVertical: 13,
-              paddingHorizontal: 8,
-              borderTopWidth: i ? 1 : 0,
-              borderTopColor: colors.borderSubtle,
-            }}
-          >
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bgSunken, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontSize: 19 }}>{nt.icon}</Txt>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Txt style={{ fontSize: 14, lineHeight: 20, color: colors.textPrimary }}>{nt.text}</Txt>
-              <Txt style={{ fontSize: 12, color: colors.textMuted, marginTop: 4 }}>{nt.time}</Txt>
-            </View>
-            {nt.unread ? (
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accentPrimary, marginTop: 6 }} />
-            ) : null}
-          </View>
-        ))}
-      </Card>
-    </View>
+    <WonderPage title="Tin của bé" scene={1}>
+      <Row
+        icon="leap"
+        title={'Leap ' + s.leap.n}
+        sub={s.leap.fullName}
+        onPress={() => ctx.go('leapdetail', s.leap.n)}
+      />
+      <Row icon="play" title={l.sunnyPlay[0].title} sub="Chơi cùng bé" onPress={() => ctx.go('game', l.n, 0)} />
+      <Row icon="cal" title="7 ngày tới" sub="Xem lịch dự kiến" onPress={() => ctx.go('week')} />
+      {next && (s.sunny.daysToNext ?? 0) > 3 && !enabled && (
+        <Row
+          icon="bell"
+          title={'Hẹn nhắc trước Leap ' + next.n}
+          sub="Trước mốc dự kiến 3 ngày"
+          onPress={() => setShow(true)}
+        />
+      )}
+      <Row
+        icon="bell"
+        title="Cài đặt lời nhắc"
+        sub={enabled ? 'Đã bật nhắc lịch Leap' : 'Thay đổi thông báo'}
+        onPress={() => ctx.go('settings')}
+      />
+      <Link onPress={() => ctx.setTab('today')}>Về Tuần này</Link>
+    </WonderPage>
   );
 }
 
-export function NotificationsScreen() {
-  const { colors } = useTheme();
+export function ToolsScreen() {
   const ctx = useApp();
-  const { NOTIFS } = D;
-  const empty = NOTIFS.today.length === 0 && NOTIFS.earlier.length === 0;
   return (
-    <View style={{ flex: 1 }}>
-      <AppBar title="Thông báo" onBack={ctx.back} />
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 }}>
-        {empty ? (
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            <EmptyState emotion="happy" onesie="orange" heading="Hết rồi" helper="Dành chút thời gian cho mama nhé ☕" />
-          </View>
-        ) : (
-          <>
-            {NOTIFS.today.length > 0 ? <NotifGroup title="Hôm nay" items={NOTIFS.today} /> : null}
-            {NOTIFS.earlier.length > 0 ? <NotifGroup title="Trước đó" items={NOTIFS.earlier} /> : null}
-            <Txt style={{ textAlign: 'center', paddingVertical: 16, color: colors.textMuted, fontSize: 13 }}>
-              Hết rồi. Dành chút thời gian cho mama nhé ☕
-            </Txt>
-          </>
-        )}
-      </ScrollView>
-    </View>
+    <WonderPage
+      title="Tiện ích chăm bé"
+      sky="#D1EFE2"
+      gap={8}
+      hero={
+        <View style={{ alignItems: 'center' }}>
+          <Bong size={150} emotion="happy" onesie="orange" />
+        </View>
+      }
+    >
+      <ActiveTimer />
+      <Row
+        icon="growth"
+        title="Số đo của bé"
+        sub="Cân nặng, chiều cao và vòng đầu"
+        onPress={() => ctx.go('growth')}
+      />
+      <Row
+        icon="plus"
+        title="Ghi nhanh"
+        sub="Cữ ăn, giấc ngủ, tã và tâm trạng"
+        onPress={() => ctx.openSheet('quicklog')}
+      />
+      <Row icon="edit" title="Nhật ký của bé" sub="Xem lại các lần đã ghi" onPress={() => ctx.go('history')} />
+      <Row icon="sun" title="Ăn, chơi và ngủ" sub="Tìm hiểu EASY" onPress={() => ctx.go('easy')} />
+      <Row
+        icon="music"
+        title="Âm thanh dỗ bé"
+        sub="Chọn âm và hẹn tắt"
+        onPress={() => ctx.openSheet('soothing')}
+      />
+      <Row icon="bottle" title="Đếm giờ bú mẹ" sub="Bên trái và bên phải" onPress={() => ctx.go('feedtimer')} />
+      <Row icon="moon" title="Đếm giờ ngủ" onPress={() => ctx.go('sleeptimer')} />
+    </WonderPage>
+  );
+}
+
+export function BenefitsScreen() {
+  const ctx = useApp();
+  return (
+    <WonderPage title="Muby Premium" scene={2} sky="#E6D8FF">
+      <Heading center>
+        {ctx.purchased
+          ? 'Premium đã mở khóa'
+          : ctx.trial
+            ? 'Còn ' + ctx.trial.daysLeft + ' ngày dùng thử'
+            : 'Đã hết 7 ngày dùng thử'}
+      </Heading>
+      <Copy center>
+        {ctx.purchased
+          ? 'Đã mở trọn bộ nội dung. Mẹ không cần thanh toán thêm.'
+          : ctx.trial
+            ? 'Đến ' +
+              new Date(ctx.trial.endsAt).toLocaleString('vi-VN', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              }) +
+              ', Muby tự về gói miễn phí. Mẹ không mất phí.'
+            : 'Mẹ vẫn xem được lịch Leap và chơi trò miễn phí. Hồ sơ và các lần ghi vẫn còn trên máy.'}
+      </Copy>
+      <Row icon="play" title="30 trò theo Leap" sub="Xem hướng dẫn từng bước" onPress={() => ctx.go('catalog')} />
+      <Row
+        icon="music"
+        title="Âm thanh dỗ bé"
+        sub="Chọn âm thanh và hẹn tắt"
+        onPress={() => ctx.openSheet('soothing')}
+      />
+      <Row icon="sparkle" title="Thư viện" sub="Đọc các bài theo chủ đề" onPress={() => ctx.go('library')} />
+      {!ctx.purchased && (
+        <Action onPress={() => ctx.openPaywall('Mở khóa trọn bộ nội dung')}>
+          {'Mua một lần · ' + (ctx.storePrice ?? formatVnd(PREMIUM_PRICE))}
+        </Action>
+      )}
+      <Link onPress={() => ctx.setTab('today')}>Về Tuần này</Link>
+    </WonderPage>
   );
 }
 
@@ -113,7 +195,17 @@ function SettingsGroup({ title, children }: { title: string; children: React.Rea
   const { colors } = useTheme();
   return (
     <View style={{ marginBottom: 24 }}>
-      <Txt style={{ fontSize: 12.5, fontWeight: '700', color: colors.textMuted, marginTop: 4, marginBottom: 8, marginHorizontal: 2, letterSpacing: 0.3 }}>
+      <Txt
+        style={{
+          fontSize: 12.5,
+          fontWeight: '700',
+          color: colors.textMuted,
+          marginTop: 4,
+          marginBottom: 8,
+          marginHorizontal: 2,
+          letterSpacing: 0.3,
+        }}
+      >
         {title}
       </Txt>
       <Card pad={6}>{children}</Card>
@@ -175,15 +267,16 @@ function SettingRow({
 /* ============================================================
    9B: PROFILE / ME
    ============================================================ */
-export function MeScreen() {
+export function MeScreen({ settings = false }: { settings?: boolean }) {
   const { colors, radii } = useTheme();
   const ctx = useApp();
   const lock = useLock();
   const { baby, displayName, state: st, saveBaby, deleteAll } = useBaby();
   const logs = useLogs();
+  const timers = useTimers();
   const [reminders, setReminders] = useState(false);
-  const [sheet, setSheet] = useState<null | 'baby' | 'units' | 'terms'>(null);
-  const [units, setUnits] = useState('kg · cm');
+  const [sheet, setSheet] = useState<null | 'baby' | 'units' | 'face' | 'terms'>(null);
+  const units = ctx.imperial ? 'lb · in' : 'kg · cm';
   const [babyName, setBabyName] = useState(displayName);
   const [babyDob, setBabyDob] = useState(baby ? formatDobDisplay(baby.dob) : '');
   const [babyDue, setBabyDue] = useState(baby?.dueDate ? formatDobDisplay(baby.dueDate) : '');
@@ -192,17 +285,18 @@ export function MeScreen() {
   const dobOk = parseDobInput(babyDob);
   const dueIso = parseDueDateInput(babyDue);
   const dueFar =
-    !!dobOk && !!dueIso &&
+    !!dobOk &&
+    !!dueIso &&
     Math.abs(new Date(dueIso).getTime() - new Date(dobOk).getTime()) > DUE_WINDOW_DAYS * 86400000;
   const dueErr =
     babyDue.length >= 8 && !dueIso
-      ? 'Ngày dự sinh chưa đúng. Mama nhập dạng DD/MM/YYYY nhé'
+      ? 'Nhập ngày dự sinh theo dạng ngày/tháng/năm, ví dụ 05/08/2026.'
       : dueFar
-        ? 'Ngày dự sinh thường chỉ cách ngày sinh vài tuần. Mama kiểm tra lại nhé'
+        ? 'Ngày dự sinh cách ngày sinh hơn 120 ngày. Kiểm tra lại cả hai ngày.'
         : '';
 
   const openBabySheet = () => {
-    setBabyName(baby?.name || displayName);
+    setBabyName(baby?.name || '');
     setBabyDob(baby ? formatDobDisplay(baby.dob) : '');
     setBabyDue(baby?.dueDate ? formatDobDisplay(baby.dueDate) : '');
     setBabyGender(baby?.gender ?? '');
@@ -212,14 +306,19 @@ export function MeScreen() {
   const saveBabySheet = async () => {
     const dobIso = parseDobInput(babyDob);
     if (!dobIso) return;
-    await saveBaby({
-      name: babyName.trim(),
-      dob: dobIso,
-      gender: babyGender,
-      dueDate: dueIso ?? undefined,
-    });
+    try {
+      await saveBaby({
+        name: babyName.trim(),
+        dob: dobIso,
+        gender: babyGender,
+        dueDate: dueIso ?? undefined,
+      });
+    } catch {
+      ctx.toast('Chưa lưu được hồ sơ. Mẹ thử lại nhé.');
+      return;
+    }
     setSheet(null);
-    ctx.toast('Đã lưu. Mọi dự báo đã tính lại theo bé 💚');
+    ctx.toast('Đã lưu hồ sơ và cập nhật lịch Leap.');
   };
 
   /* The switch shows what is actually scheduled, so it has to be read
@@ -227,7 +326,7 @@ export function MeScreen() {
      on while nothing was scheduled at all. */
   useEffect(() => {
     let alive = true;
-    remindersEnabled().then((on) => alive && setReminders(on));
+    remindersEnabled().then(on => alive && setReminders(on));
     return () => {
       alive = false;
     };
@@ -237,16 +336,18 @@ export function MeScreen() {
     const next = !reminders;
     const ok = await setRemindersEnabled(next, baby);
     if (!ok) {
-      ctx.toast('Mama bật thông báo cho Muby trong Cài đặt máy nhé 💛');
+      ctx.toast(
+        next ? 'Chưa hẹn được. Kiểm tra quyền thông báo và thử lại.' : 'Chưa tắt được lời nhắc. Mẹ thử lại nhé.',
+      );
       return;
     }
     setReminders(next);
     if (!next) {
-      ctx.toast('Đã tắt nhắc leap.');
+      ctx.toast('Đã tắt nhắc lịch Leap.');
     } else if (!baby) {
-      ctx.toast('Đã bật. Thêm ngày sinh của bé là Muby biết nhắc khi nào 💛');
+      ctx.toast('Thêm ngày sinh để nhận lịch nhắc.');
     } else {
-      ctx.toast('Đã bật. Muby sẽ nhắc trước mỗi leap 3 ngày 💚');
+      ctx.toast('Muby sẽ nhắc trước khoảng 3 ngày và vào cuối mỗi Leap.');
     }
   };
 
@@ -254,10 +355,11 @@ export function MeScreen() {
     const next = !lock.faceIdEnabled;
     const ok = await lock.setFaceIdEnabled(next);
     if (!ok) {
-      ctx.toast('Chưa bật được Face ID. Mama thử lại nhé.');
+      ctx.toast('Chưa bật được Face ID. Hãy thử lại.');
       return;
     }
-    ctx.toast(next ? 'Đã bật Face ID 💚' : 'Đã tắt Face ID. Mở Muby là vào thẳng nhé.');
+    setSheet(null);
+    ctx.toast(next ? 'Đã bật Face ID.' : 'Đã tắt khóa ứng dụng.');
   };
 
   /* Everything is on this phone, so this is the only way out. Premium is
@@ -265,7 +367,7 @@ export function MeScreen() {
   const eraseEverything = () => {
     Alert.alert(
       'Xoá toàn bộ dữ liệu?',
-      'Hồ sơ bé, nhật ký, số đo và cột mốc trên máy này sẽ mất hẳn, không lấy lại được. Muby Premium thì vẫn còn.',
+      'Hồ sơ bé, nhật ký, số đo, đồng hồ, lời nhắc và cột mốc trên máy này sẽ mất hẳn, không lấy lại được. Muby Premium thì vẫn còn.',
       [
         { text: 'Thôi', style: 'cancel' },
         {
@@ -273,265 +375,312 @@ export function MeScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              if (!(await setRemindersEnabled(false, baby))) throw new Error('reminders');
+              await timers.clearBabyData();
               await logs.clearAll();
               await deleteAll();
             } catch {
-              ctx.toast('Chưa xoá được. Mama thử lại nhé.');
+              ctx.toast('Chưa xoá được. Hãy thử lại.');
               return;
             }
             ctx.goFlow('onboard', { obStep: 'ob1' });
           },
         },
-      ]
+      ],
     );
   };
 
   return (
     <View style={{ flex: 1 }}>
-    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 6, paddingHorizontal: 20, paddingBottom: NAV_CLEARANCE }}>
-      {/* E1 opens centred on the pair the app is for, with the three
-          numbers that say how far they have come. */}
-      <View style={{ alignItems: 'center', gap: 8, marginBottom: 20 }}>
-        <BongFace emotion="happy" size={88} ring />
-        <Txt serif style={{ fontSize: 28, color: colors.textPrimary }}>Mama & {displayName}</Txt>
-        <Txt style={{ fontSize: 13, color: colors.textSecondary, textAlign: 'center' }}>
-          {displayName}
-          {baby?.dob ? ` · sinh ${formatDobDisplay(baby.dob)}` : ''} · {st.ageLabel}
-        </Txt>
-        <Pressable
-          onPress={openBabySheet}
-          accessibilityRole="button"
-          style={{
-            marginTop: 4,
-            paddingVertical: 8,
-            paddingHorizontal: 16,
-            minHeight: 40,
-            justifyContent: 'center',
-            borderRadius: radii.full,
-            borderWidth: 1,
-            borderColor: colors.accentPrimary,
-          }}
-        >
-          <Txt style={{ fontSize: 13, fontWeight: '600', color: colors.textBrand }}>Sửa thông tin bé</Txt>
-        </Pressable>
-      </View>
-
-      <Card pad={16} style={{ marginBottom: 20 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {[
-            { n: String(logs.logs.length), label: 'Lần ghi' },
-            { n: String(Math.floor(st.ageWeeksFrac)), label: 'Tuần tuổi' },
-            { n: String(st.leap.n), label: 'Leap' },
-          ].map((c, i) => (
-            <React.Fragment key={c.label}>
-              {i > 0 ? <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: colors.borderSubtle }} /> : null}
-              <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-                <Txt style={{ fontSize: 22, fontWeight: '600', color: colors.textPrimary }}>{c.n}</Txt>
-                <Txt style={{ fontSize: 12, color: colors.textSecondary }}>{c.label}</Txt>
+      {!settings ? (
+        <WonderPage
+          title="Hồ sơ của bé"
+          gap={10}
+          hero={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 10 }}>
+              <BongFace size={74} />
+              <View style={{ flex: 1 }}>
+                <Heading size={22}>{displayName}</Heading>
+                <Copy small>{st.ageWeeks ? st.ageWeeks + ' tuần tuổi' : st.ageLabel}</Copy>
               </View>
-            </React.Fragment>
-          ))}
-        </View>
-      </Card>
-
-      {/* Premium / trial state */}
-      {ctx.purchased ? (
-        <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 11, paddingHorizontal: 16, minHeight: 44, borderRadius: 999, backgroundColor: colors.accentSoftBg, marginBottom: 24 }}>
-          <Ic name="check" size={17} sw={2.6} color={colors.accentPrimary} />
-          <Txt style={{ fontWeight: '700', fontSize: 14, color: colors.textPrimary }}>Muby Premium ✓</Txt>
-        </View>
-      ) : (
-        <>
-          {ctx.trial ? (
-            <Banner icon="✨" tone="ai" style={{ marginBottom: 12 }}>
-              <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 20 }}>
-                7 ngày đầu: mọi thứ đang mở · còn <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>{ctx.trial.daysLeft} ngày</Txt> · sau đó về gói Miễn phí, không trừ tiền 💛
-              </Txt>
-            </Banner>
-          ) : null}
-          <View style={{ borderRadius: radii.xl, overflow: 'hidden', backgroundColor: colors.textPrimary, padding: 20, marginBottom: 24 }}>
-            <View style={{ position: 'absolute', right: 12, bottom: 0 }}>
-              <Bong emotion="excited" onesie="orange" size={92} />
+              <Link onPress={openBabySheet}>Chỉnh sửa</Link>
             </View>
-            <Txt serif style={{ fontSize: 22, fontWeight: '600', color: colors.bgCanvas }}>Muby Premium</Txt>
-            <Txt style={{ fontSize: 13.5, color: colors.bgCanvas, opacity: 0.7, marginTop: 4, fontWeight: '600' }}>{formatVnd(PREMIUM_PRICE)} · Một lần · Trọn đời</Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
-              {/* Read off the paywall's own list. These two used to be
-                  written out separately and had already drifted: the card
-                  still offered family sync after the paywall dropped it. */}
-              {PAYWALL_BENEFITS.map(([, p]) => (
-                <View key={p} style={{ backgroundColor: colors.bgCanvas + '33', borderWidth: 1, borderColor: colors.bgCanvas + '4D', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999 }}>
-                  <Txt style={{ fontSize: 11.5, fontWeight: '600', color: colors.bgCanvas }}>{p}</Txt>
+          }
+        >
+          <Row
+            icon="bell"
+            title="Tin của bé"
+            sub="Nhắc lịch và gợi ý theo Leap"
+            onPress={() => ctx.go('notifications')}
+          />
+          <Row
+            icon="heart"
+            title="Tiện ích chăm bé"
+            sub="Nhật ký, số đo, đếm giờ và dỗ bé"
+            onPress={() => ctx.go('tools')}
+          />
+          <Row
+            icon="sparkle"
+            title="Thư viện"
+            sub="Bài đọc về ăn, ngủ và chơi"
+            onPress={() => ctx.go('library')}
+          />
+          <Row
+            icon="crown"
+            title="Muby Premium"
+            sub={
+              ctx.purchased
+                ? 'Đã mở khóa'
+                : ctx.trial
+                  ? 'Còn ' + ctx.trial.daysLeft + ' ngày dùng thử'
+                  : 'Xem quyền lợi và thời gian dùng thử'
+            }
+            onPress={() =>
+              ctx.premium || ctx.trialUsed
+                ? ctx.go('benefits')
+                : ctx.openPaywall('Thêm trò cho từng Leap', () => ctx.go('catalog'), 'Chọn trò chơi')
+            }
+          />
+          <Row
+            icon="me"
+            title="Cài đặt"
+            sub="Giao diện, bảo mật và thông báo"
+            onPress={() => ctx.go('settings')}
+          />
+          <Link onPress={() => ctx.setTab('today')}>Về Tuần này</Link>
+        </WonderPage>
+      ) : (
+        <WonderPage title="Cài đặt" sky="#E3DFFF">
+          {/* Security */}
+          <SettingsGroup title="Bảo mật">
+            {lock.faceIdSupported ? (
+              <SettingRow
+                first
+                icon="shield"
+                label="Khoá Muby bằng Face ID"
+                sub="Mở khóa khi vào ứng dụng"
+                right={
+                  <Toggle
+                    on={lock.faceIdEnabled}
+                    onPress={() => (lock.faceIdEnabled ? void toggleFaceId() : setSheet('face'))}
+                  />
+                }
+              />
+            ) : (
+              <SettingRow
+                first
+                icon="shield"
+                label="Khoá Muby bằng Face ID"
+                sub="Thiết bị này chưa hỗ trợ Face ID / vân tay"
+              />
+            )}
+          </SettingsGroup>
+
+          {/* Settings: the frame keeps reminders, units and the theme together */}
+          <SettingsGroup title="Cài đặt">
+            <SettingRow
+              first
+              icon="bell"
+              label="Nhắc lịch Leap"
+              sub="Trước và cuối mỗi Leap"
+              right={<Toggle on={reminders} onPress={toggleReminders} />}
+            />
+            <SettingRow
+              icon="growth"
+              tint={colors.activity.growth}
+              label="Đơn vị đo"
+              onPress={() => setSheet('units')}
+              right={<Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{units}</Txt>}
+            />
+            <SettingRow
+              icon="moon"
+              label="Giao diện"
+              onPress={() => setSheet('units')}
+              sub={ctx.themePref === 'auto' ? 'Theo thiết bị' : dark ? 'Tối' : 'Sáng'}
+              right={<Ic name="chevron" size={19} />}
+            />
+          </SettingsGroup>
+
+          {/* About */}
+          <SettingsGroup title="Về Muby">
+            <SettingRow
+              first
+              icon="heart"
+              tint={colors.activity.feed}
+              label="Đánh giá Muby"
+              sub="Chỉ có trên App Store"
+              onPress={() =>
+                void Linking.openURL('https://apps.apple.com/app/id6844614621?action=write-review').catch(() =>
+                  ctx.toast('Chưa mở được App Store.'),
+                )
+              }
+              right={<Ic name="chevron" size={18} color={colors.textMuted} />}
+            />
+            <SettingRow
+              icon="shield"
+              label="Điều khoản & Quyền riêng tư"
+              sub="Dữ liệu của bé là của bạn"
+              onPress={() => setSheet('terms')}
+              right={<Ic name="chevron" size={18} color={colors.textMuted} />}
+            />
+            {/* Signing out used to sit here. There is no account to sign out
+            of now, and this is the row that takes its place: the only way
+            to get the baby's data off the phone from inside the app. */}
+            <SettingRow
+              icon="edit"
+              tint={{ bg: colors.bgAccentSoft, fg: colors.accentPrimary }}
+              label="Xoá toàn bộ dữ liệu"
+              sub="Trên máy này, không lấy lại được"
+              onPress={eraseEverything}
+              right={<Ic name="chevron" size={18} color={colors.textMuted} />}
+            />
+          </SettingsGroup>
+          {/* In a release build this is just the version. Tapping it opened the
+          internal design-system screen, which shipped to the App Store and
+          to every mother who happened to press the label. */}
+          {__DEV__ ? (
+            <Pressable onPress={() => ctx.go('designsystem')} style={{ alignSelf: 'center', padding: 6 }}>
+              <Txt style={{ textAlign: 'center', color: colors.textMuted, fontSize: 12 }}>Muby · 1.0.0</Txt>
+            </Pressable>
+          ) : (
+            <Txt style={{ textAlign: 'center', color: colors.textMuted, fontSize: 12, paddingVertical: 6 }}>
+              Muby · 1.0.0
+            </Txt>
+          )}
+        </WonderPage>
+      )}
+
+      {/* --- Sheets --- */}
+      {/* E3: the sheet names the baby in its title and goes straight to the
+        fields. The avatar that used to sit on top is already on the screen
+        behind it, and it pushed the save button off a small phone. */}
+      <Sheet
+        open={sheet === 'baby'}
+        onClose={() => setSheet(null)}
+        height="81%"
+        title={`Thông tin của ${displayName}`}
+      >
+        <View style={{ gap: 14, paddingTop: 6 }}>
+          <Input label="Tên bé · không bắt buộc" value={babyName} onChange={setBabyName} placeholder="VD: Bống" />
+          <DateField
+            label="Ngày sinh"
+            value={babyDob}
+            onChange={setBabyDob}
+            error={
+              babyDob.length >= 8 && !dobOk
+                ? 'Nhập ngày sinh của bé từ hôm nay trở về trước, trong vòng 5 năm.'
+                : ''
+            }
+            minDate={new Date(Date.now() - 5 * 365 * 86400000)}
+            maxDate={new Date()}
+          />
+          {/* OB2 asks for this and then nothing could change it again -
+            which also meant a mother who skipped it could never see a
+            percentile, since that needs the baby's sex. */}
+          <View>
+            <Txt style={{ fontSize: 13.5, fontWeight: '600', color: colors.textSecondary, marginBottom: 7 }}>
+              Giới tính (không bắt buộc)
+            </Txt>
+            <View style={{ flexDirection: 'row', gap: 9 }}>
+              {['Bé gái', 'Bé trai', 'Chưa rõ'].map(g => (
+                <View key={g} style={{ flex: 1 }}>
+                  <ChipV2 label={g} selected={babyGender === g} onPress={() => setBabyGender(g)} />
                 </View>
               ))}
             </View>
-            <Pressable
-              onPress={() => ctx.openPaywall('Mở khóa Muby Premium')}
-              style={{ alignSelf: 'flex-start', marginTop: 16, paddingVertical: 13, paddingHorizontal: 22, minHeight: 48, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.accentPrimary }}
-            >
-              <Txt style={{ fontWeight: '700', fontSize: 15, color: '#fff' }}>Mở khóa trọn đời {formatVnd(PREMIUM_PRICE)}</Txt>
-            </Pressable>
-            <Txt style={{ fontSize: 11.5, color: colors.bgCanvas, opacity: 0.55, marginTop: 12, maxWidth: 235 }}>
-              Trả một lần. Không gia hạn. Không trừ tiền tự động.
-            </Txt>
           </View>
-        </>
-      )}
-
-      {/* The baby row that used to sit here said the same thing as the
-          header and its "Sửa thông tin bé" button, so the frame drops it. */}
-
-      {/* "Gia đình" sat here: mama listed as "Chủ tài khoản" of an account
-          that no longer exists, and "Mời bố vào cùng · Đồng bộ gia đình
-          (sắp có)", which needs the server Muby does not have. It comes
-          back when there is something to invite him to. */}
-
-      {/* Security */}
-      <SettingsGroup title="Bảo mật">
-        {lock.faceIdSupported ? (
-          <SettingRow
-            first
-            icon="shield"
-            label="Khoá Muby bằng Face ID"
-            sub="Chỉ mama mở được nhật ký của bé"
-            right={<Toggle on={lock.faceIdEnabled} onPress={toggleFaceId} />}
-          />
-        ) : (
-          <SettingRow
-            first
-            icon="shield"
-            label="Khoá Muby bằng Face ID"
-            sub="Thiết bị này chưa hỗ trợ Face ID / vân tay"
-          />
-        )}
-      </SettingsGroup>
-
-      {/* Settings: the frame keeps reminders, units and the theme together */}
-      <SettingsGroup title="Cài đặt">
-        <SettingRow first icon="bell" label="Nhắc nhẹ nhàng" sub="Báo trước mỗi leap 3 ngày" right={<Toggle on={reminders} onPress={toggleReminders} />} />
-        <SettingRow icon="growth" tint={colors.activity.growth} label="Đơn vị đo" onPress={() => setSheet('units')} right={<Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{units}</Txt>} />
-        {/* E1 labels this row "Tự động theo máy". Until she touches the
-            switch it follows the phone; flipping it pins the theme, and
-            the line underneath says which of the two she is in. */}
-        <SettingRow
-          icon="moon"
-          tint={colors.activity.sleep}
-          label="Giao diện tối"
-          sub={ctx.themePref === 'auto' ? 'Tự động theo máy' : dark ? 'Luôn bật' : 'Luôn tắt'}
-          right={<Toggle on={dark} onPress={() => ctx.setThemePref(dark ? 'light' : 'dark')} />}
-        />
-      </SettingsGroup>
-
-      {/* About */}
-      <SettingsGroup title="Về Muby">
-        <SettingRow first icon="heart" tint={colors.activity.feed} label="Đánh giá ứng dụng" onPress={() => ctx.toast('Cảm ơn mama! Chờ chút để mở App Store nhé 💛')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
-        <SettingRow icon="shield" label="Điều khoản & Quyền riêng tư" sub="Dữ liệu của bé là của bạn" onPress={() => setSheet('terms')} right={<Ic name="chevron" size={18} color={colors.textMuted} />} />
-        {/* Signing out used to sit here. There is no account to sign out
-            of now, and this is the row that takes its place: the only way
-            to get the baby's data off the phone from inside the app. */}
-        <SettingRow
-          icon="edit"
-          tint={{ bg: colors.bgAccentSoft, fg: colors.accentPrimary }}
-          label="Xoá toàn bộ dữ liệu"
-          sub="Trên máy này, không lấy lại được"
-          onPress={eraseEverything}
-          right={<Ic name="chevron" size={18} color={colors.textMuted} />}
-        />
-      </SettingsGroup>
-      {/* In a release build this is just the version. Tapping it opened the
-          internal design-system screen, which shipped to the App Store and
-          to every mother who happened to press the label. */}
-      {__DEV__ ? (
-        <Pressable onPress={() => ctx.go('designsystem')} style={{ alignSelf: 'center', padding: 6 }}>
-          <Txt style={{ textAlign: 'center', color: colors.textMuted, fontSize: 12 }}>Muby · 1.0.0</Txt>
-        </Pressable>
-      ) : (
-        <Txt style={{ textAlign: 'center', color: colors.textMuted, fontSize: 12, paddingVertical: 6 }}>
-          Muby · 1.0.0
-        </Txt>
-      )}
-    </ScrollView>
-
-    {/* --- Sheets --- */}
-    {/* E3: the sheet names the baby in its title and goes straight to the
-        fields. The avatar that used to sit on top is already on the screen
-        behind it, and it pushed the save button off a small phone. */}
-    <Sheet open={sheet === 'baby'} onClose={() => setSheet(null)} height="66%" title={`Thông tin của ${displayName}`}>
-      <View style={{ gap: 14, paddingTop: 6 }}>
-        <Input label="Tên bé" value={babyName} onChange={setBabyName} placeholder="VD: Bống" />
-        <DateField
-          label="Ngày sinh"
-          value={babyDob}
-          onChange={setBabyDob}
-          error={babyDob.length >= 8 && !dobOk ? 'Ngày sinh chưa hợp lệ. Bé cần đã chào đời và dưới 5 tuổi nhé' : ''}
-          minDate={new Date(Date.now() - 5 * 365 * 86400000)}
-          maxDate={new Date()}
-        />
-        {/* OB2 asks for this and then nothing could change it again -
-            which also meant a mother who skipped it could never see a
-            percentile, since that needs the baby's sex. */}
-        <View>
-          <Txt style={{ fontSize: 13.5, fontWeight: '600', color: colors.textSecondary, marginBottom: 7 }}>
-            Giới tính (không bắt buộc)
-          </Txt>
-          <View style={{ flexDirection: 'row', gap: 9 }}>
-            {['Bé gái', 'Bé trai', 'Chưa rõ'].map((g) => (
-              <View key={g} style={{ flex: 1 }}>
-                <ChipV2 label={g} selected={babyGender === g} onPress={() => setBabyGender(g)} />
-              </View>
-            ))}
-          </View>
-        </View>
-        <DueDateField value={babyDue} onChange={setBabyDue} error={dueErr} anchorDob={dobOk} />
-        <ButtonPrimary disabled={!dobOk || (babyDue.trim().length > 0 && !dueIso) || dueFar} onPress={saveBabySheet}>Lưu thay đổi</ButtonPrimary>
-      </View>
-    </Sheet>
-
-    <Sheet open={sheet === 'units'} onClose={() => setSheet(null)} height="38%" title="Đơn vị đo">
-      <View style={{ gap: 10, paddingTop: 6 }}>
-        {['kg · cm', 'lb · in'].map((u) => (
-          <Pressable
-            key={u}
-            onPress={() => { setUnits(u); setSheet(null); ctx.toast('Đã đổi đơn vị đo'); }}
-            style={({ pressed }) => [
-              {
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: 15,
-                paddingHorizontal: 16,
-                minHeight: 52,
-                borderRadius: radii.md,
-                backgroundColor: units === u ? colors.bgAccentSoft : colors.bgSunken,
-                borderWidth: 1.5,
-                borderColor: units === u ? colors.accentPrimary : 'transparent',
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
+          <DueDateField value={babyDue} onChange={setBabyDue} error={dueErr} anchorDob={dobOk} />
+          <ButtonPrimary
+            disabled={!dobOk || (babyDue.trim().length > 0 && !dueIso) || dueFar}
+            onPress={saveBabySheet}
           >
-            <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{u}</Txt>
-            {units === u ? <Ic name="check" size={19} sw={2.4} color={colors.accentPrimary} /> : null}
-          </Pressable>
-        ))}
-      </View>
-    </Sheet>
+            Lưu thay đổi
+          </ButtonPrimary>
+        </View>
+      </Sheet>
 
-    <Sheet open={sheet === 'terms'} onClose={() => setSheet(null)} height="62%" title="Điều khoản & Quyền riêng tư">
-      <View style={{ gap: 12, paddingTop: 4 }}>
-        <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-          <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Dữ liệu của bé là của bạn.</Txt> Mọi ghi chép (cữ ăn, giấc ngủ, đo lường, khoảnh khắc, ảnh) thuộc về bạn mãi mãi, kể cả khi không dùng Premium.
-        </Txt>
-        <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-          <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Không bán dữ liệu.</Txt> Chúng mình không chia sẻ thông tin của bạn và bé cho bên thứ ba.
-        </Txt>
-        <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-          <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Nội dung tham khảo.</Txt> Dự báo leap và gợi ý EASY mang tính tham khảo, không thay thế tư vấn y khoa. Khi lo lắng về sức khoẻ của bé, hãy hỏi bác sĩ nhi.
-        </Txt>
-        <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
-          <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Muby Premium.</Txt> 7 ngày đầu, mọi tính năng đều mở, không cần thẻ, không trừ tiền. Sau đó về gói Miễn phí. Premium là khoản mua một lần {formatVnd(PREMIUM_PRICE)}, trọn đời, không gia hạn.
-        </Txt>
-      </View>
-    </Sheet>
+      <Sheet open={sheet === 'units'} onClose={() => setSheet(null)} height="75%" title="Giao diện và đơn vị">
+        <View style={{ gap: 8, marginVertical: 12 }}>
+          <Heading size={20}>Màu giao diện</Heading>
+          {(['light', 'dark', 'auto'] as const).map((k, i) => (
+            <Row
+              key={k}
+              title={['Sáng', 'Tối', 'Theo thiết bị'][i]}
+              icon={ctx.themePref === k ? 'check' : i === 0 ? 'sun' : i === 1 ? 'moon' : 'me'}
+              tint={ctx.themePref === k ? colors.bgAccentSoft : colors.bgSunken}
+              onPress={() => ctx.setThemePref(k)}
+            />
+          ))}
+          <Heading size={20}>Đơn vị đo</Heading>
+        </View>
+        <View style={{ gap: 10, paddingTop: 6 }}>
+          {['kg · cm', 'lb · in'].map(u => (
+            <Pressable
+              key={u}
+              onPress={() => {
+                ctx.setImperial(u === 'lb · in');
+              }}
+              style={({ pressed }) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingVertical: 15,
+                  paddingHorizontal: 16,
+                  minHeight: 52,
+                  borderRadius: radii.md,
+                  backgroundColor: units === u ? colors.bgAccentSoft : colors.bgSunken,
+                  borderWidth: 1.5,
+                  borderColor: units === u ? colors.accentPrimary : 'transparent',
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
+              <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>{u}</Txt>
+              {units === u ? <Ic name="check" size={19} sw={2.4} color={colors.accentPrimary} /> : null}
+            </Pressable>
+          ))}
+          <Action onPress={() => setSheet(null)}>Xong</Action>
+        </View>
+      </Sheet>
+
+      <Sheet open={sheet === 'face'} onClose={() => setSheet(null)} height="68%" title="Bảo mật">
+        <View style={{ gap: 14 }}>
+          <Picture index={0} size={158} />
+          <Heading center>Khóa Muby bằng Face ID</Heading>
+          <Copy center>Khi mở lại Muby, mẹ có thể dùng Face ID hoặc mật mã của iPhone.</Copy>
+          <Action onPress={toggleFaceId}>Bật Face ID</Action>
+          <Link onPress={() => setSheet(null)}>Để sau</Link>
+        </View>
+      </Sheet>
+      <Sheet
+        open={sheet === 'terms'}
+        onClose={() => setSheet(null)}
+        height="62%"
+        title="Điều khoản & Quyền riêng tư"
+      >
+        <View style={{ gap: 12, paddingTop: 4 }}>
+          <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
+            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Dữ liệu của bé là của bạn.</Txt> Nhật ký
+            và số đo được lưu trên máy này. Mẹ vẫn xem và ghi thêm khi hết thời gian dùng thử.
+          </Txt>
+          <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
+            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Không bán dữ liệu.</Txt> Muby không bán
+            hoặc chia sẻ nhật ký của bé với bên thứ ba.
+          </Txt>
+          <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
+            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Nội dung tham khảo.</Txt> Lịch Leap ước
+            tính theo The Wonder Weeks. Thời điểm học kỹ năng ở mỗi bé có thể khác nhau. Nếu lo về sức khỏe của bé,
+            hãy hỏi bác sĩ.
+          </Txt>
+          <Txt style={{ fontSize: 13.5, color: colors.textSecondary, lineHeight: 22 }}>
+            <Txt style={{ fontWeight: '700', color: colors.textPrimary }}>Muby Premium.</Txt> Mẹ chọn khi nào bắt
+            đầu dùng thử miễn phí 7 ngày. Hết 7 ngày, Muby tự chuyển về gói miễn phí. Nếu muốn giữ Premium, mẹ trả
+            một lần {formatVnd(PREMIUM_PRICE)}. Không tự gia hạn.
+          </Txt>
+          <Action onPress={() => setSheet(null)}>Đã hiểu</Action>
+        </View>
+      </Sheet>
     </View>
   );
 }
@@ -539,20 +688,7 @@ export function MeScreen() {
 /* ============================================================
    MUBY PREMIUM PAYWALL (one-time purchase)
    ============================================================ */
-/* E2 names each benefit by what it gives, in one short line under the
-   title, and marks it with a drawn tile rather than an emoji. */
-const PAYWALL_BENEFITS: [IconName, string, string][] = [
-  ['sparkle', '10 leaps đầy đủ', 'Dấu hiệu & cách đồng hành từng leap'],
-  ['sun', 'Sunny Play từng bước', 'Trò chơi đúng kỹ năng bé đang học'],
-  ['music', '3 âm thanh dỗ bé', 'Tiếng mưa, suối, nhịp tim mẹ'],
-  /* "Đồng bộ gia đình · Sắp có" used to sit here. Syncing needs a
-     server Muby does not have, so it was a feature being sold on a
-     promise. The library is gated for real, see growth.tsx. */
-  ['sparkle', 'Thư viện đầy đủ', 'Bài đọc cho từng giai đoạn của bé'],
-];
-
 export function Paywall() {
-  const { colors, radii } = useTheme();
   const ctx = useApp();
   /* The paywall used to close itself whenever intensity >= 4, meant
      kindly: do not sell to a mother whose baby is screaming. But Restore
@@ -580,7 +716,7 @@ export function Paywall() {
          on a failure would look like something had happened. A null say
          means she backed out at Apple's sheet: the app does not talk
          over a decision she just made. */
-      if (r.ok) ctx.closePaywall();
+
       if (r.say) ctx.toast(r.say);
     } finally {
       setBusy(false);
@@ -592,96 +728,129 @@ export function Paywall() {
     setBusy(true);
     try {
       const r = await ctx.restorePremium();
-      if (r.ok) ctx.closePaywall();
+
       ctx.toast(r.say);
     } finally {
       setBusy(false);
     }
   };
 
+  const c = useWonder();
+  const [confirm, setConfirm] = useState(false);
+  useEffect(() => {
+    if (!open) setConfirm(false);
+  }, [open]);
+  const begin = async () => {
+    if (busy || !ctx.canTry) return;
+    setBusy(true);
+    try {
+      if (await ctx.startTrial()) setConfirm(true);
+      else ctx.toast('Thời gian dùng thử đã hết.');
+    } catch {
+      ctx.toast('Chưa thể bắt đầu dùng thử. Mẹ thử lại nhé.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const close = () => {
+    if (!busy) ctx.closePaywall();
+  };
   return (
-    <Sheet open={open} onClose={ctx.closePaywall} height="88%">
-      {/* E2 leads with the mark, the name and one line on what the app
-          becomes - not with Bống, who sells nothing here. */}
-      <View style={{ alignItems: 'center', paddingTop: 2 }}>
-        <View style={{ width: 64, height: 64, borderRadius: radii.lg, backgroundColor: colors.accentPrimary, alignItems: 'center', justifyContent: 'center' }}>
-          <Ic name="crown" size={30} sw={2} color="#fff" />
+    <Sheet open={open} onClose={close} height="94%" title="Muby Premium">
+      {open && (
+        <View style={{ gap: 17, paddingBottom: 16 }}>
+          <Picture index={confirm ? 2 : 5} size={confirm ? 214 : 170} />
+          {confirm && ctx.trial ? (
+            <>
+              <Heading center>Đã mở Premium</Heading>
+              <Copy center color={c.teal}>
+                Mẹ có 7 ngày để thử
+              </Copy>
+              <Copy center>
+                Đến{' '}
+                {new Date(ctx.trial.endsAt).toLocaleString('vi-VN', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+                , Muby tự về gói miễn phí. Mẹ không mất phí.
+              </Copy>
+              <Action
+                onPress={() => {
+                  const resume = ctx.paywall?.resume;
+                  close();
+                  resume?.();
+                }}
+              >
+                {ctx.paywall?.action ?? 'Tiếp tục'}
+              </Action>
+              <Link
+                onPress={() => {
+                  close();
+                  ctx.setTab('today');
+                }}
+              >
+                Về Tuần này
+              </Link>
+            </>
+          ) : (
+            <>
+              <Heading center>{ctx.paywall?.title}</Heading>
+              {!ctx.premiumReady && (
+                <Copy center>Chưa đọc được trạng thái Premium. Đóng rồi mở lại để thử lại.</Copy>
+              )}
+              {ctx.canTry && (
+                <Copy center color={c.violet}>
+                  Dùng thử 7 ngày khi mẹ sẵn sàng
+                </Copy>
+              )}
+              {(['play', 'music', 'sparkle'] as const).map((k, i) => (
+                <View key={k} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                  <Ic name={k} size={21} color={c.violet} />
+                  <View style={{ flex: 1 }}>
+                    <Copy>
+                      {
+                        [
+                          '30 trò chơi có hướng dẫn từng bước',
+                          'Thêm 3 âm thanh dỗ bé',
+                          'Đọc trọn bộ bài trong Thư viện',
+                        ][i]
+                      }
+                    </Copy>
+                  </View>
+                </View>
+              ))}
+              <Copy center small>
+                {ctx.canTry
+                  ? 'Hết 7 ngày, Muby về gói miễn phí. Không tự động thu tiền.'
+                  : ctx.trialUsed
+                    ? 'Đã hết 7 ngày dùng thử. Mua một lần để mở lại toàn bộ nội dung.'
+                    : 'Trả một lần, không tự gia hạn.'}
+              </Copy>
+              {ctx.canTry && (
+                <Action disabled={busy} onPress={begin}>
+                  Bắt đầu 7 ngày miễn phí
+                </Action>
+              )}
+              <ButtonPrimary
+                disabled={busy || !ctx.premiumReady}
+                onPress={buy}
+                style={{ backgroundColor: ctx.canTry ? c.lilac : '#B63746', shadowOpacity: 0 }}
+              >
+                <Txt style={{ color: ctx.canTry ? c.violet : '#fff', fontSize: 16, fontWeight: '600' }}>
+                  Mua một lần · {shownPrice}
+                </Txt>
+              </ButtonPrimary>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+                <Link onPress={close}>Để sau</Link>
+                <Link onPress={restore}>Khôi phục giao dịch</Link>
+              </View>
+            </>
+          )}
         </View>
-        {/* The trigger line says why this opened now; the line under the
-            title says what the app becomes. They are different things, so
-            the frame's promise stays put and the trigger sits above it. */}
-        {ctx.paywall?.title ? (
-          <Txt style={{ fontSize: 12.5, fontWeight: '700', color: colors.textBrand, marginTop: 12, letterSpacing: 0.2 }}>
-            {ctx.paywall.title}
-          </Txt>
-        ) : null}
-        <Txt serif style={{ fontSize: 28, color: colors.textPrimary, marginTop: 6 }}>Muby Premium</Txt>
-        <Txt style={{ fontSize: 14, lineHeight: 21, color: colors.textSecondary, textAlign: 'center', marginTop: 6, maxWidth: 290 }}>
-          Hiểu bé sâu hơn qua từng leap, theo nhịp của mẹ con mình.
-        </Txt>
-      </View>
-
-      <Card pad={16} style={{ marginTop: 18, gap: 14 }}>
-        {PAYWALL_BENEFITS.map(([icon, t, d], i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <IconTile name={icon} bg={colors.aiTonal} fg={colors.ai} />
-            <View style={{ flex: 1 }}>
-              <Txt style={{ fontSize: 14.5, fontWeight: '700', color: colors.textPrimary }}>{t}</Txt>
-              <Txt style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 1 }}>{d}</Txt>
-            </View>
-          </View>
-        ))}
-      </Card>
-
-      {/* The one thing on sale, stated as a chosen option: there is no
-          subscription to compare it against, and that is the point. */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          marginTop: 16,
-          padding: 14,
-          borderRadius: radii.lg,
-          borderWidth: 1.5,
-          borderColor: colors.accentPrimary,
-          backgroundColor: colors.bgAccentSoft,
-        }}
-      >
-        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.accentPrimary, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accentPrimary }} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Txt style={{ fontSize: 15, fontWeight: '700', color: colors.textPrimary }}>Trọn đời</Txt>
-            <Tag label="Một lần" bg={colors.bgElevated} fg={colors.textBrand} />
-          </View>
-          <Txt style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 2 }}>Không gia hạn · không trừ tiền tự động</Txt>
-        </View>
-        <Txt style={{ fontSize: 19, fontWeight: '700', color: colors.textPrimary }}>{shownPrice}</Txt>
-      </View>
-
-      <View style={{ gap: 10, marginTop: 18 }}>
-        <ButtonPrimary onPress={buy} disabled={busy}>
-          {busy ? 'Đang xử lý…' : `Mở khóa trọn đời ${shownPrice}`}
-        </ButtonPrimary>
-      </View>
-
-      <Txt style={{ textAlign: 'center', fontSize: 11.5, color: colors.textMuted, marginTop: 10, lineHeight: 17 }}>
-        Trả một lần. Không gia hạn. Không trừ tiền tự động. Kỷ niệm của bé luôn miễn phí.
-      </Txt>
-      {/* App Store requires restore to be reachable from the purchase
-          screen, and the frame puts it here beside the two policies. */}
-      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 12, paddingBottom: 10 }}>
-        <Txt
-          onPress={restore}
-          style={{ fontSize: 12.5, fontWeight: '600', color: colors.textBrand }}
-        >
-          Khôi phục giao dịch
-        </Txt>
-        <Txt style={{ fontSize: 12.5, color: colors.textMuted }}>·</Txt>
-        <Txt onPress={ctx.closePaywall} style={{ fontSize: 12.5, fontWeight: '600', color: colors.textBrand }}>Để sau</Txt>
-      </View>
+      )}
     </Sheet>
   );
 }

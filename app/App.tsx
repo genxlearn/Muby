@@ -67,7 +67,7 @@ function Shell() {
       </SafeAreaView>
       <IntensitySync />
       <ReminderSync />
-      <QuickLogSheet open={ctx.sheet === 'quicklog'} />
+      <QuickLogSheet open={ctx.sheet === 'quicklog' || ctx.sheet === 'logsleep'} />
       <SoothingSheet open={ctx.sheet === 'soothing'} />
       <Paywall />
       <Toast toast={ctx.toastVal} topInset={insets.top} />
@@ -78,7 +78,7 @@ function Shell() {
 function Splash() {
   return (
     <View style={{ flex: 1, backgroundColor: '#FFF9F4', alignItems: 'center', justifyContent: 'center' }}>
-      <Bong emotion="happy" onesie="orange" size={140} float />
+      <Bong emotion="happy" onesie="orange" size={140} staticOnly />
     </View>
   );
 }
@@ -101,12 +101,12 @@ function LockScreen() {
     /* A5. The colours used to be written in here as hex, so the lock
        screen stayed cream while the rest of the app went dark. */
     <View style={{ flex: 1, backgroundColor: colors.bgCanvas, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-      <Bong emotion="snug" onesie="lavender" size={150} float />
+      <Bong emotion="snug" onesie="lavender" size={150} />
       <Txt serif style={{ fontSize: 26, fontWeight: '600', marginTop: 18, color: colors.textPrimary }}>Muby</Txt>
       {/* The frame says who is waiting. It is the one line on this screen
           that makes unlocking feel like coming home rather than a gate. */}
       <Txt style={{ fontSize: 14.5, color: colors.textSecondary, marginTop: 6 }}>
-        Chào mama, {displayName} đang chờ nè
+        Mở khóa để xem lịch Leap của {displayName}
       </Txt>
       <View
         style={[
@@ -128,6 +128,22 @@ function LockScreen() {
   );
 }
 
+function ProfileReadError({ retry }: { retry: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgCanvas, padding: 24 }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
+        <Bong emotion="curious" onesie="sage" size={140} />
+        <Txt serif style={{ fontSize: 26, color: colors.textPrimary }}>Chưa mở được hồ sơ</Txt>
+        <Txt style={{ fontSize: 16, lineHeight: 24, textAlign: 'center', color: colors.textSecondary }}>
+          Mẹ thử tải lại để xem lịch của bé. Không cần nhập lại thông tin.
+        </Txt>
+      </View>
+      <ButtonPrimary onPress={retry}>Thử lại</ButtonPrimary>
+    </SafeAreaView>
+  );
+}
+
 /** Waits for the lock preference and the stored baby, then routes:
  *  baby on file → app · nothing yet → onboarding. */
 function Gate({ mode, pref, setThemePref }: { mode: ThemeMode; pref: ThemePref; setThemePref: (p: ThemePref) => void }) {
@@ -135,6 +151,8 @@ function Gate({ mode, pref, setThemePref }: { mode: ThemeMode; pref: ThemePref; 
   const babyApi = useBaby();
   if (!lock.ready || !babyApi.ready) return <Splash />;
   if (lock.locked) return <LockScreen />;
+  // A failed read must never invite a new profile to overwrite the stored one.
+  if (babyApi.error && !babyApi.baby) return <ProfileReadError retry={babyApi.reload} />;
 
   const initialRoute: Route = babyApi.baby
     ? { flow: 'app', tab: 'today', stack: null }

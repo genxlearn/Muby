@@ -1,0 +1,121 @@
+// node scripts/test-premium.cjs. No simulator, network or StoreKit required.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+const path = require('node:path');
+function load(name, globals={}) {
+  const filename = require.resolve('../src/data/' + name + '.ts');
+  const js = ts.transpileModule(fs.readFileSync(filename,'utf8'), {
+    compilerOptions:{target:ts.ScriptTarget.ES2022, module:ts.ModuleKind.CommonJS}
+  }).outputText;
+  const exports = {};
+  new Function('exports','require',...Object.keys(globals),js)(
+    exports, key => key.endsWith('.wav') ? path.resolve(path.dirname(filename),key) : load(path.basename(key)),
+    ...Object.values(globals));
+  return exports;
+}
+async function testAudio() {
+  let now = 0, poll, status;
+  const {SoothingPlayer, sounds, isLocked, durations} = load('soothing',{
+    Date: {now:()=>now}, setInterval: f=>{ poll=f;return 1; }, clearInterval:()=>{poll=null;}
+  });
+  assert.equal(sounds.length,4);
+  assert.equal(sounds.filter(s=>isLocked(s,false,2)).length,3);
+  assert(sounds.every(s=>!isLocked(s,true,1) && !isLocked(s,false,4)));
+  for (const {source} of sounds) {
+    const b=fs.readFileSync(source);
+    assert.equal(b.toString('ascii',0,4),'RIFF');
+    assert.equal(b.toString('ascii',8,12),'WAVE');
+    assert.equal(b.readUInt32LE(40),b.length-44);
+    assert.equal(b.readUInt32LE(24),24000);
+    const data = new Int16Array(b.buffer,b.byteOffset+44,(b.length-44)/2);
+    assert.equal(data.length,16*24000);
+    const peak=data.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+    const rms=Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length);
+    assert(peak < 21000 && rms>1400 && rms<3600);
+    assert(Math.abs(data[0]-data.at(-1))<peak*0.5);
+  }
+  const players=[], modes=[];
+  let state;
+  const audio={
+    async setAudioModeAsync(m){ modes.push(m); },
+    createAudioPlayer(source){
+      const p={source, play(){this.playing=true;},pause(){this.playing=false;},remove(){this.removed=true;},
+        addListener(type,fn){ assert.equal(type,'playbackStatusUpdate'); status=fn; return {remove(){}}; }};
+      players.push(p);return p;
+    }
+  };
+  const session=new SoothingPlayer(audio,s=>{state=s;});
+  await Promise.all([session.toggle(sounds[0]),session.toggle(sounds[1])]);
+  assert.equal(players.length,1);
+  assert.equal(players[0].source,sounds[1].source);
+  assert.equal(players[0].loop,true);
+  assert.equal(players[0].volume,0.3);
+  status({playing:true});assert.equal(state.playback.loading,false);
+  session.setVolume(40);assert.equal(players[0].volume,0.4);
+  const stale=status;
+  await session.toggle(sounds[2]);
+  assert(players[0].removed && !players[0].playing);
+  stale({playbackState:'failed'});assert(players[1].playing);
+  status({playing:true});session.onAppState(true);assert(players[1].playing);
+  session.setBackground(false);session.onAppState(true);
+  assert(players[1].removed && !poll);
+  for (const n of durations) {
+    await session.toggle(sounds[3]);status({playing:true});session.setMinutes(n);
+    now+=n*60000-1;poll();assert.equal(state.playback.seconds,1);
+    now++;poll();assert(!poll && !state.playback && players.at(-1).removed);
+  }
+  await session.toggle(sounds[0]);await session.toggle(sounds[0]);assert(!poll);
+  await session.toggle(sounds[0]);status({playbackState:'failed'});assert(state.error && !poll);
+  await session.toggle(sounds[1]);status({playing:true});
+  status({playbackState:'readyToPlay',error:'Item failed'});assert(state.error && !poll);
+  await session.toggle(sounds[2]);status({timeControlStatus:'paused'});assert(state.playback.loading);
+  status({playing:true});status({timeControlStatus:'paused',isBuffering:true});assert(state.playback);
+  status({timeControlStatus:'paused',playing:false});assert(!state.playback && !poll && players.at(-1).removed);
+  await session.toggle(sounds[0]);now+=10000;poll();assert(state.error && !poll);
+  await new SoothingPlayer(null,s=>{state=s;}).toggle(sounds[0]);assert(state.error && !state.playback);
+  assert.equal(modes.at(-1).shouldPlayInBackground,false);
+  console.log('PASS: four PCM loops, access, switches, volume, background, deadlines, cleanup, errors');
+}
+testAudio().catch(e=>{console.error(e);process.exitCode=1;});
+function testContent() {
+  const {LEAPS} = load('sampleData');
+  const {library,featured,readArticle,topics,topicStyle} = load('library');
+  const {computeBabyState} = load('leapEngine');
+  assert.equal(LEAPS.length,10);
+  const games=LEAPS.flatMap(l=>l.sunnyPlay);
+  assert.equal(games.length,30);
+  assert.equal(new Set(games.map(g=>g.title)).size,30);
+  assert.equal(new Set(games.flatMap(g=>g.steps)).size,90);
+  for(const leap of LEAPS){
+    const now = new Date(2026,0,1+leap.wk*7);
+    const s = computeBabyState('2025-12-10','2026-01-01',now);
+    assert.equal(s.sunny.refLeap.n,leap.n);
+    assert.equal(s.leap.n,leap.n);
+    assert(featured[s.leap.n]);
+    assert.equal(leap.sunnyPlay.length,3);
+    for(const g of leap.sunnyPlay)assert(g.steps.length===3 && g.steps.every(step=>step.trim().length>10));
+  }
+  const between = computeBabyState('2026-01-01',null,new Date(2026,0,1+6*7));
+  assert.equal(between.sunny.refLeap.n,1);
+  assert.equal(between.leap.n,2);
+  const all=[...library,...Object.values(featured)];
+  assert.equal(all.length,15);
+  assert.equal(new Set(all.map(a=>a.title)).size,15);
+  assert.equal(new Set(all.flatMap(a=>a.paragraphs)).size,45);
+  assert.equal(library.filter(a=>a.premium).length,2);
+  for(const t of topics.slice(1)) assert(library.some(a=>a.topic===t));
+  for(const a of all) {
+    assert(topicStyle[a.topic]);
+    assert.deepEqual(readArticle(a,true).paragraphs,a.paragraphs);
+    const free=readArticle(a,false);
+    assert.equal(free.locked,a.premium);
+    if(a.premium) {
+      assert.equal(free.paragraphs.length,2);
+      assert(free.paragraphs[1].endsWith('…'));
+      assert(!free.paragraphs.join(' ').includes(a.paragraphs[1]));
+    } else assert.deepEqual(free.paragraphs,a.paragraphs);
+  }
+  console.log('PASS: 10 leaps, 30 games, 90 steps, due date, between leaps, 15 distinct articles, previews');
+}
+testContent();

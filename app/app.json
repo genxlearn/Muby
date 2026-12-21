@@ -61,7 +61,17 @@
           }
         }
       ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": true
+        }
+      ],
       "expo-iap",
+      "./plugins/with-local-notifications",
       "expo-notifications"
     ],
     "owner": "genx-studios-team",

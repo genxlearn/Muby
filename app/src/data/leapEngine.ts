@@ -2,9 +2,9 @@
    LEAP ENGINE: derives everything age-dependent from the baby's
    real date of birth (and optional due date), so the app is correct
    for every baby. Leap timing counts from the DUE date when given;
-   brain development starts in the womb. Pure functions.
+   a missing due date means the schedule uses birth as an estimate.
    ============================================================ */
-import { BloomSkill, ForecastDay, Leap, LEAPS } from './sampleData';
+import { ForecastDay, Leap, LEAPS } from './sampleData';
 
 export interface BabyProfile {
   name: string;      // '' allowed (optional in onboarding)
@@ -15,28 +15,11 @@ export interface BabyProfile {
 
 export type LeapStatus = 'in-leap' | 'between' | 'before-first' | 'after-all';
 
-export interface DailyStat {
-  id: 'feed' | 'sleep' | 'diaper';
-  icon: string; label: string; value: string;
-  num: number; lo: number; hi: number; unit: string; range: string; note: string;
-}
-
-export interface DailyCard {
-  kind: 'fact' | 'game' | 'photo';
-  label: string;
-  text: string;
-  action: string | null;
-}
-
-/** Sunny-state engine output (next leap, blossoming skills, daily rotation). */
 export interface SunnyState {
   daysToNext: number | null;
   nextLeap: Leap | null;
   nextDate: string | null;   // 'dd/mm'
   refLeap: Leap;             // leap the sunny content refers to (current or last finished)
-  daily: DailyCard;
-  bloom: BloomSkill[];
-  prep: { signs: string[]; tips: string[] } | null;
 }
 
 export interface BabyState {
@@ -59,18 +42,7 @@ export interface BabyState {
   todayIntensity: number;    // 1..5
   forecast: ForecastDay[];
 
-  easyVariant: string;
-  easyDetail: string;
-  statRanges: StatRanges;
-  dailyStats: DailyStat[];
-  ageBracketLabel: string;
   sunny: SunnyState;
-}
-
-export interface StatRanges {
-  feed: { lo: number; hi: number; range: string };
-  sleep: { lo: number; hi: number; range: string };
-  diaper: { lo: number; hi: number; range: string };
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -162,33 +134,6 @@ export function intensityAtWeek(weekFrac: number): number {
   return 1;
 }
 
-/* ---------- age-dependent reference content ---------- */
-
-function easyFor(ageWeeks: number): { variant: string; detail: string } {
-  if (ageWeeks < 26) {
-    return { variant: 'EASY 3', detail: 'Giai đoạn này hầu hết bé theo nhịp EASY 3-4 giờ (ăn-chơi-ngủ rồi lặp lại). Nhưng mỗi bé một nhịp, nên cứ coi EASY là khung tham khảo thôi.' };
-  }
-  if (ageWeeks < 39) {
-    return { variant: 'EASY 4', detail: 'Ở 6-9 tháng, nhiều bé theo nhịp EASY 4 (chu kỳ ~4 giờ, 2-3 giấc ngày). Mỗi bé một nhịp, nên cứ coi EASY là khung tham khảo thôi.' };
-  }
-  return { variant: 'EASY 2 giấc', detail: 'Sau 9 tháng, phần lớn bé chuyển dần về 2 giấc ngày với chu kỳ thức dài hơn. Mỗi bé một nhịp, nên cứ coi EASY là khung tham khảo thôi.' };
-}
-
-function bracketFor(ageMonths: number): { label: string; b: { feed: [number, number]; sleep: [number, number]; diaper: [number, number] } } {
-  if (ageMonths < 3) return { label: 'Bé 0-3 tháng', b: { feed: [7, 12], sleep: [14, 17], diaper: [6, 10] } };
-  if (ageMonths < 6) return { label: 'Bé 3-6 tháng', b: { feed: [5, 8], sleep: [12, 16], diaper: [5, 8] } };
-  if (ageMonths < 9) return { label: 'Bé 6-9 tháng', b: { feed: [4, 6], sleep: [12, 15], diaper: [4, 7] } };
-  return { label: 'Bé trên 9 tháng', b: { feed: [3, 5], sleep: [11, 14], diaper: [4, 6] } };
-}
-
-/* magic weekly facts for the sunny daily card */
-const MAGIC: Record<number, string> = {
-  15: 'Tuần này mắt bé bắt đầu nhìn rõ ở khoảng 40cm, đúng bằng khoảng cách từ mặt mẹ lúc cho bú. Không phải ngẫu nhiên đâu 💛',
-  16: 'Não bé tuần này tạo hàng triệu kết nối mới mỗi ngày. Mỗi lần mama nói chuyện với con là một lần "xây đường" cho não bé.',
-  17: 'Bé giờ nghe được sự khác nhau giữa giọng vui và giọng mệt của mẹ. Con đang học cảm xúc qua tai đấy.',
-  18: 'Tay bé tuần này bắt đầu "biết nghe lời" hơn: con nhìn vật, rồi nhìn tay mình, rồi với tới. Cả một dây chuyền phối hợp.',
-};
-
 /* ---------- main ---------- */
 
 export function computeBabyState(dobIso: string, dueDateIso?: string | null, now: Date = new Date()): BabyState {
@@ -199,9 +144,8 @@ export function computeBabyState(dobIso: string, dueDateIso?: string | null, now
   const ageWeeks = Math.floor(ageWeeksFrac);
   const { label: ageLabel, months: ageMonths } = ageLabelFor(dobIso, now);
 
-  // Leap timing counts from the due date when provided (can be negative for
-  // babies born early who haven't reached their due date yet, clamp to 0).
-  const leapDays = dueDateIso ? Math.max(0, daysSince(dueDateIso, now)) : ageDays;
+  // Keep days before the due date in the countdown for a baby born early.
+  const leapDays = dueDateIso ? daysSince(dueDateIso, now) : ageDays;
   const leapWeeksFrac = leapDays / 7;
 
   const inLeap = LEAPS.find((lp) => leapWeeksFrac >= lp.range[0] && leapWeeksFrac <= lp.range[1]) ?? null;
@@ -240,53 +184,16 @@ export function computeBabyState(dobIso: string, dueDateIso?: string | null, now
     });
   }
 
-  const easy = easyFor(ageWeeks);
-  const { label: ageBracketLabel, b } = bracketFor(ageMonths);
-  const statRanges: StatRanges = {
-    feed: { lo: b.feed[0], hi: b.feed[1], range: `${ageBracketLabel} thường bú ${b.feed[0]}-${b.feed[1]} cữ mỗi ngày` },
-    sleep: { lo: b.sleep[0], hi: b.sleep[1], range: `${ageBracketLabel} thường ngủ ${b.sleep[0]}-${b.sleep[1]} giờ mỗi ngày` },
-    diaper: { lo: b.diaper[0], hi: b.diaper[1], range: `Bé bú đủ thường có ${b.diaper[0]}-${b.diaper[1]} tã ướt mỗi ngày` },
-  };
-  // sample "today" logs synthesized in-range for the baby's age (logging is still mock)
-  const dailyStats: DailyStat[] = [
-    { id: 'feed', icon: '🍼', label: 'Cữ ăn hôm nay', value: `${b.feed[0]} cữ · ${b.feed[0] * 92}ml`, num: b.feed[0], lo: b.feed[0], hi: b.feed[1], unit: 'cữ', range: statRanges.feed.range, note: 'Trong leap, bé có thể bú ít mỗi cữ nhưng đòi ăn nhiều lần. Bình thường thôi mama.' },
-    { id: 'sleep', icon: '🌙', label: 'Giấc ngủ hôm nay', value: `3 giấc ngày · ${b.sleep[0] + 2}g tổng`, num: b.sleep[0] + 2, lo: b.sleep[0], hi: b.sleep[1], unit: 'giờ', range: statRanges.sleep.range, note: 'Ngủ ngắn hơn trong leap là chuyện rất thường gặp.' },
-    { id: 'diaper', icon: '💧', label: 'Tã hôm nay', value: `${b.diaper[0] + 1} lần · ${b.diaper[0]} ướt, 1 bẩn`, num: b.diaper[0] + 1, lo: b.diaper[0], hi: b.diaper[1], unit: 'tã ướt', range: statRanges.diaper.range, note: 'Tã ướt đều đặn nghĩa là bé đang bú đủ. Mama cứ yên tâm.' },
-  ];
-
   /* ---- Sunny-state engine ---- */
   const refLeap = inLeap ?? last ?? leap;
-  const daysToNext = next ? Math.max(0, Math.round(next.range[0] * 7 - leapDays)) : null;
+  const daysToNext = next ? Math.max(0, Math.ceil(next.range[0] * 7 - leapDays)) : null;
   const nextStart = next && daysToNext != null ? new Date(startOfDay(now).getTime() + daysToNext * DAY_MS) : null;
   const pad2 = (n: number) => String(n).padStart(2, '0');
-  const wk = Math.floor(leapWeeksFrac);
-  const magicText = MAGIC[wk] || `Mỗi ngày tuần này, não bé đang luyện lại kỹ năng ${refLeap.skill}, cả trong lúc ngủ. Giấc ngủ ngon cũng là học đấy mama.`;
-  const bloom = refLeap.bloom ?? [];
-  const game = bloom[2] ?? bloom[0];
-  const dw = now.getDay(); // 0 = CN
-  const daily: DailyCard =
-    dw === 0
-      ? { kind: 'photo', label: '📸 Khoảnh khắc tuần này', text: 'Tuần này nhiều bé bắt đầu cười thành tiếng. Nếu bé cười, quay lại 10 giây thôi. Sau này xem lại sẽ tan chảy đó.', action: 'Lưu khoảnh khắc' }
-      : dw % 2 === 1
-        ? { kind: 'fact', label: '✨ Điều kỳ diệu hôm nay', text: magicText, action: null }
-        : { kind: 'game', label: '🎲 Trò 5 phút', text: game ? `Bé vừa học ${game.skill}. Thử: ${game.game}` : `Chơi ú òa với khăn. Con đang luyện kỹ năng ${refLeap.skill}.`, action: null };
-
   const sunny: SunnyState = {
     daysToNext,
     nextLeap: next,
     nextDate: nextStart ? `${pad2(nextStart.getDate())}/${pad2(nextStart.getMonth() + 1)}` : null,
     refLeap,
-    daily,
-    bloom,
-    prep: next
-      ? {
-          signs: next.prepSigns ?? next.symptoms.slice(0, 2).map((s) => s.toLowerCase()),
-          tips: [
-            'Tuần tới hạn chế xáo trộn lịch, hoãn việc lớn nếu được.',
-            'Sạc pin cho mama: tranh thủ ngủ bù tuần này, tuần sau con cần mẹ nhiều hơn ☕',
-          ],
-        }
-      : null,
   };
 
   return {
@@ -304,11 +211,6 @@ export function computeBabyState(dobIso: string, dueDateIso?: string | null, now
     daysUntilLeap,
     todayIntensity,
     forecast,
-    easyVariant: easy.variant,
-    easyDetail: easy.detail,
-    statRanges,
-    dailyStats,
-    ageBracketLabel,
     sunny,
   };
 }

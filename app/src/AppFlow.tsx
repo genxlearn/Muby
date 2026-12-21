@@ -1,24 +1,32 @@
-/* ============================================================
-   APP FLOW: router (MVP v2.1).
-   Tabs: today · leap · growth (Bottom Nav v2), with the
-   Ghi nhanh FAB standing apart on the right (opens the quick-log sheet).
-   Mama is a stack screen opened from the avatar in each tab's header.
-   ============================================================ */
-import React from 'react';
-import { View } from 'react-native';
+import React, { useEffect } from 'react';
+import { BackHandler, View } from 'react-native';
+import { WeekHome, SignScreen, UpcomingWeek, LeapDates } from './screens/WonderWeek';
 import { AppBar, BottomNav } from './components';
 import { Tab, useApp } from './navigation/AppContext';
 import { OnboardFlow } from './screens/onboarding';
-import { GrowthScreen, HistoryScreen, LibraryScreen, MeasureScreen } from './screens/growth';
-import { LeapDetailScreen, LeapScreen } from './screens/leap';
-import { MeScreen, NotificationsScreen } from './screens/me';
-import { EasyScreen, TodayScreen } from './screens/Today';
+import { MeasuresOverview, GrowthScreen, HistoryScreen, LibraryScreen, MeasureScreen } from './screens/growth';
+import { LeapDetailScreen, LeapCalendar } from './screens/leap';
+import { MeScreen, NotificationsScreen, ToolsScreen, BenefitsScreen } from './screens/me';
+import { EasyScreen } from './screens/easy';
 import { DesignSystemScreen } from './screens/DesignSystem';
+import { SunnyPlayScreen } from './screens/SunnyPlay';
 import { FeedTimerScreen, SleepTimerScreen } from './screens/timers';
 
 export function AppFlow() {
   const ctx = useApp();
   const { route } = ctx;
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (ctx.paywall) ctx.closePaywall();
+      else if (ctx.sheet) ctx.closeSheet();
+      else if (route.stack) ctx.back();
+      else if (route.tab !== 'today') ctx.setTab('today');
+      else return false;
+      return true;
+    });
+    return () => sub.remove();
+  }, [ctx, route]);
 
   if (route.flow === 'onboard') return <OnboardFlow />;
 
@@ -30,29 +38,52 @@ export function AppFlow() {
       library: <LibraryScreen />,
       notifications: <NotificationsScreen />,
       easy: <EasyScreen />,
-      me: (
+      sunnyplay: <SunnyPlayScreen />,
+      me: <MeScreen />,
+      settings: <MeScreen settings />,
+      tools: <ToolsScreen />,
+      benefits: <BenefitsScreen />,
+      growth: <MeasuresOverview />,
+      chart: (
         <View style={{ flex: 1 }}>
-          <AppBar title="" onBack={ctx.back} />
-          <MeScreen />
+          <AppBar onBack={ctx.back} title="Các lần đo" />
+          <GrowthScreen initialMetric={route.item === 1 ? 'height' : 'weight'} />
         </View>
       ),
+      sign: <SignScreen />,
+      skills: <LeapDetailScreen />,
+      week: <UpcomingWeek />,
+      weeks: (
+        <View style={{ flex: 1 }}>
+          <AppBar title="79 tuần đầu" onBack={ctx.back} />
+          <LeapCalendar />
+        </View>
+      ),
+      journey: <LeapDates />,
+      catalog: <SunnyPlayScreen />,
+      games: <SunnyPlayScreen />,
+      game: <SunnyPlayScreen />,
       /* Dev only, see the version label in me.tsx. */
       designsystem: __DEV__ ? <DesignSystemScreen /> : null,
       feedtimer: <FeedTimerScreen />,
       sleeptimer: <SleepTimerScreen />,
     };
-    return <View style={{ flex: 1 }}>{stacks[route.stack] ?? <TodayScreen />}</View>;
+    return (
+      <View key={route.stack} style={{ flex: 1 }}>
+        {stacks[route.stack] ?? <WeekHome />}
+      </View>
+    );
   }
 
   const tabs: Record<Tab, React.ReactNode> = {
-    today: <TodayScreen />,
-    leap: <LeapScreen />,
-    growth: <GrowthScreen />,
+    today: <WeekHome />,
+    leap: <LeapDates />,
+    play: <SunnyPlayScreen />,
   };
   return (
     <View style={{ flex: 1 }}>
-      {tabs[route.tab] ?? <TodayScreen />}
-      <BottomNav active={route.tab} onNav={(t) => ctx.setTab(t)} onFab={() => ctx.openSheet('quicklog')} />
+      {tabs[route.tab] ?? <WeekHome />}
+      <BottomNav active={route.tab} onNav={t => ctx.setTab(t)} />
     </View>
   );
 }

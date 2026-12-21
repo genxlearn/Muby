@@ -103,6 +103,8 @@ export function Sheet({
             </View>
             <Pressable
               onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Đóng"
               style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bgSunken, alignItems: 'center', justifyContent: 'center' }}
             >
               <Ic name="close" size={18} sw={2} color={colors.textSecondary} />

@@ -1,5 +1,95 @@
 # Muby — Hồ sơ bàn giao
 
+## Điểm tiếp tục mới nhất · 21/12/2026 · TestFlight 1.0.0 (16)
+
+Đức đã duyệt đưa P0, P1 và P2 theo [Figma 3.2](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=241-1465) lên TestFlight. Lúc 16:44 giờ Việt Nam, [App Store Connect](https://appstoreconnect.apple.com/apps/6844614621/testflight/ios) xác nhận bản 16 hợp lệ (`VALID`) và đang kiểm thử nội bộ (`IN_BETA_TESTING`). Chưa gửi xét duyệt beta ngoài hoặc App Store Review.
+
+[EAS Build 16](https://expo.dev/accounts/genx-studios-team/projects/muby/builds/d0ee3ae2-a78a-4727-96ca-a3cbd586ea8b) và [EAS Submit](https://expo.dev/accounts/genx-studios-team/projects/muby/submissions/c7e16dea-9607-4767-80df-7b4a9eb15582) đã hoàn tất. Nguồn là workspace `Muby-review`, HEAD `1b9cc50` cùng các thay đổi chưa commit. Không commit hoặc push.
+
+- Lần mở đầu có ba màn giới thiệu, hồ sơ chỉ cần ngày sinh. Lưu xong vào Tuần này. Lịch ưu tiên ngày dự sinh khi có. Người đã có hồ sơ vào thẳng Tuần này.
+- Ba tab là Tuần này, Lịch Leap và Chơi cùng bé. Xem `app/src/AppFlow.tsx`, `screens/WonderWeek.tsx`, `screens/SunnyPlay.tsx` và `components/Wonder.tsx`. Màn Today cũ không còn là điểm vào. Nhật ký, số đo, EASY, dỗ bé và đồng hồ nằm trong Hồ sơ → Tiện ích chăm bé.
+- Dùng thử bắt đầu khi mẹ bấm xác nhận, giữ nguyên ngày đã kích hoạt và quyền đã mua. Trò đầu của Leap hiện tại và trò Mở hộp lấy bóng ở Leap 8 được chơi miễn phí. Giữ ngoại lệ âm thanh miễn phí khi mức độ khó chịu từ 4 trở lên. Đổi đơn vị chỉ ảnh hưởng nhập và hiển thị. Dữ liệu lưu theo kg và cm.
+- Xem [UI-REVIEW.md](UI-REVIEW.md) để biết phạm vi kiểm thử. Tiếp theo kiểm tra trên iPhone thật với bản 16.
+
+## Phiên trước · 21/12/2026 · Giới thiệu và hồ sơ
+
+Đã cập nhật [luồng mở app trên Figma](https://www.figma.com/proto/MJWQvXPYVgGdwpZ2KlzuHw/Muby?page-id=208%3A768&node-id=215-602&starting-point-node-id=215%3A602) trước khi sửa code. Xem [bảng đối chiếu 2.0 và 2.1](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=224-1383). Thiết kế mới ưu tiên hiểu Leap và cách chơi. Nhật ký nằm trong Hồ sơ → Tiện ích chăm bé. Giữ quyết định dừng OTP giả, đồng bộ gia đình và Cộng đồng.
+
+Trong app, `src/screens/onboarding.tsx` có ba màn giới thiệu và hồ sơ trên máy. Chỉ cần ngày sinh. Lưu thành công mở tab Leap. Nếu đọc hồ sơ lỗi, `App.tsx` cho tải lại trước khi tạo hồ sơ mới. Máy đã có hồ sơ vẫn mở như cũ. Hai ảnh tĩnh lấy từ thiết kế nằm trong `app/assets/onboarding/`.
+
+Đã thử trên iPhone 17 giả lập, xem [UI-REVIEW.md](UI-REVIEW.md). Đợt này đưa luồng mở app vào code. Cấu trúc ba tab và cách nhóm tiện ích mới vẫn trên Figma. Khi chuyển phần điều hướng, giữ lối vào hồ sơ, biểu đồ, lịch sử và đồng hồ đang chạy. Chưa build hay submit. Giữ toàn bộ thay đổi chưa commit.
+
+## Bản trước · 19/12/2026 · TestFlight 1.0.0 (15)
+
+Lúc 10:48 giờ Việt Nam, [App Store Connect](https://appstoreconnect.apple.com/apps/6844614621/testflight/ios) xác nhận bản 15 hợp lệ (`VALID`) và đang thử nội bộ (`IN_BETA_TESTING`). Đã hoàn tất [EAS Build](https://expo.dev/accounts/genx-studios-team/projects/muby/builds/54e65424-2c0f-4ae1-a05f-f817d3a97459) và [EAS Submit](https://expo.dev/accounts/genx-studios-team/projects/muby/submissions/e6c15309-85c2-45b5-a3b5-12ec4f4f7aa3). Chưa nộp beta ngoài hoặc App Store Review.
+
+Đức duyệt gửi sau khi kiểm tra lỗi giật hình. Bản này gồm nội dung tiếng Việt mới và bản sửa bộ phát 3D dùng chung cho Bống và hoa. Nguồn là workspace `Muby-review`, HEAD `1b9cc50` kèm các thay đổi chưa commit. Không commit hoặc push.
+
+Đã tái hiện lỗi, quay lại chuyển động, kiểm tra sáng và tối trên máy ảo. Xem [UI-REVIEW.md](UI-REVIEW.md). Nên thử trên iPhone thật qua TestFlight, ưu tiên lúc Bống vẫy tay, khi vào tab Leap và lúc bật Giảm chuyển động. Các bước kiểm tra âm thanh và StoreKit trên máy thật vẫn còn.
+
+## Phiên nội dung · 19/12/2026 · đã có trong bản 15
+
+Đã cập nhật [Figma Leap 8](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=18-1195) và [bảng 10 Leap](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=175-2778) trước khi sửa giao diện. [Nguồn và cách viết](app/CONTENT.md) ghi rõ phạm vi tham khảo và các mốc ước tính.
+
+Mẹ có thể chọn từng biểu hiện để xem cách giúp bé. Đã sửa lời nhắc theo ngày dự sinh, kiểm tra bé sinh trước ngày này, thay số mẫu ở nhật ký bằng dữ liệu mẹ đã ghi. Chi tiết kiểm thử trong [UI-REVIEW.md](UI-REVIEW.md).
+
+Bản 14 trên TestFlight chưa có phần này.
+
+## Phiên trước · 18/12/2026 · TestFlight 1.0.0 (14)
+
+Lúc 22:22 giờ Việt Nam, [App Store Connect](https://appstoreconnect.apple.com/apps/6844614621/testflight/ios) xác nhận bản 14 đã vào kiểm thử nội bộ (`IN_BETA_TESTING`). Chưa gửi duyệt beta bên ngoài (`READY_FOR_BETA_SUBMISSION`).
+
+Đức đã duyệt đưa giao diện và Bống 3D lên TestFlight. [EAS Build 14](https://expo.dev/accounts/genx-studios-team/projects/muby/builds/6713bd8b-5a86-400e-8fc4-8ca534fe2778) và [EAS Submit](https://expo.dev/accounts/genx-studios-team/projects/muby/submissions/a223839b-276d-4eb8-9833-bcee3750975d) đều hoàn tất. Apple xác nhận bản 14 hợp lệ (`VALID`). Chưa gửi duyệt App Store. Nguồn là workspace `Muby-review`, HEAD `1b9cc50` kèm các thay đổi chưa commit. Không commit hoặc push.
+
+Đã xử lý và đóng cả 4 bình luận Figma sau khi kiểm tra giao diện. Xem [kết quả và số đo](UI-REVIEW.md#motion-1812) và [mẫu 3D](https://www.figma.com/design/MJWQvXPYVgGdwpZ2KlzuHw/Muby?node-id=171-283).
+
+Three.js và Sharp chỉ dùng khi tạo lại tài nguyên. Từ `app/scripts/illustrations/` chạy `npm ci --ignore-scripts`, `npm run render` rồi `node test.mjs` khi cần sửa mô hình. Giữ cả 36 tệp PNG trong `app/assets/bong/` và danh sách sinh tự động `app/src/mascot/poses.ts`. Khi phát, `Illustration.tsx` hiện ảnh tĩnh trước, chờ ít nhất 550 ms sau khi tải ảnh và đợi máy rảnh mới yêu cầu ảnh chuyển động. Phát một lượt 1,44 giây bằng Animated native. Nếu ảnh lỗi có SVG dự phòng.
+
+Đã qua preflight, TypeScript, kiểm thử Premium, IAP mô phỏng, kiểm thử tài nguyên và kiểm tra sáng/tối trên iPhone 17 giả lập. Đã trả máy ảo về Metro cũ cổng 8081. Cần kiểm tra thời gian mở nguội, cuộn và bộ nhớ trên iPhone thật với bản 14. Các bước kiểm thử âm thanh và StoreKit của bản 13 vẫn còn.
+
+## Phiên trước · 17/12/2026 · TestFlight 1.0.0 (13)
+
+Đức đã duyệt gửi ba quyền lợi Premium lên TestFlight. [EAS Build 13](https://expo.dev/accounts/genx-studios-team/projects/muby/builds/e58e7940-a418-45c6-b786-be255120a2a0) và [EAS Submit](https://expo.dev/accounts/genx-studios-team/projects/muby/submissions/4e4909b3-2f03-40aa-a749-f5df71035c86) đều hoàn tất. App Store Connect ghi nhận bản 13 hợp lệ (`VALID`). Chưa nộp App Store Review. Bản này lấy từ workspace `Muby-review`, HEAD `1b9cc50` **kèm các thay đổi chưa commit**. Không push vào origin local.
+
+Build 12 dừng khi ký vì plugin `expo-notifications` tự thêm quyền APNs. Muby chỉ hẹn lịch trên máy. Build 13 dùng `app/plugins/with-local-notifications.js` trước `expo-notifications` trong `app.json` để loại `aps-environment` khỏi cấu hình iOS. Giữ nguyên lịch nhắc và hồ sơ ký Apple. Đã kiểm tra cấu hình Expo, liên kết native, test Premium, test IAP và preflight.
+
+Lúc 15:41 giờ Việt Nam, App Store Connect xác nhận bản 13 đã vào kiểm thử nội bộ (`IN_BETA_TESTING`). Chưa gửi duyệt beta bên ngoài. Tiếp theo thử trên iPhone qua TestFlight, ưu tiên phát âm thanh khi khóa máy, hẹn tắt, nhắc lịch và mua/khôi phục Sandbox. Cần xác nhận sản phẩm IAP trên App Store Connect. Chưa có phê duyệt phát hành App Store.
+
+## Phiên trước · 16/12/2026 · ba quyền lợi Premium chờ Đức duyệt
+
+Vẫn ở `Muby-review`, HEAD `1b9cc50`. Giữ cả các thay đổi IAP chưa commit từ phiên trước. Chưa commit, push, build native, build EAS hay submit. **Chờ Đức duyệt trước khi build hoặc submit.**
+
+Đã cập nhật Figma trước khi sửa giao diện. Xem [các frame và kết quả kiểm tra](UI-REVIEW.md#premium-1612). Các ghi chú về ba lỗi Premium bên dưới mô tả tình trạng trước khi sửa.
+
+1. Dỗ bé dùng [expo-audio cho SDK 57](https://docs.expo.dev/versions/v57.0.0/sdk/audio/). Bốn tệp WAV ngoại tuyến có thể tạo lại bằng `node scripts/make-sounds.cjs` trong `app/`. Giữ shh-shh miễn phí và ngoại lệ cho ngày cường độ từ 4. Mưa, suối, nhịp tim mô phỏng mở cho Premium và dùng thử. Mặc định 30%, 15 phút, bật phát nền. Không cần quyền micro.
+2. Ghi nhanh → Sunny Play mở màn riêng. Có 30 trò, 90 bước trên 10 Leap. Giữa hai Leap, trò chơi theo Leap vừa qua. Dùng thử và Premium xem từng bước.
+3. Thư viện có 10 bài nổi bật theo Leap và 5 bài theo chủ đề. Hai bài Premium có phần xem trước. Khi quyền đổi, bài đang mở hiện đầy đủ.
+
+Trong `app/`, đã qua `node scripts/test-premium.cjs`, `node scripts/test-iap.cjs` và `./scripts/preflight.sh`. Đã soi 10 trạng thái sáng và tối trên iPhone 17 với dữ liệu mẫu. Đã trả máy ảo về Metro ban đầu cổng 8081 từ Desktop. Khi kiểm tra tiếp, trỏ Metro về đúng workspace.
+
+**Còn phải xác minh** khi có bản iOS được duyệt tích hợp `expo-audio`. Thử phát liên tục qua nhiều vòng, chuyển âm, chỉnh âm lượng, hẹn tắt khi khóa máy, bật/tắt chạy nền và gián đoạn. Bản cài hiện tại thiếu module, chỉ kiểm tra được thông báo lỗi và mô phỏng logic. Chưa thử giá, mua, khôi phục và mở lại ứng dụng với StoreKit Sandbox. B1–B7 của đợt rà soát UI cũ vẫn chờ duyệt riêng.
+
+## Phiên trước · 16/12/2026 · sau khi kiểm tra IAP và giao diện
+
+Vẫn ở `Muby-review`, HEAD `1b9cc50`. Giữ toàn bộ thay đổi chưa commit. Origin là đường dẫn local, bỏ qua lệnh push cũ. Chưa build native, build EAS hay submit. Phải chờ Đức duyệt.
+
+- Đã sửa luồng mua và khôi phục. `app/src/data/premiumRecord.ts` xếp hàng các lần ghi thử nghiệm và mua, chỉ cập nhật quyền sau khi lưu thành công. `iap.ts` đợi lưu xong mới gọi `finishTransaction`. Nếu lỗi, cho phép nhận lại giao dịch. `AppContext.tsx` dùng chung đường lưu cho mua, khôi phục và kiểm tra lúc mở app.
+- Trong `app/`, `node scripts/test-iap.cjs` và `./scripts/preflight.sh` đều qua. Test dùng StoreKit và kho lưu trữ giả lập, kể cả lỗi ghi khi bộ nhớ đệm iOS đã đổi. Chưa xác minh sản phẩm trên App Store Connect, giá từ StoreKit hoặc mua và khôi phục trong Sandbox.
+- CoreSimulator hoạt động khi truy cập ngoài sandbox. Device Hub có iPhone 17 chạy iOS 27.2, đã cài Muby. Metro cổng 8081 chạy từ `/Users/mac/Desktop/muby/Muby/app`, cùng mã màn hình nhưng khác phần IAP. Đã soi 11/12 màn cả sáng và tối, chưa vào được EASY. Đã trả giao diện về tự động. Xem [kết quả và đường vào từng màn](UI-REVIEW.md#kiem-tra-1612).
+- Figma không có ghi chú mở. Chưa sửa Figma hay mã màn hình. Bảy đề xuất B1–B7 vẫn chờ duyệt.
+
+**Ưu tiên tiếp theo** là chốt phạm vi Premium với Đức. Dỗ bé chưa phát âm thanh, Sunny Play chưa có đường vào hướng dẫn từng bước và Thư viện đang dùng chung nội dung. Cập nhật Figma trước khi sửa giao diện. Kiểm tra lại bằng Metro trỏ đúng workspace, sau đó thử mua, khôi phục và mở lại app trên Sandbox khi sản phẩm đã sẵn sàng.
+
+### Ghi chú phiên trước
+
+## Điểm tiếp tục · 16/12/2026 · Codex
+
+Bản làm việc local `Muby-review`, HEAD `1b9cc50`. Theo xác nhận của Claude, đã push đến HEAD này, bỏ qua chỉ dẫn push cũ ở dưới. Origin của bản sao là đường dẫn local. Không push vào origin này.
+
+Ba file chưa commit gồm `app/src/data/iap.ts`, `app/src/navigation/AppContext.tsx`, `app/scripts/test-iap.cjs`. Đã thêm listener, xử lý giao dịch đến muộn và chống xử lý lặp. Trong app, `node scripts/test-iap.cjs` và `./scripts/preflight.sh` đã qua. Chưa thử Sandbox.
+
+Tiếp theo kiểm tra lưu quyền thành công trước finishTransaction, thử lại CoreSimulator (lỗi connection refused), review 12 màn theo UI-REVIEW.md. Đọc SHIP-APPSTORE.md trước UI-REVIEW.md. Chưa xác minh IAP trên App Store Connect. 7 đề xuất UI chưa duyệt, cập nhật Figma trước code. Chưa được phép build EAS hay submit.
+
 Cập nhật: 16/12/2026 · Nhánh `implement-baby-wonder-weeks-expo` · HEAD `05302de`
 
 Tài liệu này đủ để một người (hoặc một agent) khác tiếp nhận dự án mà không cần hỏi lại.

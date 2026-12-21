@@ -24,7 +24,7 @@ export function EmptyState({
   const sm = size === 'sm';
   return (
     <View style={{ alignItems: 'center', paddingVertical: sm ? 18 : 40, paddingHorizontal: sm ? 16 : 24, gap: 6 }}>
-      <Bong emotion={emotion} onesie={onesie} size={sm ? 96 : 160} float={!sm} />
+      <Bong emotion={emotion} onesie={onesie} size={sm ? 96 : 160} />
       <Txt serif style={{ fontSize: sm ? 17 : 22, fontWeight: '600', color: colors.textPrimary, marginTop: 8, textAlign: 'center' }}>
         {heading}
       </Txt>

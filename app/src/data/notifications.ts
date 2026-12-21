@@ -17,7 +17,6 @@ import { LEAPS } from './sampleData';
 
 export const REMINDERS_KEY = 'bww.reminders.v1';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** How much warning a mother gets before the fussy days start. */
 const HEADS_UP_DAYS = 3;
 /** 9am local. A leap warning at 3am helps nobody. */
@@ -43,39 +42,38 @@ export interface LeapReminder {
 function anchorOf(profile: BabyProfile): Date | null {
   const iso = profile.dueDate || profile.dob;
   if (!iso) return null;
-  const d = new Date(iso);
+  const d = new Date(iso + 'T00:00:00');
   return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function atHour(base: Date, hour: number): Date {
-  const d = new Date(base);
-  d.setHours(hour, 0, 0, 0);
-  return d;
 }
 
 /** Pure: what would be scheduled for this baby, soonest first. */
 export function leapReminders(profile: BabyProfile, now: Date = new Date()): LeapReminder[] {
   const anchor = anchorOf(profile);
   if (!anchor) return [];
-  const dateAtWeek = (w: number) => new Date(anchor.getTime() + w * 7 * DAY_MS);
+  const reminderAtDay = (days: number) => {
+    const d = new Date(anchor);
+    d.setDate(d.getDate() + days);
+    d.setHours(SEND_HOUR, 0, 0, 0);
+    return d;
+  };
 
   const out: LeapReminder[] = [];
   for (const lp of LEAPS) {
-    const heads = atHour(new Date(dateAtWeek(lp.range[0]).getTime() - HEADS_UP_DAYS * DAY_MS), SEND_HOUR);
+    const heads = reminderAtDay(Math.ceil(lp.range[0] * 7) - HEADS_UP_DAYS);
     if (heads.getTime() > now.getTime()) {
       out.push({
-        title: `Leap ${lp.n} sắp tới rồi mama ơi`,
-        body: `Khoảng ${HEADS_UP_DAYS} ngày nữa bé bước vào ${lp.fullName.toLowerCase()}. Mấy hôm tới bé hay bám mẹ và ngủ không yên, là bình thường nhé 💛`,
+        title: `Leap ${lp.n} · Còn khoảng ${HEADS_UP_DAYS} ngày`,
+        body: lp.fullName + '. ' + lp.desc,
         at: heads,
       });
     }
     /* The other half of the story. A mother who only ever hears about
        the hard days does not get to see what they were for. */
-    const sunny = atHour(dateAtWeek(lp.range[1]), SEND_HOUR);
+    const sunny = reminderAtDay(Math.floor(lp.range[1] * 7));
     if (sunny.getTime() > now.getTime()) {
       out.push({
-        title: `Leap ${lp.n} dịu dần rồi`,
-        body: `Bé đang tập ${lp.skill}. Mama để ý xem con khoe gì mới nhé.`,
+        title: `Chơi cùng bé · Leap ${lp.n}`,
+        body: lp.play,
         at: sunny,
       });
     }
@@ -88,7 +86,7 @@ async function ensureChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   try {
     await Notifications.setNotificationChannelAsync('leap', {
-      name: 'Nhắc nhẹ nhàng',
+      name: 'Nhắc lịch Leap',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   } catch {}
@@ -111,18 +109,20 @@ export async function ensurePermission(): Promise<boolean> {
   }
 }
 
-export async function cancelLeapReminders(): Promise<void> {
+async function cancelLeapReminders(): Promise<boolean> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-  } catch {}
+    return true;
+  } catch { return false; }
 }
 
 /** Clears what was pending and lays down the schedule again. Called when
  *  she turns reminders on and whenever the baby's dates change, because a
  *  corrected due date moves every leap. */
-export async function syncLeapReminders(profile: BabyProfile | null): Promise<void> {
-  await cancelLeapReminders();
-  if (!profile) return;
+async function replaceSchedule(profile: BabyProfile | null): Promise<boolean> {
+  if (!await cancelLeapReminders()) return false;
+  if (!profile) return true;
+  let complete = true;
   const items = leapReminders(profile);
   for (const r of items) {
     try {
@@ -135,9 +135,18 @@ export async function syncLeapReminders(profile: BabyProfile | null): Promise<vo
         },
       });
     } catch {
-      /* One date failing is not a reason to drop the rest. */
+      complete = false;
     }
   }
+  return complete;
+}
+
+// A date edit and a settings change must never interleave two schedules.
+let pending = Promise.resolve(true);
+export function syncLeapReminders(profile: BabyProfile | null): Promise<boolean> {
+  const next = pending.then(() => replaceSchedule(profile)).catch(() => false);
+  pending = next;
+  return next;
 }
 
 export async function remindersEnabled(): Promise<boolean> {
@@ -157,7 +166,10 @@ export async function setRemindersEnabled(on: boolean, profile: BabyProfile | nu
   } catch {
     return false;
   }
-  if (on) await syncLeapReminders(profile);
-  else await cancelLeapReminders();
-  return true;
+  const ok = await syncLeapReminders(on ? profile : null);
+  if (on && !ok) {
+    await AsyncStorage.removeItem(REMINDERS_KEY).catch(() => {});
+    await syncLeapReminders(null);
+  }
+  return ok;
 }

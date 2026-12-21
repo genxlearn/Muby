@@ -1,4 +1,5 @@
 import React from 'react';
+import { Illustration } from '../mascot/Illustration';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
@@ -18,14 +19,21 @@ export function Flower({
   const { colors } = useTheme();
   const petal = color || colors.warning;
   const mid = center || colors.bgCanvas;
-  return (
-    <View style={[{ width: size, height: size }, style]}>
+  const svg = (
       <Svg width={size} height={size} viewBox="0 0 40 40">
         {[0, 72, 144, 216, 288].map((a) => (
           <Ellipse key={a} cx={20} cy={9} rx={6.4} ry={8.4} fill={petal} transform={`rotate(${a} 20 20)`} />
         ))}
         <Circle cx={20} cy={20} r={4.6} fill={mid} />
       </Svg>
+  );
+  const name = petal === colors.warning ? 'gold' : petal === colors.success ? 'mint'
+    : petal === colors.accentSoftBg ? 'rose' : petal === colors.onesieLavender ? 'lilac' : null;
+  return (
+    <View style={[{ width: size, height: size }, style]}>
+      {size >= 30 && name && !center ? (
+        <Illustration name={`flower-${name}`} width={size} height={size}>{svg}</Illustration>
+      ) : svg}
     </View>
   );
 }

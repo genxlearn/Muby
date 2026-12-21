@@ -127,7 +127,7 @@ export function FeedTimerScreen() {
     if (!feed) {
       /* A sleep timer may be running. Say so rather than killing it. */
       void startFeed(side).then(ok => {
-        if (!ok) ctx.toast('Mama đang đếm giờ ngủ. Ghi giấc ngủ xong rồi bú nhé 💛');
+        if (!ok) ctx.toast('Đồng hồ ngủ đang chạy. Lưu hoặc hủy giấc ngủ trước khi đếm giờ bú.');
       });
       return;
     }
@@ -152,11 +152,11 @@ export function FeedTimerScreen() {
       .then(async () => {
         await cancel();
         ctx.back();
-        ctx.toast(`Đã ghi cữ ăn · ${mins} phút. Bạn đang làm rất tốt ❤️`);
+        ctx.toast(`Đã ghi cữ ăn · ${mins} phút`);
       })
       .catch(() => {
         setSaving(false);
-        ctx.toast('Chưa lưu được. Đồng hồ vẫn đang chạy, mama thử lại nhé 💛');
+        ctx.toast('Chưa lưu được. Đồng hồ vẫn chạy. Hãy bấm Lưu lại.');
       });
   };
 
@@ -187,7 +187,7 @@ export function FeedTimerScreen() {
             }}
           >
             <Txt style={{ fontSize: 11, fontWeight: '600', color: colors.textPrimary }}>
-              Lần trước bú bên {lastSide} lúc {hhmm(lastFeed!.at)} · bắt đầu bên {lastSide === 'trái' ? 'phải' : 'trái'} nhé
+              Cữ trước · bên {lastSide} lúc {hhmm(lastFeed!.at)}
             </Txt>
           </View>
         ) : null}
@@ -218,7 +218,7 @@ export function FeedTimerScreen() {
             disabled={total <= 0 || saving}
             onPress={save}
           />
-          <PillButton label="Nhập tay số phút" variant="ghost" onPress={() => ctx.openSheet('quicklog')} />
+          <PillButton label="Nhập số phút bú" variant="ghost" onPress={() => ctx.openSheet('quicklog')} />
         </View>
       </ScrollView>
     </View>
@@ -237,6 +237,7 @@ export function SleepTimerScreen() {
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [start, setStart] = useState<number | null>(null);
   const sleep = timer?.kind === 'sleep' ? timer : null;
   useTick(!!sleep);
   const ms = sleep ? elapsedMs(sleep) : 0;
@@ -252,11 +253,11 @@ export function SleepTimerScreen() {
       .then(async () => {
         await cancel();
         ctx.back();
-        ctx.toast(`Đã ghi giấc ngủ · ${label} 💤`);
+        ctx.toast(`Đã ghi giấc ngủ · ${label}`);
       })
       .catch(() => {
         setSaving(false);
-        ctx.toast('Chưa lưu được. Đồng hồ vẫn đang chạy, mama thử lại nhé 💛');
+        ctx.toast('Chưa lưu được. Đồng hồ vẫn chạy. Hãy bấm Lưu lại.');
       });
   };
 
@@ -276,65 +277,123 @@ export function SleepTimerScreen() {
           }}
         >
           {/* The spec is explicit: Bống is still while the baby sleeps. */}
-          <BongFace emotion="sleeping" size={130} />
+          <BongFace emotion="sleeping" size={130} stillOnly={!!sleep} />
         </View>
 
         {/* The frame writes this in the sleep blue, and it names the
             baby - who is only called Bống in the mock. */}
-        <Txt style={{ fontSize: 15, fontWeight: '600', textAlign: 'center', color: sleep ? colors.activity.sleep.fg : colors.textPrimary }}>
-          {sleep ? `${displayName} đang ngủ` : 'Chưa bắt đầu'}
+        <Txt
+          style={{
+            fontSize: 15,
+            fontWeight: '600',
+            textAlign: 'center',
+            color: sleep ? colors.activity.sleep.fg : colors.textPrimary,
+          }}
+        >
+          {sleep ? `${displayName} đang ngủ` : 'Bé bắt đầu ngủ lúc nào?'}
         </Txt>
 
-        <Clock ms={ms} running={!!sleep} />
-
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Pressable
-            onPress={() => sleep && setPicking(p => !p)}
-            accessibilityRole="button"
-            style={[
-              { flex: 1, borderRadius: radii.md, backgroundColor: colors.bgElevated, paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
-              shadows.card,
-            ]}
-          >
-            <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Bắt đầu</Txt>
-            <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
-              {sleep ? `${hhmm(sleep.startedAt)} · sửa` : 'Chưa chạy'}
-            </Txt>
-          </Pressable>
-          <View
-            style={[
-              { flex: 1, borderRadius: radii.md, backgroundColor: colors.bgElevated, paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
-              shadows.card,
-            ]}
-          >
-            <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Thức dậy</Txt>
-            <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>-</Txt>
+        {sleep ? (
+          <Clock ms={ms} running />
+        ) : (
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
+            <ChipV2
+              label="Vừa xong"
+              selected={start == null}
+              onPress={() => {
+                setStart(null);
+                setPicking(false);
+              }}
+            />
+            <ChipV2
+              label={start == null ? 'Chọn giờ' : hhmm(start)}
+              selected={start != null}
+              onPress={() => {
+                setStart(start ?? Date.now());
+                setPicking(true);
+              }}
+            />
           </View>
-        </View>
-
-        {picking && sleep ? (
-          <TimeStepper value={sleep.startedAt} onChange={at => void setStartedAt(at)} />
-        ) : null}
+        )}
+        {sleep && (
+          <>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <Pressable
+                onPress={() => sleep && setPicking(p => !p)}
+                accessibilityRole="button"
+                style={[
+                  {
+                    flex: 1,
+                    borderRadius: radii.md,
+                    backgroundColor: colors.bgElevated,
+                    paddingVertical: 12,
+                    paddingHorizontal: 14,
+                    gap: 2,
+                  },
+                  shadows.card,
+                ]}
+              >
+                <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Bắt đầu</Txt>
+                <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>
+                  {sleep ? `${hhmm(sleep.startedAt)} · sửa` : 'Chưa chạy'}
+                </Txt>
+              </Pressable>
+              <View
+                style={[
+                  {
+                    flex: 1,
+                    borderRadius: radii.md,
+                    backgroundColor: colors.bgElevated,
+                    paddingVertical: 12,
+                    paddingHorizontal: 14,
+                    gap: 2,
+                  },
+                  shadows.card,
+                ]}
+              >
+                <Txt style={{ fontSize: 11, fontWeight: '500', color: colors.textSecondary }}>Thức dậy</Txt>
+                <Txt style={{ fontSize: 15, fontWeight: '600', color: colors.textPrimary }}>-</Txt>
+              </View>
+            </View>
+          </>
+        )}
+        {picking && (
+          <TimeStepper
+            value={sleep?.startedAt ?? start ?? Date.now()}
+            onChange={at => (sleep ? void setStartedAt(at) : setStart(at))}
+          />
+        )}
 
         <Txt style={{ fontSize: 13, color: colors.textSecondary }}>
-          Muby tính tổng giờ ngủ trong ngày và dùng nó cho dự báo leap.
+          {sleep ? 'Bấm “Bé đã dậy” để lưu giấc ngủ vào nhật ký.' : 'Bấm Bắt đầu đếm giờ ngủ khi bé ngủ.'}
         </Txt>
 
         <View style={{ gap: 8, marginTop: 8 }}>
           {sleep ? (
             <>
-              <PillButton label={saving ? 'Đang lưu...' : 'Bé dậy rồi'} disabled={saving} onPress={wake} />
-              <PillButton label="Huỷ giấc này" variant="ghost" onPress={() => { cancel(); ctx.back(); }} />
+              <PillButton label={saving ? 'Đang lưu...' : 'Bé đã dậy'} disabled={saving} onPress={wake} />
+              <PillButton
+                label="Huỷ giấc này"
+                variant="ghost"
+                onPress={() => {
+                  cancel();
+                  ctx.back();
+                }}
+              />
             </>
           ) : (
-            <PillButton
-              label="Bắt đầu đếm giờ ngủ"
-              onPress={() =>
-                void startSleep().then(ok => {
-                  if (!ok) ctx.toast('Mama đang đếm cữ bú. Lưu cữ bú xong rồi ghi giấc ngủ nhé 💛');
-                })
-              }
-            />
+            <>
+              <PillButton
+                label="Bắt đầu đếm giờ ngủ"
+                onPress={() =>
+                  void startSleep(start ?? undefined).then(ok => {
+                    if (ok) setPicking(false);
+                    if (!ok) ctx.toast('Đồng hồ bú đang chạy. Lưu cữ bú trước khi đếm giờ ngủ.');
+                  })
+                }
+              />
+              <PillButton variant="ghost" label="Ghi giấc ngủ đã qua" onPress={() => ctx.openSheet('logsleep')} />
+            </>
           )}
         </View>
       </ScrollView>

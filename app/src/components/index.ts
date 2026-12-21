@@ -21,7 +21,7 @@ export { DateField, maskDateInput } from './DateField';
 export { EmptyState } from './EmptyState';
 export { Toast } from './Toast';
 export { Sheet } from './Sheet';
-export { BottomNav, AppBar, SubTabs, NAV_CLEARANCE } from './nav';
+export { BottomNav, AppBar, SubTabs, useNavClearance } from './nav';
 export {
   SectionHeader,
   Tag,
