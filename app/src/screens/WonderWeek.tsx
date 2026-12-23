@@ -19,7 +19,7 @@ import { clockOf, elapsedMs, useTick, useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
 import { useTheme } from '../theme/ThemeContext';
 import { Bong, BongFace, Emotion } from '../mascot/Bong';
-import { Leap, LeapAction, LEAPS, weekRange } from '../data/sampleData';
+import { Leap, LeapAction, LEAPS, isSample, weekRange } from '../data/sampleData';
 import { formatDobDisplay } from '../data/leapEngine';
 
 import { dateAt, dateRange, forecast, nextLabel, leapDays } from '../data/leapCalendar';
@@ -248,7 +248,7 @@ export function WeekHome() {
   const index = ref.n === 8 ? 2 : 0;
   const openGame = () => {
     const go = () => ctx.go('game', ref.n, index);
-    if (index === 0 || ctx.premium) go();
+    if (ctx.premium || isSample(ref.n, index, ref.n)) go();
     else ctx.openPaywall('Chơi “' + ref.sunnyPlay[index].title + '”', go, 'Xem hướng dẫn');
   };
   return (
@@ -391,11 +391,20 @@ export function AfterLeaps() {
 
 export function SignScreen() {
   const ctx = useApp();
+  const { state: s } = useBaby();
   const l = LEAPS[(ctx.route.leapNo ?? 1) - 1];
   const i = ctx.route.item ?? 0;
   const a = signs(l)[i];
   const c = useWonder();
   const sound = a.crying || a.hasSound;
+  /* Same rule as the Sunny Play tab: the first game is free only for the
+     baby's current leap (and Leap 8). Any other leap opens the paywall,
+     which carries her straight into the game once she has bought it. */
+  const openGame = () => {
+    const go = () => ctx.go('game', l.n, 0);
+    if (ctx.premium || isSample(l.n, 0, s.sunny.refLeap.n)) go();
+    else ctx.openPaywall('Chơi “' + l.sunnyPlay[0].title + '”', go, 'Xem hướng dẫn');
+  };
   return (
     <WonderPage
       title={'Bé ' + a.sign.toLowerCase()}
@@ -412,7 +421,7 @@ export function SignScreen() {
         </View>
         <Copy>{a.what}</Copy>
       </View>
-      <Action onPress={() => (sound ? ctx.openSheet('soothing') : ctx.go('game', l.n, 0))}>
+      <Action onPress={() => (sound ? ctx.openSheet('soothing') : openGame())}>
         {sound ? 'Thử âm thanh dỗ bé' : 'Chơi trò ' + l.sunnyPlay[0].title.toLowerCase()}
       </Action>
       <Link onPress={() => ctx.go('leapdetail', l.n)}>{'Xem bé đang học gì ở Leap ' + l.n}</Link>
