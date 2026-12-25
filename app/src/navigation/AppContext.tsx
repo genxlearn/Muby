@@ -9,7 +9,7 @@ import {
 } from '../data/iap';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { beginTrial, trialDays, TRIAL_MS, PremiumRecord, updatePremiumRecord } from '../data/premiumRecord';
+import { beginTrial, trialDays, trialEnd, PremiumRecord, updatePremiumRecord } from '../data/premiumRecord';
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'onboard' | 'app';
@@ -43,8 +43,27 @@ export type Stack =
   | 'feedtimer'
   | 'sleeptimer'
   | 'sunnyplay'
+  /* Ghi nhanh and what it leads to */
+  | 'quicklog'
+  | 'logfeed'
+  | 'logdiaper'
+  | 'logmood'
+  | 'logsleep'
+  | 'feedreview'
+  | 'logsaved'
+  /* Âm thanh dỗ bé: the list, then one sound */
+  | 'sounds'
+  | 'sound'
+  /* Tùy chọn ứng dụng */
+  | 'faceid'
+  | 'reminder'
+  | 'appearance'
+  | 'terms'
+  | 'about'
+  | 'deletedata'
+  | 'profile'
+  | 'reader'
   | null;
-export type Sheet = 'logsleep' | 'quicklog' | 'soothing' | null;
 
 export interface Route {
   flow: Flow;
@@ -54,6 +73,8 @@ export interface Route {
   obStep?: string;
   leapNo?: number;
   item?: number;
+  /** The diary entry a log screen is editing or confirming. */
+  logId?: string;
   previous?: Route;
 }
 
@@ -74,7 +95,6 @@ export interface Paywall {
 export interface AppCtx {
   theme: ThemeMode;
   route: Route;
-  sheet: Sheet;
   toastVal: Toast | null;
   intensity: number;
   empty: boolean;
@@ -104,12 +124,13 @@ export interface AppCtx {
   themePref: ThemePref;
   setThemePref: (p: ThemePref) => void;
   setTab: (t: Tab, leapView?: LeapView) => void;
-  go: (stack: Exclude<Stack, null>, leapNo?: number, item?: number) => void;
+  go: (stack: Exclude<Stack, null>, leapNo?: number, item?: number, logId?: string) => void;
+  /** Like `go`, but the current screen is left out of the way back: a form
+   *  she has just saved must not be one tap behind its own confirmation. */
+  replace: (stack: Exclude<Stack, null>, leapNo?: number, item?: number, logId?: string) => void;
   back: () => void;
   goFlow: (flow: Flow, extra?: Partial<Route>) => void;
   setRoute: React.Dispatch<React.SetStateAction<Route>>;
-  openSheet: (s: Exclude<Sheet, null>) => void;
-  closeSheet: () => void;
   setIntensity: (n: number) => void;
   setEmpty: (b: boolean) => void;
   setPremium: (b: boolean) => void;
@@ -119,6 +140,10 @@ export interface AppCtx {
 }
 
 const Ctx = createContext<AppCtx | null>(null);
+
+/** For shared pieces that also render before the app shell exists, such as
+ *  the lock screen. */
+export const useOptionalApp = () => useContext(Ctx);
 
 export function useApp(): AppCtx {
   const c = useContext(Ctx);
@@ -142,7 +167,6 @@ export function AppProvider({
   const [route, setRoute] = useState<Route>(
     initialRoute ?? { flow: 'onboard', tab: 'today', stack: null, obStep: 'ob1' },
   );
-  const [sheet, setSheet] = useState<Sheet>(null);
   const [toastVal, setToastVal] = useState<Toast | null>(null);
   const [intensity, setIntensity] = useState(2);
   const [empty, setEmpty] = useState(false);
@@ -183,8 +207,8 @@ export function AppProvider({
       if (state === 'active') tick();
     });
     const handle = setInterval(tick, 30000);
-    const remaining = rec.trialStart + TRIAL_MS - Date.now();
-    const timeout = remaining > 0 && remaining <= TRIAL_MS ? setTimeout(tick, remaining) : null;
+    const remaining = trialEnd(rec.trialStart) - Date.now();
+    const timeout = remaining > 0 && remaining <= 8 * 86400000 ? setTimeout(tick, remaining) : null;
     return () => {
       subscription.remove();
       clearInterval(handle);
@@ -240,14 +264,13 @@ export function AppProvider({
 
   const daysLeft = trialDays(rec);
   const trial: Trial | null =
-    !rec.purchased && daysLeft > 0 ? { daysLeft, endsAt: rec.trialStart! + TRIAL_MS } : null;
+    !rec.purchased && daysLeft > 0 ? { daysLeft, endsAt: trialEnd(rec.trialStart!) } : null;
 
   const ctx: AppCtx = {
     theme: themeMode,
     themePref,
     setThemePref,
     route,
-    sheet,
     toastVal,
     intensity,
     empty,
@@ -273,7 +296,7 @@ export function AppProvider({
         }
         return { ok: true, say: 'Đã khôi phục Muby Premium.' };
       }
-      return { ok: false, say: r.kind === 'cancelled' ? 'Đã huỷ.' : r.message };
+      return { ok: false, say: r.kind === 'cancelled' ? 'Đã hủy.' : r.message };
     },
     premiumReady: loaded,
     canTry: loaded && !rec.purchased && rec.trialStart === null,
@@ -291,23 +314,20 @@ export function AppProvider({
     setTheme: setThemePref,
     setTab: (t, leapView) => {
       setRoute({ flow: 'app', tab: t, stack: null, leapView });
-      setSheet(null);
     },
-    go: (stack, leapNo, item) => {
-      setRoute(r => ({ flow: 'app', tab: r.tab, stack, leapNo, item, previous: r }));
-      setSheet(null);
+    go: (stack, leapNo, item, logId) => {
+      setRoute(r => ({ flow: 'app', tab: r.tab, stack, leapNo, item, logId, previous: r }));
+    },
+    replace: (stack, leapNo, item, logId) => {
+      setRoute(r => ({ flow: 'app', tab: r.tab, stack, leapNo, item, logId, previous: r.previous }));
     },
     back: () => {
-      setSheet(null);
       setRoute(r => r.previous ?? { flow: 'app', tab: r.tab, stack: null });
     },
     goFlow: (flow, extra = {}) => {
       setRoute({ flow, tab: 'today', stack: null, ...extra });
-      setSheet(null);
     },
     setRoute,
-    openSheet: s => setSheet(s),
-    closeSheet: () => setSheet(null),
     setIntensity,
     setEmpty,
     setPremium: b => saveRec(cur => ({ ...cur, purchased: b })).catch(() => {}),

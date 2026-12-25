@@ -21,6 +21,8 @@ export interface LogEntry {
   icon: string;
   /** Epoch ms. */
   at: number;
+  /** Length of a sleep or a breastfeed. */
+  minutes?: number;
 }
 
 export interface Measurement {
@@ -44,7 +46,7 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 
 export function timeOf(at: number): string {
   const d = new Date(at);
-  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return `${d.getHours()}:${pad2(d.getMinutes())}`;
 }
 
 /** Spell out units so parents can read elapsed time without guessing. */
@@ -96,7 +98,10 @@ export interface LogApi {
   error: boolean;
   /** Try the read again, for the retry button. */
   reload(): void;
-  addLog(entry: Pick<LogEntry, 'type' | 'label' | 'detail' | 'icon'> & { at?: number }): Promise<void>;
+  /** Resolves with the stored entry once it is on disk. */
+  addLog(entry: Omit<LogEntry, 'id' | 'at'> & { at?: number }): Promise<LogEntry>;
+  /** Rewrites one entry in place. Rejects if it no longer exists. */
+  updateLog(id: string, change: Partial<Omit<LogEntry, 'id'>>): Promise<LogEntry>;
   addMeasurement(m: Omit<Measurement, 'id' | 'at'> & { at?: number }): Promise<void>;
   clearAll(): Promise<void>;
 }
@@ -212,7 +217,27 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
         (cur) => [item, ...cur].sort((a, b) => b.at - a.at),
         setLogs,
         () => logsRef.current
+      ).then(() => item);
+    },
+    [commit]
+  );
+
+  const updateLog = useCallback<LogApi['updateLog']>(
+    async (id, change) => {
+      let saved: LogEntry | undefined;
+      await commit<LogEntry>(
+        LOGS_KEY,
+        (cur) => {
+          const old = cur.find((l) => l.id === id);
+          if (!old) throw new Error('log entry is gone');
+          const next = { ...old, ...change };
+          saved = next;
+          return cur.map((l) => (l.id === id ? next : l)).sort((a, b) => b.at - a.at);
+        },
+        setLogs,
+        () => logsRef.current
       );
+      return saved!;
     },
     [commit]
   );
@@ -271,10 +296,11 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
       },
       todayCount: (type) => logs.filter((l) => l.type === type && l.at >= todayStart).length,
       addLog,
+      updateLog,
       addMeasurement,
       clearAll,
     };
-  }, [ready, error, reload, dayStamp, logs, measurements, history, addLog, addMeasurement, clearAll]);
+  }, [ready, error, reload, dayStamp, logs, measurements, history, addLog, updateLog, addMeasurement, clearAll]);
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

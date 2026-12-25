@@ -54,7 +54,13 @@ export function Sheet({
     };
   }, []);
 
+  /* Once the close animation ends, the backdrop is taken off the screen
+     instead of being left there at opacity 0. The opacity is driven natively,
+     and a re-render landing during the close (the "Đã ghi" toast did exactly
+     that) could put the backdrop back at full strength over the whole app. */
+  const [shown, setShown] = useState(open);
   useEffect(() => {
+    if (open) setShown(true);
     Animated.parallel([
       Animated.timing(ty, {
         toValue: open ? 0 : heightRef.current || 1200,
@@ -63,7 +69,9 @@ export function Sheet({
         useNativeDriver: true,
       }),
       Animated.timing(backdrop, { toValue: open ? 1 : 0, duration: 300, useNativeDriver: true }),
-    ]).start();
+    ]).start(({ finished }) => {
+      if (finished && !open) setShown(false);
+    });
   }, [open, ty, backdrop]);
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -71,6 +79,7 @@ export function Sheet({
     if (!open) ty.setValue(heightRef.current);
   };
 
+  if (!open && !shown) return null;
   return (
     <View pointerEvents={open ? 'auto' : 'none'} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50 }}>
       <AnimatedPressable

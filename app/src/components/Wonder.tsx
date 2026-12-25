@@ -2,38 +2,23 @@ import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../theme/ThemeContext';
+import { useWonder } from '../theme/useWonder';
 import { Txt } from '../theme/Txt';
 import { Ic, IconName } from './Icon';
-import { ButtonPrimary } from './primitives';
 import { useNavClearance } from './nav';
-import { useApp } from '../navigation/AppContext';
-import { FlowerField } from './Flower';
+import { useOptionalApp } from '../navigation/AppContext';
+import { Flower, FlowerKind } from './Flower';
+import { Bong, Emotion, Onesie } from '../mascot/Bong';
 import { BrandTitle } from './Brand';
 
-export function useWonder() {
-  const { mode } = useTheme();
-  const dark = mode === 'dark';
-  return {
-    dark,
-    paper: dark ? '#211C27' : '#FFFDF9',
-    card: dark ? '#342B39' : '#FFFFFF',
-    tile: dark ? '#392F3A' : '#F5F5F5',
-    text: dark ? '#FFF7F1' : '#38292B',
-    brown: dark ? '#FFF7F1' : '#56302F',
-    muted: dark ? '#E2CED2' : '#786262',
-    accent: dark ? '#FF9A9D' : '#B63746',
-    teal: dark ? '#96E2CF' : '#23665C',
-    violet: dark ? '#D2C0FF' : '#634999',
-    pink: dark ? '#48313C' : '#FFE6E2',
-    mint: dark ? '#224540' : '#E4F5EF',
-    lilac: dark ? '#403658' : '#EEE7FF',
-    peach: dark ? '#493638' : '#FFF0DF',
-  };
-}
+/** Every dark frame uses this one plum header, whatever the light sky is. */
+const DARK_SKY = ['#442436', '#513337'] as const;
+
+export { useWonder };
 
 // The repeating background uses only stills so it does not start extra players.
 export const FlowerPattern = React.memo(function FlowerPattern() {
+  const { dark } = useWonder();
   const flowers = [
     require('../../assets/bong/flower-gold.png'),
     require('../../assets/bong/flower-mint.png'),
@@ -41,7 +26,7 @@ export const FlowerPattern = React.memo(function FlowerPattern() {
     require('../../assets/bong/flower-lilac.png'),
   ];
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', opacity: 0.16 }]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
       {Array.from({ length: 8 }, (_, row) => (
         <View
           key={row}
@@ -55,7 +40,20 @@ export const FlowerPattern = React.memo(function FlowerPattern() {
           }}
         >
           {Array.from({ length: 6 }, (_, i) => (
-            <Image key={i} source={flowers[(row + i) % flowers.length]} style={{ width: 22, height: 22 }} />
+            <View key={i}>
+              <Image source={flowers[(row + i) % flowers.length]} style={{ width: 22, height: 22, opacity: 0.16 }} />
+              <View
+                style={{
+                  position: 'absolute',
+                  left: -22,
+                  top: 26,
+                  width: 4,
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.75)',
+                }}
+              />
+            </View>
           ))}
         </View>
       ))}
@@ -65,7 +63,18 @@ export const FlowerPattern = React.memo(function FlowerPattern() {
 
 // Figma image transforms for the six scenes and nine objects. Keep one shared
 // source per sheet and clip at the display size instead of mounting a renderer.
-export function Picture({ index, size, toy = false }: { index: number; size: number; toy?: boolean }) {
+export function Picture({
+  index,
+  size,
+  toy = false,
+  plain = false,
+}: {
+  index: number;
+  size: number;
+  toy?: boolean;
+  /** Already on a light disc, so dark mode needs no disc of its own. */
+  plain?: boolean;
+}) {
   const { dark } = useWonder();
   const x = toy ? index % 3 : [0, 1, 2, 0, 0.936, 1.959][index];
   return (
@@ -76,9 +85,9 @@ export function Picture({ index, size, toy = false }: { index: number; size: num
         height: size,
         overflow: 'hidden',
         alignSelf: 'center',
-        borderRadius: dark ? size * 0.48 : 0,
-        backgroundColor: dark ? '#FFF1DE' : 'transparent',
-        mixBlendMode: dark ? 'normal' : 'multiply',
+        borderRadius: dark && !plain ? size * 0.48 : 0,
+        backgroundColor: dark && !plain ? '#FFF1DE' : 'transparent',
+        mixBlendMode: dark && !plain ? 'normal' : 'multiply',
       }}
     >
       <Image
@@ -103,10 +112,12 @@ export function Heading({
   children,
   size = 24,
   center = false,
+  color,
 }: {
   children: React.ReactNode;
   size?: number;
   center?: boolean;
+  color?: string;
 }) {
   const c = useWonder();
   return (
@@ -118,7 +129,7 @@ export function Heading({
         lineHeight: Math.ceil(size * 1.24),
         fontWeight: '600',
         textAlign: center ? 'center' : 'left',
-        color: c.brown,
+        color: color ?? c.text,
       }}
     >
       {children}
@@ -151,38 +162,207 @@ export function Copy({
   );
 }
 
+/** The small capital line over a title. The tall line box is deliberate:
+ *  with a tight one iOS cuts the top accent off capitals like Ầ and Ễ. */
+export function Eyebrow({ children, color, center }: { children: React.ReactNode; color?: string; center?: boolean }) {
+  const c = useWonder();
+  return (
+    <Txt
+      style={{
+        fontSize: 12.5,
+        lineHeight: 21,
+        paddingTop: 1,
+        fontWeight: '700',
+        textAlign: center ? 'center' : 'left',
+        color: color ?? c.accent,
+      }}
+    >
+      {children}
+    </Txt>
+  );
+}
+
+export type Tone = 'red' | 'violet' | 'teal';
+const SOLID: Record<Tone, string> = { red: '#B63746', violet: '#634999', teal: '#23665C' };
+
+/** The main button of a screen. `tone` follows the frame: red by default,
+ *  violet for sleep and sounds, teal for measures and the diary. */
 export function Action({
   children,
   onPress,
   disabled,
+  tone = 'red',
+  icon,
 }: {
   children: React.ReactNode;
   onPress: () => void;
   disabled?: boolean;
+  tone?: Tone;
+  icon?: IconName;
 }) {
+  const c = useWonder();
+  const color = disabled ? (c.dark ? '#A8949B' : '#806260') : '#FFFFFF';
   return (
-    <ButtonPrimary
-      onPress={onPress}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
-      style={disabled ? undefined : { backgroundColor: '#B63746', shadowColor: '#973F25', shadowOpacity: 0.12 }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 54,
+        borderRadius: 27,
+        paddingHorizontal: 20,
+        paddingVertical: 10,
+        flexDirection: 'row',
+        gap: 9,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: disabled ? (c.dark ? '#41333A' : '#EDE0DC') : SOLID[tone],
+        opacity: pressed ? 0.9 : 1,
+      })}
     >
-      {children}
-    </ButtonPrimary>
+      {icon && <Ic name={icon} size={19} color={color} />}
+      <Txt style={{ fontSize: 16, fontWeight: '600', color, textAlign: 'center', flexShrink: 1 }}>{children}</Txt>
+    </Pressable>
   );
 }
-export function Link({ children, onPress }: { children: string; onPress: () => void }) {
+
+/** The quieter pill under the main button ("Sửa", "Ghi giấc ngủ đã qua"). */
+export function SoftButton({
+  children,
+  onPress,
+  tone = 'red',
+  icon,
+  selected,
+  wide,
+}: {
+  children: string;
+  onPress: () => void;
+  tone?: Tone;
+  icon?: IconName;
+  /** Filled, when it is the chosen one of a set. */
+  selected?: boolean;
+  wide?: boolean;
+}) {
+  const c = useWonder();
+  const color = selected ? '#FFFFFF' : { red: c.accent, violet: c.violet, teal: c.teal }[tone];
+  const bg = selected
+    ? SOLID[tone]
+    : { red: c.dark ? c.pink : '#FFF0EA', violet: c.lilac, teal: c.mint }[tone];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={selected == null ? undefined : { selected }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 48,
+        minWidth: wide ? undefined : 120,
+        borderRadius: 24,
+        paddingHorizontal: 22,
+        paddingVertical: 8,
+        flexDirection: 'row',
+        gap: 8,
+        alignSelf: wide ? 'stretch' : 'center',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: bg,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      {icon && <Ic name={icon} size={18} color={color} />}
+      <Txt style={{ fontSize: 15, fontWeight: '600', color, textAlign: 'center' }}>{children}</Txt>
+    </Pressable>
+  );
+}
+
+/** Three or four equal pills on one line, one of them chosen. */
+export function PillRow<T extends string>({
+  options,
+  value,
+  onPick,
+  tone = 'red',
+}: {
+  options: readonly T[];
+  value: T | '' | null;
+  onPick: (value: T) => void;
+  tone?: Tone;
+}) {
+  const c = useWonder();
+  const soft = tone === 'violet';
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {options.map(o => {
+        const on = o === value;
+        return (
+          <Pressable
+            key={o}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => onPick(o)}
+            style={{
+              flex: 1,
+              minHeight: 46,
+              borderRadius: 23,
+              paddingHorizontal: 4,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: soft ? (on ? SOLID.violet : c.lilac) : on ? (c.dark ? '#7A3440' : '#FFD8CC') : c.tile,
+            }}
+          >
+            <Txt
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{
+                fontSize: 14,
+                fontWeight: '600',
+                color: soft ? (on ? '#FFFFFF' : c.violet) : on ? c.accent : c.text,
+              }}
+            >
+              {o}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Link({
+  children,
+  onPress,
+  icon,
+  color,
+}: {
+  children: string;
+  onPress: () => void;
+  icon?: IconName;
+  color?: string;
+}) {
   const c = useWonder();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+      style={{ minHeight: 44, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Txt style={{ color: c.accent, fontSize: 15, fontWeight: '600', textAlign: 'center' }}>{children}</Txt>
+      {icon && <Ic name={icon} size={17} color={color ?? c.accent} />}
+      <Txt style={{ color: color ?? c.accent, fontSize: 15, fontWeight: '600', textAlign: 'center' }}>{children}</Txt>
     </Pressable>
   );
 }
-export function CircleButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+export function CircleButton({
+  icon,
+  label,
+  onPress,
+  bg,
+  color,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  bg?: string;
+  color?: string;
+}) {
   const c = useWonder();
   return (
     <Pressable
@@ -193,35 +373,53 @@ export function CircleButton({ icon, label, onPress }: { icon: IconName; label: 
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: c.card,
+        backgroundColor: bg ?? (icon === 'back' || icon === 'close' ? c.tile : c.card),
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Ic name={icon} size={21} color={icon === 'settings' ? c.violet : c.text} />
+      <Ic name={icon} size={21} color={color ?? (icon === 'settings' ? c.violet : c.text)} />
     </Pressable>
   );
 }
 
 export function Row({
   title,
+  titleColor,
   sub,
   icon,
   art,
   onPress,
   tint,
+  tone = 'violet',
+  subColor,
+  iconBg,
+  chevron,
+  right,
 }: {
   title: string;
+  titleColor?: string;
   sub?: string;
   icon?: IconName;
   art?: React.ReactNode;
-  onPress: () => void;
+  /** Without it the row is a plain card, with no arrow. */
+  onPress?: () => void;
   tint?: string;
+  /** Colour of the icon and the disc behind it. */
+  tone?: Tone;
+  subColor?: string;
+  iconBg?: string;
+  /** Arrow colour. */
+  chevron?: string;
+  right?: React.ReactNode;
 }) {
   const c = useWonder();
+  const ink = { violet: c.violet, teal: c.teal, red: c.accent }[tone];
+  const disc = iconBg ?? { violet: c.lilac, teal: c.mint, red: c.dark ? '#66404A' : c.pink }[tone];
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : undefined}
+      disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -231,7 +429,7 @@ export function Row({
         paddingVertical: 8,
         minHeight: 70,
         borderRadius: 21,
-        backgroundColor: tint ?? c.card,
+        backgroundColor: tint ?? c.tile,
         opacity: pressed ? 0.72 : 1,
       })}
     >
@@ -244,18 +442,171 @@ export function Row({
               borderRadius: 23,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: c.lilac,
+              backgroundColor: disc,
             }}
           >
-            <Ic name={icon} color={c.violet} size={22} />
+            <Ic name={icon} color={ink} size={22} />
           </View>
         ))}
       <View style={{ flex: 1, gap: 3 }}>
-        <Txt style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{title}</Txt>
-        {!!sub && <Txt style={{ fontSize: 14, lineHeight: 19, color: c.muted }}>{sub}</Txt>}
+        <Txt style={{ fontSize: 16, fontWeight: '600', color: titleColor ?? c.text }}>{title}</Txt>
+        {!!sub && <Txt style={{ fontSize: 14, lineHeight: 19, color: subColor ?? c.muted }}>{sub}</Txt>}
       </View>
-      <Ic name="chevron" size={18} color={c.muted} />
+      {right}
+      {onPress && <Ic name="chevron" size={18} color={chevron ?? c.muted} />}
     </Pressable>
+  );
+}
+
+/** Figma's header artwork: one of the nine objects on a white disc, with
+ *  three 3D flowers around it. */
+export function HeroArt({ toy, children }: { toy?: number; children?: React.ReactNode }) {
+  const c = useWonder();
+  return (
+    <View style={{ height: 192, alignItems: 'center', paddingTop: 14 }}>
+      <Decor items={[['gold', '13%', 50, 34], ['rose', '79%', 94, 29], ['mint', '20%', 150, 20]]} />
+      <View
+        style={{
+          width: 156,
+          height: 156,
+          borderRadius: 78,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: c.dark ? '#FFF1DE' : '#F5F5F5',
+          shadowColor: '#7A4A3A',
+          shadowOpacity: 0.1,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 5 },
+        }}
+      >
+        {/* The square picture is wider than the disc across its corners. */}
+        <View
+          style={{
+            width: 156,
+            height: 156,
+            borderRadius: 78,
+            overflow: 'hidden',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: c.dark ? '#FFF1DE' : '#F5F5F5',
+          }}
+        >
+          {children ?? (toy != null && <Picture toy index={toy} size={118} plain />)}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** One answer in a short list: artwork, a name, and a tick on the chosen one. */
+export function OptionRow({
+  title,
+  art,
+  selected,
+  onPress,
+}: {
+  title: string;
+  art: React.ReactNode;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const c = useWonder();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected, checked: selected }}
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 14,
+        minHeight: 70,
+        borderRadius: 22,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        backgroundColor: selected ? c.mint : c.tile,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      {art}
+      <Txt style={{ flex: 1, fontSize: 16, fontWeight: '600', color: c.text }}>{title}</Txt>
+      {selected && <Ic name="check" size={21} color={c.teal} />}
+    </Pressable>
+  );
+}
+
+/** The large figure in the middle of a page: a time, a clock, an amount. */
+export function BigText({ children, color, size = 42 }: { children: React.ReactNode; color?: string; size?: number }) {
+  const c = useWonder();
+  return (
+    <Txt
+      style={{
+        fontSize: size,
+        lineHeight: Math.round(size * 1.2),
+        fontWeight: '700',
+        textAlign: 'center',
+        fontVariant: ['tabular-nums'],
+        color: color ?? c.accent,
+      }}
+    >
+      {children}
+    </Txt>
+  );
+}
+
+/** The mint tick over "Đã ghi…". */
+export function CheckBadge() {
+  const c = useWonder();
+  return (
+    <View
+      style={{
+        alignSelf: 'center',
+        width: 70,
+        height: 70,
+        borderRadius: 35,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: c.mint,
+      }}
+    >
+      <Ic name="check" size={30} color={c.teal} />
+    </View>
+  );
+}
+
+/** Bống standing between a gold and a mint flower, as in most frames. */
+export function HeroBong({
+  emotion = 'happy',
+  onesie = 'orange',
+  size = 146,
+}: {
+  emotion?: Emotion;
+  onesie?: Onesie;
+  size?: number;
+}) {
+  return (
+    <View style={{ alignItems: 'center', height: size * 1.2 + 2 }}>
+      <Decor
+        items={[
+          ['gold', '16%', size * 0.24, 36],
+          ['mint', '74%', size * 0.76, 34],
+        ]}
+      />
+      <Bong size={size} emotion={emotion} onesie={onesie} />
+    </View>
+  );
+}
+
+/** The 3D flowers. `left` is a share of the width so they keep clear of the
+ *  artwork on every phone. */
+export function Decor({ items }: { items: [FlowerKind, `${number}%`, number, number][] }) {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {items.map(([kind, left, top, size]) => (
+        <Flower key={kind + top} kind={kind} size={size} style={{ position: 'absolute', left, top }} />
+      ))}
+    </View>
   );
 }
 
@@ -264,32 +615,45 @@ export function WonderPage({
   title,
   scene,
   tab,
-  sky = '#FFE0D6',
+  sky = ['#FFDCCF', '#FFEEDB'],
   header,
   hero,
   gap = 14,
   inset = 22,
   brand = false,
+  footer,
+  onBack,
+  noBack = false,
+  flat = false,
 }: {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   title?: string;
   /** 05D: show the app tile before the title ("Muby Premium"). */
   brand?: boolean;
   scene?: number;
   tab?: boolean;
-  sky?: string;
+  sky?: readonly [string, string];
   header?: React.ReactNode;
   hero?: React.ReactNode;
   gap?: number;
   inset?: number;
+  /** Buttons that sit at the bottom of the screen; they scroll with the
+   *  page only when the content is taller than the phone. */
+  footer?: React.ReactNode;
+  onBack?: () => void;
+  /** The lock screen has nowhere to go back to. */
+  noBack?: boolean;
+  /** The Leap tab and the calendars: the header ends in a straight edge
+   *  instead of a rounded sheet laid over it. */
+  flat?: boolean;
 }) {
   const c = useWonder();
-  const ctx = useApp();
+  const ctx = useOptionalApp();
   const insets = useSafeAreaInsets();
   const nav = useNavClearance();
   const { width, height } = useWindowDimensions();
-  const cool = sky.startsWith('#C') || sky.startsWith('#D') || sky.startsWith('#E');
   const size = Math.min(width * 0.61, 222, height * 0.27);
+  const back = onBack ?? ctx?.back;
   return (
     <ScrollView
       style={{ flex: 1, marginTop: -insets.top, backgroundColor: c.paper }}
@@ -298,23 +662,28 @@ export function WonderPage({
       keyboardDismissMode="on-drag"
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ flexGrow: 1, paddingBottom: tab ? nav : insets.bottom + 24 }}
+      contentContainerStyle={{ flexGrow: 1, paddingBottom: tab ? nav : insets.bottom + 14 }}
     >
       <LinearGradient
-        colors={c.dark ? (cool ? ['#302746', '#163C40'] : ['#442436', '#513337']) : [sky, '#FFF9EC']}
-        style={{ paddingTop: insets.top + 4, paddingHorizontal: 18, paddingBottom: 38 }}
+        colors={c.dark ? DARK_SKY : sky}
+        style={{ paddingTop: insets.top + 4, paddingHorizontal: 18, paddingBottom: flat ? 10 : 38 }}
       >
         <FlowerPattern />
         {header ?? (
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-            {!tab && <CircleButton icon="back" label="Quay lại" onPress={ctx.back} />}
-            <View style={{ flex: 1, paddingHorizontal: 6, paddingRight: tab ? 0 : 50, alignItems: brand && !tab ? 'center' : undefined }}>
+            {!tab && !noBack && <CircleButton icon="back" label="Quay lại" onPress={() => back?.()} />}
+            <View style={{ flex: 1, paddingHorizontal: 6, paddingRight: tab || noBack ? 6 : 50, alignItems: brand && !tab ? 'center' : undefined }}>
               {brand && title ? (
                 <BrandTitle label={title} tile={32} size={tab ? 27 : 20} />
+              ) : tab ? (
+                <Heading size={27}>{title}</Heading>
               ) : (
-                <Heading size={tab ? 27 : 20} center={!tab}>
+                <Txt
+                  accessibilityRole="header"
+                  style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center', color: c.text }}
+                >
                   {title}
-                </Heading>
+                </Txt>
               )}
             </View>
           </View>
@@ -322,12 +691,7 @@ export function WonderPage({
         {hero ??
           (scene != null && (
             <View style={{ alignItems: 'center' }}>
-              <FlowerField
-                items={[
-                  { x: 24, y: 55, s: 34, c: '#5EC796' },
-                  { x: width - 95, y: 124, s: 30, c: '#FFAC46' },
-                ]}
-              />
+              <Decor items={[['mint', '13%', 56, 30], ['gold', '77%', 116, 30]]} />
               <Picture index={scene} size={size} />
             </View>
           ))}
@@ -335,9 +699,9 @@ export function WonderPage({
       <View
         style={{
           flex: 1,
-          marginTop: -30,
-          borderTopLeftRadius: 32,
-          borderTopRightRadius: 32,
+          marginTop: flat ? 0 : -30,
+          borderTopLeftRadius: flat ? 0 : 32,
+          borderTopRightRadius: flat ? 0 : 32,
           paddingHorizontal: 18,
           paddingTop: inset,
           backgroundColor: c.paper,
@@ -345,6 +709,12 @@ export function WonderPage({
         }}
       >
         {children}
+        {footer && (
+          <>
+            <View style={{ flex: 1, minHeight: 8 }} />
+            <View style={{ gap: 8 }}>{footer}</View>
+          </>
+        )}
       </View>
     </ScrollView>
   );

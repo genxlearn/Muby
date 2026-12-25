@@ -17,6 +17,9 @@ export function dateAt(offset: number, today?: Date) {
   return [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('/');
 }
 
+export const fullDateAt = (offset: number, today?: Date) =>
+  dateAt(offset, today) + '/' + dayAt(offset, today).getFullYear();
+
 export function dateRange(offset: number, today = new Date(), year = false, full = false) {
   const start = dayAt(offset, today);
   const end = dayAt(offset + 6, today);
@@ -32,6 +35,23 @@ export function dateRange(offset: number, today = new Date(), year = false, full
     dateAt(offset + 6, today) +
     (span || year ? '/' + end.getFullYear() : '')
   );
+}
+
+/** "20–26/12", or "30/12–05/01" across two months. For places too narrow to
+ *  carry a year. */
+export function shortRange(from: number, to: number, today = new Date()) {
+  if (from === to) return dateAt(from, today);
+  const same = dayAt(from, today).getMonth() === dayAt(to, today).getMonth();
+  return dateAt(from, today).slice(0, same ? 2 : 5) + '–' + dateAt(to, today);
+}
+
+/** "20 – 26 tháng 12", or "30/12 – 05/01" across two months. */
+export function spokenRange(offset: number, today = new Date()) {
+  const start = dayAt(offset, today);
+  const end = dayAt(offset + 6, today);
+  return start.getMonth() === end.getMonth()
+    ? start.getDate() + ' – ' + end.getDate() + ' tháng ' + (end.getMonth() + 1)
+    : dateAt(offset, today) + ' – ' + dateAt(offset + 6, today);
 }
 
 export function phaseAt(day: number) {
@@ -65,8 +85,8 @@ export function forecast(s: BabyState, start: 0 | 1, today = new Date()) {
   });
 }
 
-export function nextLabel(s: BabyState) {
+export function nextLabel(s: BabyState, short = false) {
   const { nextLeap, daysToNext, nextDate } = s.sunny;
   if (!nextLeap || daysToNext == null) return null;
-  return 'Leap ' + nextLeap.n + ' bắt đầu khoảng ' + nextDate + ' · Còn ' + daysToNext + ' ngày';
+  return 'Leap ' + nextLeap.n + (short ? ' từ khoảng ' : ' bắt đầu khoảng ') + nextDate + ' · Còn ' + daysToNext + ' ngày';
 }

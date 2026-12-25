@@ -1,19 +1,42 @@
 import React, { useEffect } from 'react';
 import { BackHandler, View } from 'react-native';
 import { WeekHome, AfterLeaps, SignScreen, UpcomingWeek, LeapDates } from './screens/WonderWeek';
-import { AppBar, BottomNav } from './components';
+import { BottomNav } from './components';
 import { Tab, useApp } from './navigation/AppContext';
 import { OnboardFlow } from './screens/onboarding';
 import {
   MeasuresOverview,
   GrowthScreen,
-  HistoryScreen,
-  LibraryScreen,
   MeasureScreen,
 } from './screens/growth';
-import { LeapDetailScreen, LeapScreen, LeapArticle } from './screens/leap';
+import { HistoryScreen } from './screens/diary';
+import { LibraryScreen, ReaderScreen } from './screens/library';
+import { LeapDetailScreen, LeapScreen, LeapArticle, SkillsScreen } from './screens/leap';
 import { LeapCalendar, WeekDetail } from './screens/LeapCalendar';
-import { MeScreen, NotificationsScreen, ToolsScreen, BenefitsScreen } from './screens/me';
+import {
+  AboutScreen,
+  AppearanceScreen,
+  DeleteDataScreen,
+  FaceIdScreen,
+  MeScreen,
+  NotificationsScreen,
+  OptionsScreen,
+  ProfileScreen,
+  ReminderScreen,
+  TermsScreen,
+  ToolsScreen,
+} from './screens/me';
+import { BenefitsScreen } from './screens/premium';
+import {
+  FeedReviewScreen,
+  LogDiaperScreen,
+  LogFeedScreen,
+  LogMoodScreen,
+  LogSavedScreen,
+  LogSleepScreen,
+  QuickLogScreen,
+} from './screens/logging';
+import { SoundListScreen, SoundPlayerScreen } from './screens/soothing';
 import { EasyScreen } from './screens/easy';
 import { DesignSystemScreen } from './screens/DesignSystem';
 import { SunnyPlayScreen } from './screens/SunnyPlay';
@@ -26,7 +49,6 @@ export function AppFlow() {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (ctx.paywall) ctx.closePaywall();
-      else if (ctx.sheet) ctx.closeSheet();
       else if (route.stack) ctx.back();
       else if (route.tab !== 'today') ctx.setTab('today');
       else return false;
@@ -47,19 +69,31 @@ export function AppFlow() {
       easy: <EasyScreen />,
       sunnyplay: <SunnyPlayScreen />,
       me: <MeScreen />,
-      settings: <MeScreen settings />,
+      settings: <OptionsScreen />,
+      profile: <ProfileScreen />,
+      faceid: <FaceIdScreen />,
+      reminder: <ReminderScreen />,
+      appearance: <AppearanceScreen />,
+      terms: <TermsScreen />,
+      about: <AboutScreen />,
+      deletedata: <DeleteDataScreen />,
+      quicklog: <QuickLogScreen />,
+      logfeed: <LogFeedScreen />,
+      logdiaper: <LogDiaperScreen />,
+      logmood: <LogMoodScreen />,
+      logsleep: <LogSleepScreen />,
+      feedreview: <FeedReviewScreen />,
+      logsaved: <LogSavedScreen />,
+      sounds: <SoundListScreen />,
+      sound: <SoundPlayerScreen />,
+      reader: <ReaderScreen />,
       article: <LeapArticle />,
       weekDetail: <WeekDetail />,
       benefits: <BenefitsScreen />,
       growth: <MeasuresOverview />,
-      chart: (
-        <View style={{ flex: 1 }}>
-          <AppBar onBack={ctx.back} title="Các lần đo" />
-          <GrowthScreen initialMetric={route.item === 1 ? 'height' : 'weight'} />
-        </View>
-      ),
+      chart: <GrowthScreen />,
       sign: <SignScreen />,
-      skills: <LeapDetailScreen />,
+      skills: <SkillsScreen />,
       week: <UpcomingWeek />,
       weeks: <LeapCalendar large />,
       afterLeaps: <AfterLeaps />,
@@ -78,7 +112,7 @@ export function AppFlow() {
       sleeptimer: <SleepTimerScreen />,
     };
     return (
-      <View key={route.stack} style={{ flex: 1 }}>
+      <View key={route.stack + (route.logId ?? '')} style={{ flex: 1 }}>
         {stacks[route.stack] ?? <WeekHome />}
       </View>
     );

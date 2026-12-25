@@ -26,6 +26,8 @@ export interface BabyApi {
   baby: BabyProfile | null;
   /** Display name, baby's name or the affectionate default. */
   displayName: string;
+  /** The same name for the middle of a sentence: "Leap 8 của bé". */
+  inlineName: string;
   /** Derived, always available (uses a sample DOB before onboarding). */
   state: BabyState;
   saveBaby(profile: BabyProfile): Promise<void>;
@@ -96,7 +98,8 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
       error,
       reload: () => setAttempt((n) => n + 1),
       baby,
-      displayName: baby?.name?.trim() || 'Bé yêu',
+      displayName: baby?.name?.trim() || 'Bé',
+      inlineName: baby?.name?.trim() || 'bé',
       state,
       saveBaby,
       clear: () => setBaby(null),

@@ -52,6 +52,8 @@ export interface TimerApi {
   startFeed: (side: Side, at?: number) => Promise<boolean>;
   /** Tap the other side: bank the current one and start the new one. */
   switchSide: (side: Side) => Promise<void>;
+  /** Stop counting but keep the time, so she can check it before saving. */
+  pauseFeed: () => Promise<void>;
   /** Move the start instant (the "sửa" affordance on B10). */
   setStartedAt: (at: number) => Promise<void>;
   /** Drop the timer without logging anything. */
@@ -168,8 +170,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     [save],
   );
 
-  const switchSide = useCallback<TimerApi['switchSide']>(
-    async side => {
+  const setSide = useCallback(
+    async (side: Side | null) => {
       setTimer(cur => {
         if (!cur || cur.kind !== 'feed') return cur;
         const now = Date.now();
@@ -187,6 +189,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+
+  const switchSide: TimerApi['switchSide'] = setSide;
+  const pauseFeed = useCallback(() => setSide(null), [setSide]);
 
   const setStartedAt = useCallback<TimerApi['setStartedAt']>(
     async at => {
@@ -222,8 +227,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const api = useMemo<TimerApi>(
-    () => ({ ready, timer, startSleep, startFeed, switchSide, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone }),
-    [ready, timer, startSleep, startFeed, switchSide, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone],
+    () => ({ ready, timer, startSleep, startFeed, switchSide, pauseFeed, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone }),
+    [ready, timer, startSleep, startFeed, switchSide, pauseFeed, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

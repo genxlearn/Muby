@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, View } from 'react-native';
 import { Txt } from '../theme/Txt';
-import { useWonder } from './Wonder';
+import { useWonder } from '../theme/useWonder';
 
 /* Muby 05D "Đào sữa", Figma page "App Icon · Logo 3D 05D".
    app-tile    = component "Muby 05D / Biểu tượng ứng dụng" (309:101), the

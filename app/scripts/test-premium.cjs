@@ -10,7 +10,7 @@ function load(name, globals={}) {
   }).outputText;
   const exports = {};
   new Function('exports','require',...Object.keys(globals),js)(
-    exports, key => key.endsWith('.wav') ? path.resolve(path.dirname(filename),key) : load(path.basename(key)),
+    exports, key => key.startsWith('@react-native-async-storage') ? {} : key.endsWith('.wav') ? path.resolve(path.dirname(filename),key) : load(path.basename(key)),
     ...Object.values(globals));
   return exports;
 }
@@ -20,8 +20,8 @@ async function testAudio() {
     Date: {now:()=>now}, setInterval: f=>{ poll=f;return 1; }, clearInterval:()=>{poll=null;}
   });
   assert.equal(sounds.length,4);
-  assert.equal(sounds.filter(s=>isLocked(s,false,2)).length,3);
-  assert(sounds.every(s=>!isLocked(s,true,1) && !isLocked(s,false,4)));
+  assert.deepEqual(sounds.filter(s=>!isLocked(s,false)).map(s=>s.id),['shh']);
+  assert(sounds.every(s=>!isLocked(s,true)));
   for (const {source} of sounds) {
     const b=fs.readFileSync(source);
     assert.equal(b.toString('ascii',0,4),'RIFF');
@@ -80,7 +80,7 @@ async function testAudio() {
 testAudio().catch(e=>{console.error(e);process.exitCode=1;});
 function testContent() {
   const {LEAPS} = load('sampleData');
-  const {library,featured,readArticle,topics,topicStyle} = load('library');
+  const {library,featured,readArticle,topics,topicArt} = load('library');
   const {computeBabyState} = load('leapEngine');
   assert.equal(LEAPS.length,10);
   const games=LEAPS.flatMap(l=>l.sunnyPlay);
@@ -104,18 +104,23 @@ function testContent() {
   assert.equal(new Set(all.map(a=>a.title)).size,15);
   assert.equal(new Set(all.flatMap(a=>a.paragraphs)).size,45);
   assert.equal(library.filter(a=>a.premium).length,2);
-  for(const t of topics.slice(1)) assert(library.some(a=>a.topic===t));
+  for(const t of topics) assert(library.some(a=>a.topic===t));
   for(const a of all) {
-    assert(topicStyle[a.topic]);
-    assert.deepEqual(readArticle(a,true).paragraphs,a.paragraphs);
-    const free=readArticle(a,false);
-    assert.equal(free.locked,a.premium);
-    if(a.premium) {
-      assert.equal(free.paragraphs.length,2);
-      assert(free.paragraphs[1].endsWith('…'));
-      assert(!free.paragraphs.join(' ').includes(a.paragraphs[1]));
-    } else assert.deepEqual(free.paragraphs,a.paragraphs);
+    assert(topicArt[a.topic]);
+    const texts=premium=>readArticle(a,premium).parts.map(p=>p.text);
+    assert.deepEqual(texts(true),a.headings?a.paragraphs.slice(1):a.paragraphs);
+    if(a.headings) assert.deepEqual(readArticle(a,true).parts.map(p=>p.heading),a.headings);
+    assert.equal(readArticle(a,false).locked,a.premium);
+    assert.deepEqual(texts(false),a.premium?[a.paragraphs[0]]:texts(true));
   }
+  const {trialDays,trialEnd,beginTrial}=load('premiumRecord');
+  const start=+new Date(2026,11,25,21,30);
+  const rec={purchased:false,trialStart:start};
+  assert.equal(trialEnd(start),+new Date(2027,0,1,23,59,59,999));
+  assert.equal(trialDays(rec,start),7);
+  assert.equal(trialDays(rec,+new Date(2027,0,1,23,59)),1);
+  assert.equal(trialDays(rec,+new Date(2027,0,2,0,0)),0);
+  assert.equal(beginTrial(rec),rec);
   console.log('PASS: 10 leaps, 30 games, 90 steps, due date, between leaps, 15 distinct articles, previews');
 }
 testContent();

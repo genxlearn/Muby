@@ -4,13 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { Platform, UIManager, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppFlow } from './src/AppFlow';
-import { BrandTitle } from './src/components/Brand';
-import { ButtonPrimary, Ic, Toast } from './src/components';
+import { Action, Copy, Heading, HeroBong, Link, WonderPage } from './src/components/Wonder';
+import { ButtonPrimary, Toast } from './src/components';
 import { Txt } from './src/theme/Txt';
 import { Bong } from './src/mascot/Bong';
 import { AppProvider, Route, useApp } from './src/navigation/AppContext';
-import { Paywall } from './src/screens/me';
-import { QuickLogSheet, SoothingSheet } from './src/screens/sheets';
+import { Paywall } from './src/screens/premium';
+import { SoundProvider } from './src/screens/soothing';
 import { BabyProvider, useBaby } from './src/state/BabyContext';
 import { LockProvider, useLock } from './src/state/LockContext';
 import { migrateToLocal } from './src/state/migrateToLocal';
@@ -64,12 +64,12 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgCanvas }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <AppFlow />
+        <SoundProvider>
+          <AppFlow />
+        </SoundProvider>
       </SafeAreaView>
       <IntensitySync />
       <ReminderSync />
-      <QuickLogSheet open={ctx.sheet === 'quicklog' || ctx.sheet === 'logsleep'} />
-      <SoothingSheet open={ctx.sheet === 'soothing'} />
       <Paywall />
       <Toast toast={ctx.toastVal} topInset={insets.top} />
     </View>
@@ -84,50 +84,42 @@ function Splash() {
   );
 }
 
-/** Face ID gate, shown when she turned the lock on. iOS offers the device
- *  passcode after a failed scan, which is the only way back in now that
- *  there is no account to sign in to. */
+/** Face ID gate, shown when she turned the lock on. There is no account to
+ *  sign in to, so the phone's own passcode is the only other way in: iOS
+ *  offers it inside the same prompt once a scan has failed. */
 function LockScreen() {
   const lock = useLock();
-  const { colors, shadows } = useTheme();
-  const { displayName } = useBaby();
+  const { inlineName } = useBaby();
   const tried = React.useRef(false);
   useEffect(() => {
-    if (tried.current) return;
+    if (tried.current || !lock.askOnOpen) return;
     tried.current = true;
-    lock.unlock();
+    void lock.unlock();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const open = () => void lock.unlock();
   return (
-    /* A5. The colours used to be written in here as hex, so the lock
-       screen stayed cream while the rest of the app went dark. */
-    <View style={{ flex: 1, backgroundColor: colors.bgCanvas, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-      <Bong emotion="snug" onesie="lavender" size={150} />
-      <View style={{ marginTop: 18 }}>
-        <BrandTitle tile={32} color={colors.textPrimary} />
-      </View>
-      {/* The frame says who is waiting. It is the one line on this screen
-          that makes unlocking feel like coming home rather than a gate. */}
-      <Txt style={{ fontSize: 14.5, color: colors.textSecondary, marginTop: 6 }}>
-        Mở khóa để xem lịch Leap của {displayName}
-      </Txt>
-      <View
-        style={[
-          { width: 92, height: 92, borderRadius: 46, marginTop: 24, backgroundColor: colors.bgElevated, alignItems: 'center', justifyContent: 'center' },
-          shadows.card,
-        ]}
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+      <WonderPage
+        noBack
+        title="Muby"
+        sky={['#E2DBFA', '#FDEFE1']}
+        hero={<HeroBong emotion="snug" onesie="lavender" size={146} />}
+        inset={42}
+        gap={42}
+        footer={
+          <>
+            <Action icon="faceid" onPress={open}>
+              Mở bằng Face ID
+            </Action>
+            <Link onPress={open}>Dùng mật mã máy</Link>
+          </>
+        }
       >
-        <Ic name="faceid" size={38} sw={1.8} color={colors.accentPrimary} />
-      </View>
-      <View style={{ width: '100%', marginTop: 30, gap: 10 }}>
-        <ButtonPrimary onPress={() => lock.unlock()}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-            <Ic name="faceid" size={22} color="#FFFFFF" sw={2.2} />
-            <Txt style={{ fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}>Mở khóa bằng Face ID</Txt>
-          </View>
-        </ButtonPrimary>
-      </View>
-    </View>
+        <Heading center>Mở hồ sơ của {inlineName}</Heading>
+        <Copy center>Xác nhận bằng Face ID hoặc mật mã máy.</Copy>
+      </WonderPage>
+    </SafeAreaView>
   );
 }
 
@@ -153,7 +145,13 @@ function Gate({ mode, pref, setThemePref }: { mode: ThemeMode; pref: ThemePref; 
   const lock = useLock();
   const babyApi = useBaby();
   if (!lock.ready || !babyApi.ready) return <Splash />;
-  if (lock.locked) return <LockScreen />;
+  if (lock.locked)
+    return (
+      <>
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        <LockScreen />
+      </>
+    );
   // A failed read must never invite a new profile to overwrite the stored one.
   if (babyApi.error && !babyApi.baby) return <ProfileReadError retry={babyApi.reload} />;
 

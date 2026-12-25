@@ -115,8 +115,11 @@ async function testPersistence(p) {
   assert.equal(records.trialDays(trial), 0);
   const started = records.beginTrial(trial);
   assert.equal(records.trialDays(started, started.trialStart), 7);
-  assert.equal(records.trialDays(started, started.trialStart + 6 * 86400000), 1);
-  assert.equal(records.trialDays(started, started.trialStart + 7 * 86400000), 0);
+  // The app says "đến hết ngày …", so the last day runs to midnight.
+  const end = records.trialEnd(started.trialStart);
+  assert.ok(end >= started.trialStart + 7 * 86400000 && end < started.trialStart + 8 * 86400000);
+  assert.equal(records.trialDays(started, end - 1), 1);
+  assert.equal(records.trialDays(started, end + 1), 0);
   assert.equal(records.beginTrial(started), started);
   const expired = {...started, trialStart: Date.now() - 8 * 86400000};
   assert.equal(records.beginTrial(expired), expired, 'an expired trial cannot restart');

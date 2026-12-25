@@ -27,6 +27,11 @@ export interface LockApi {
   /** True while the app is waiting to be unlocked. */
   locked: boolean;
   unlock(): Promise<boolean>;
+  /** Shows the lock screen now, so she sees what she has just switched on. */
+  lockNow(): void;
+  /** The lock screen may ask for Face ID by itself on a cold start, not when
+   *  she arrived there a second after passing the same check. */
+  askOnOpen: boolean;
 }
 
 const Ctx = createContext<LockApi | null>(null);
@@ -67,6 +72,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
   const [faceIdSupported, setFaceIdSupported] = useState(false);
   const [faceIdEnabled, setEnabled] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [askOnOpen, setAskOnOpen] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -114,8 +120,13 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
         if (ok) setLocked(false);
         return ok;
       },
+      lockNow: () => {
+        setAskOnOpen(false);
+        setLocked(true);
+      },
+      askOnOpen,
     }),
-    [ready, faceIdSupported, faceIdEnabled, locked]
+    [ready, faceIdSupported, faceIdEnabled, locked, askOnOpen]
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

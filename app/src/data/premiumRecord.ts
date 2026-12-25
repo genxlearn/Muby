@@ -41,7 +41,14 @@ export function beginTrial(record: PremiumRecord): PremiumRecord {
   return { ...record, trialStart: Date.now() };
 }
 
+/** The pages promise "đến hết ngày…", so the seventh day is hers to the end
+ *  whatever hour she started at. */
+export function trialEnd(start: number) {
+  const d = new Date(start + TRIAL_MS);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).getTime();
+}
+
 export function trialDays(record: PremiumRecord, now = Date.now()) {
   if (record.purchased || record.trialStart == null) return 0;
-  return Math.min(7, Math.max(0, Math.ceil((record.trialStart + TRIAL_MS - now) / 86400000)));
+  return Math.min(7, Math.max(0, Math.ceil((trialEnd(record.trialStart) - now) / 86400000)));
 }

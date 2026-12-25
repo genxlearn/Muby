@@ -8,9 +8,11 @@ export const sounds = [
 ] as const;
 export type Sound = typeof sounds[number];
 export const durations = [15, 30, 45, 60] as const;
-export function isLocked(sound: Sound, premium: boolean, intensity: number) {
-  // Preserve the existing free access on the most difficult days.
-  return sound.premium && !premium && intensity < 4;
+/** Only "Tiếng shh-shh" is free. The three others used to open up on days of
+ *  intensity 4 and 5, so for two weeks of every Leap the list called all four
+ *  sounds free and the frames, the paywall and the listing all disagreed. */
+export function isLocked(sound: Sound, premium: boolean) {
+  return sound.premium && !premium;
 }
 
 type Audio = Pick<typeof import('expo-audio'), 'createAudioPlayer' | 'setAudioModeAsync'>;

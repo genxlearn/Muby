@@ -17,7 +17,9 @@ export type IconName =
   | 'sun' | 'moon' | 'cloud' | 'bottle' | 'diaper' | 'heart' | 'shield'
   | 'sparkle' | 'timer' | 'edit'
   /* E2: the premium frame's own mark */
-  | 'crown';
+  | 'crown' | 'ruler' | 'shieldCheck'
+  /* The outlined four-point star on the "Mẹ thử" cards. */
+  | 'spark';
 
 /* Untitled UI free-set style; 24×24, 2px stroke, round caps (Muby App Final) */
 const PATHS: Record<Exclude<IconName, keyof typeof figmaIcons>, string> = {
@@ -47,11 +49,14 @@ const PATHS: Record<Exclude<IconName, keyof typeof figmaIcons>, string> = {
   sun: 'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   moon: 'M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z',
   cloud: 'M6.5 19.5a4.5 4.5 0 0 1-.56-8.97 6 6 0 0 1 11.64-1.53 4.5 4.5 0 0 1-.08 10.5H6.5Z',
-  bottle: 'M10 2h4M11 2v1.6a2 2 0 0 1-.59 1.42l-.82.82A3 3 0 0 0 8.7 7.96V18a3 3 0 0 0 3 3h.6a3 3 0 0 0 3-3V7.96a3 3 0 0 0-.88-2.12l-.82-.82A2 2 0 0 1 13 3.6V2M8.7 10.5h6.6M8.7 14h6.6',
+  bottle: 'M10 2h4M11 2v1.6a2 2 0 0 1-.59 1.42l-.82.82A3 3 0 0 0 8.7 7.96V18a3 3 0 0 0 3 3h.6a3 3 0 0 0 3-3V7.96a3 3 0 0 0-.88-2.12l-.82-.82A2 2 0 0 1 13 3.6V2M8.7 10.5h2.8M8.7 13.5h2.8M8.7 16.5h2.8',
   diaper: 'M3 7h18v2.2c0 5.1-3.6 9.3-9 9.3s-9-4.2-9-9.3V7ZM8.5 13.5h7',
+  shieldCheck: 'M12 22s8-4 8-10V5.5l-8-3-8 3V12c0 6 8 10 8 10ZM8.8 11.8l2.2 2.2 4.2-4.2',
+  ruler: 'M3 16.2 16.2 3 21 7.8 7.8 21 3 16.2ZM6.3 12.9l2 2M9.6 9.6l2 2M12.9 6.3l2 2',
   heart: 'M12 20.7 4.3 13a4.9 4.9 0 0 1 0-7 4.9 4.9 0 0 1 7 0l.7.7.7-.7a4.9 4.9 0 0 1 7 0 4.9 4.9 0 0 1 0 7L12 20.7Z',
   shield: 'M12 22s8-4 8-10V5.5l-8-3-8 3V12c0 6 8 10 8 10Z',
   sparkle: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z',
+  spark: 'M12 3c.7 5.2 3.8 8.3 9 9-5.2.7-8.3 3.8-9 9-.7-5.2-3.8-8.3-9-9 5.2-.7 8.3-3.8 9-9Z',
   timer: 'M12 8.5V12l2.4 2.4M9 2h6M21 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   edit: 'M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4Z',
 };
@@ -74,7 +79,7 @@ export function Ic({
   if (name === 'settings' || name === 'book') {
     return <Image accessible={false} source={figmaIcons[name]} style={[{ width: size, height: size, tintColor: stroke }, style as ImageStyle]} />;
   }
-  const filled = name === 'play' || name === 'sparkle';
+  const filled = name === 'sparkle';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>
       <Path

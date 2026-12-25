@@ -320,11 +320,11 @@ export function BongFace({
   );
   return (
     <View style={[{ width: size, height: size }, ring && { borderRadius: size/2, backgroundColor: c.bgSunken }, style]}>
-      {size >= 54 ? (
-        <Illustration name={`face-${emotion}`} width={size} height={size} stillOnly={stillOnly || emotion === 'crying'}>
-          {face}
-        </Illustration>
-      ) : face}
+      {/* Small faces use the same artwork as the large ones, held still: the
+          drawn SVG lost the curl and looked paler beside them. */}
+      <Illustration name={`face-${emotion}`} width={size} height={size} stillOnly={stillOnly || size < 54 || emotion === 'crying'}>
+        {face}
+      </Illustration>
     </View>
   );
 }

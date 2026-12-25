@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { Ic, FlowerField } from '../components';
-import { Action, Copy, Heading, Link, WonderPage, useWonder } from '../components/Wonder';
+import { Ic } from '../components';
+import { Action, Copy, Eyebrow, Heading, HeroBong, Link, WonderPage, useWonder } from '../components/Wonder';
 import {
   calendar,
   dateAt,
@@ -15,7 +15,7 @@ import {
   weekCount,
 } from '../data/leapCalendar';
 import { leapGuide } from '../data/leapGuide';
-import { Bong, BongFace } from '../mascot/Bong';
+import { BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Txt } from '../theme/Txt';
@@ -29,6 +29,31 @@ function useCalendarColors() {
     : { bg: ['#D9F4E9', '#FFE1A1', '#FF9A91'], fg: ['#23665C', '#714307', '#721F2C'], ring: '#542D91' };
 }
 
+function Legend() {
+  const c = useWonder();
+  const colors = useCalendarColors();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 4,
+        paddingVertical: 6,
+        paddingHorizontal: 4,
+      }}
+    >
+      {labels.map((label, i) => (
+        <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <View style={{ height: 16, width: 16, borderRadius: 4, backgroundColor: colors.bg[i] }} />
+          <Txt style={{ fontSize: 12, color: c.text, fontWeight: '500' }}>{label}</Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function WeekGrid({ large = false }: { large?: boolean }) {
   const ctx = useApp();
   const { state: s } = useBaby();
@@ -39,23 +64,7 @@ function WeekGrid({ large = false }: { large?: boolean }) {
   const columns = large || width < 365 || fontScale > 1.2 ? 8 : 10;
   return (
     <>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 4,
-          paddingVertical: 6,
-        }}
-      >
-        {labels.map((label, i) => (
-          <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <View style={{ height: 16, width: 16, borderRadius: 4, backgroundColor: colors.bg[i] }} />
-            <Txt style={{ fontSize: 12, color: c.text, fontWeight: '500' }}>{label}</Txt>
-          </View>
-        ))}
-      </View>
+      {!large && <Legend />}
       <View style={{ gap: 4 }}>
         {Array.from({ length: Math.ceil(weekCount / columns) }, (_, row) => (
           <View key={row} style={{ flexDirection: 'row', gap: 4 }}>
@@ -107,13 +116,20 @@ function WeekGrid({ large = false }: { large?: boolean }) {
     </>
   );
 }
-function CalendarHint() {
+function CalendarHint({ large = false }: { large?: boolean }) {
   const { state: s } = useBaby();
   const c = useWonder();
   const w = phaseAt(leapDays(s)).week;
   return (
-    <Txt style={{ fontSize: 12, color: c.muted, textAlign: 'center' }}>
-      {w > 0 && w <= weekCount ? 'Viền tím là tuần này. ' : ''}Chạm từng ô để xem ngày.
+    <Txt
+      style={{
+        fontSize: large ? 13 : 12,
+        fontWeight: large ? '600' : '400',
+        color: large ? c.violet : c.muted,
+        textAlign: 'center',
+      }}
+    >
+      {w > 0 && w <= weekCount ? 'Viền tím là tuần này. ' : ''}{large ? 'Chạm một tuần để xem ngày.' : 'Chạm từng ô để xem ngày.'}
     </Txt>
   );
 }
@@ -134,7 +150,7 @@ function Days() {
         <Pressable
           accessibilityRole="button"
           onPress={() => ctx.go('dates')}
-          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 18 }}
         >
           <Txt style={{ fontSize: 13, color: c.violet, fontWeight: '600' }}>Các mốc</Txt>
           <Ic name="chevron" size={16} color={c.violet} />
@@ -154,7 +170,8 @@ function Days() {
                 gap: 8,
                 minHeight: 54,
                 alignItems: 'center',
-                paddingHorizontal: 10,
+                paddingLeft: 16,
+                paddingRight: 14,
                 paddingVertical: 5,
                 borderRadius: 14,
                 backgroundColor: d.offset ? c.tile : c.lilac,
@@ -219,18 +236,27 @@ export function LeapCalendar({ large = false }: { large?: boolean }) {
     return (
       <WonderPage
         title="79 tuần đầu"
+        flat
+        sky={['#FFE0CF', '#FFF9EA']}
         gap={12}
-        inset={6}
+        inset={4}
         hero={
-          <Copy center small>
-            {title} · {baby?.dueDate ? 'Theo ngày dự sinh' : 'Tạm tính theo ngày sinh'}
-          </Copy>
+          <View style={{ gap: 4 }}>
+            <Copy center small>
+              {title + '  /  ' + (baby?.dueDate ? 'Theo ngày dự sinh' : 'Tạm tính theo ngày sinh')}
+            </Copy>
+            <Legend />
+          </View>
+        }
+        footer={
+          <>
+            <Action onPress={() => ctx.setTab('leap', 'guide')}>Xem 10 Leap</Action>
+            <Link onPress={() => ctx.go('afterLeaps')}>Sau tuần 79</Link>
+          </>
         }
       >
         <WeekGrid large />
-        <CalendarHint />
-        <Action onPress={() => ctx.setTab('leap', 'guide')}>Xem 10 Leap</Action>
-        <Link onPress={() => ctx.go('afterLeaps')}>Sau tuần 79</Link>
+        <CalendarHint large />
       </WonderPage>
     );
   return (
@@ -308,11 +334,13 @@ export function LeapCalendar({ large = false }: { large?: boolean }) {
               marginTop: 4,
             }}
           >
-            <BongFace size={54} />
+            <BongFace size={54} emotion="curious" />
             <View style={{ flex: 1, gap: 5 }}>
-              <Txt style={{ fontSize: 15, fontWeight: '700', color: c.violet }}>{title}</Txt>
+              <Txt style={{ fontSize: 15, fontWeight: '700', color: c.violet }}>
+                {phase.week > 0 && phase.week <= weekCount ? 'Bé ở t' + title.slice(1) : title}
+              </Txt>
               <Txt style={{ fontSize: 12, color: c.text }}>
-                {nextLabel(s) ??
+                {nextLabel(s, true) ??
                   (phase.leap
                     ? 'Leap 10 dự kiến kết thúc ngày ' + dateAt(s.leapTotal - s.leapDay)
                     : 'Bé đã qua 10 Leap')}
@@ -344,17 +372,18 @@ export function WeekDetail() {
   return (
     <WonderPage
       title={'Tuần ' + d.week + ' · ' + d.label}
-      gap={18}
-      hero={
-        <View style={{ alignItems: 'center' }}>
-          <FlowerField
-            items={[
-              { x: 45, y: 43, s: 37, c: '#EDAD4D' },
-              { x: 265, y: 113, s: 35, c: '#68CDB6' },
-            ]}
-          />
-          <Bong size={150} emotion="happy" onesie="orange" />
-        </View>
+      sky={['#FFE1C3', '#FFE6E3']}
+      inset={28}
+      gap={14}
+      hero={<HeroBong emotion="excited" />}
+      footer={
+        <>
+          <Copy center small color={c.muted}>
+            Ngày dự kiến có thể sớm hoặc muộn hơn.
+          </Copy>
+          <Action onPress={() => ctx.setTab('leap', 'guide')}>Đọc về 10 Leap</Action>
+          <Link onPress={ctx.back}>Quay lại lịch</Link>
+        </>
       }
     >
       <Heading center size={23}>
@@ -384,18 +413,13 @@ export function WeekDetail() {
           );
         })}
       </View>
-      <Heading center size={20}>
+      <Txt style={{ fontSize: 19, lineHeight: 26, fontWeight: '700', textAlign: 'center', color: c.text }}>
         {status}
-      </Heading>
-      <Txt style={{ textAlign: 'center', fontSize: 12, color: c.teal, fontWeight: '700' }}>
-        MẸ THỬ TUẦN NÀY
       </Txt>
+      <Eyebrow center color={c.teal}>
+        MẸ THỬ TUẦN NÀY
+      </Eyebrow>
       <Copy center>{leapGuide[reference - 1].weekTip}</Copy>
-      <Copy center small color={c.muted}>
-        Ngày dự kiến có thể sớm hoặc muộn hơn.
-      </Copy>
-      <Action onPress={() => ctx.setTab('leap', 'guide')}>Đọc về 10 Leap</Action>
-      <Link onPress={ctx.back}>Quay lại lịch</Link>
     </WonderPage>
   );
 }
