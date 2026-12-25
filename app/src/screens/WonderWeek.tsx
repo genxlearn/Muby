@@ -13,6 +13,7 @@ import {
   WonderPage,
 } from '../components/Wonder';
 import { FlowerField, Ic } from '../components';
+import { MubyMark } from '../components/Brand';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { clockOf, elapsedMs, useTick, useTimers } from '../state/TimerContext';
@@ -43,14 +44,15 @@ function BabyHeader() {
   const ctx = useApp();
   const { baby, state } = useBaby();
   return (
-    <View
-      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48 }}
-    >
+    /* 05D: the M sits between the baby's profile and the two buttons.
+       Both sides take an equal share so the M stays centred whatever the
+       name's length; a long name truncates before it reaches the M. */
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 49 }}>
       <Pressable
         accessibilityLabel="Cài đặt và hồ sơ của bé"
         accessibilityRole="button"
         onPress={() => ctx.go('me')}
-        style={{ flexDirection: 'row', gap: 7, alignItems: 'center', flex: 1, marginRight: 8 }}
+        style={{ flexDirection: 'row', gap: 7, alignItems: 'center', flex: 1, flexBasis: 0 }}
       >
         <BongFace size={43} />
         <View style={{ flexShrink: 1 }}>
@@ -65,10 +67,11 @@ function BabyHeader() {
           </Txt>
         </View>
       </Pressable>
-      <View style={{ marginRight: 8 }}>
+      <MubyMark size={49} />
+      <View style={{ flex: 1, flexBasis: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
         <CircleButton label="Cài đặt" icon="settings" onPress={() => ctx.go('me')} />
+        <CircleButton label="Tin của bé" icon="bell" onPress={() => ctx.go('notifications')} />
       </View>
-      <CircleButton label="Tin của bé" icon="bell" onPress={() => ctx.go('notifications')} />
     </View>
   );
 }

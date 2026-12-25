@@ -38,6 +38,7 @@ import { Txt } from '../theme/Txt';
 import { PREMIUM_PRICE, formatVnd } from '../data/pricing';
 
 import { Copy, FlowerPattern, Picture, useWonder } from '../components/Wonder';
+import { BrandTitle } from '../components/Brand';
 import { computeBabyState } from '../data/leapEngine';
 
 function AuthScaffold({ children }: { children: React.ReactNode }) {
@@ -153,9 +154,7 @@ function Intro({
               <Ic name="back" size={22} color={colors.textPrimary} />
             </Pressable>
           )}
-          <Txt serif style={{ fontSize: 27, color: ink }}>
-            Muby
-          </Txt>
+          <BrandTitle color={ink} />
           {index < INTRO.length - 1 && (
             <ButtonText
               onPress={skip}

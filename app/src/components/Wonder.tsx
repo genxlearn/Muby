@@ -9,6 +9,7 @@ import { ButtonPrimary } from './primitives';
 import { useNavClearance } from './nav';
 import { useApp } from '../navigation/AppContext';
 import { FlowerField } from './Flower';
+import { BrandTitle } from './Brand';
 
 export function useWonder() {
   const { mode } = useTheme();
@@ -268,9 +269,12 @@ export function WonderPage({
   hero,
   gap = 14,
   inset = 22,
+  brand = false,
 }: {
   children: React.ReactNode;
   title?: string;
+  /** 05D: show the app tile before the title ("Muby Premium"). */
+  brand?: boolean;
   scene?: number;
   tab?: boolean;
   sky?: string;
@@ -304,10 +308,14 @@ export function WonderPage({
         {header ?? (
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
             {!tab && <CircleButton icon="back" label="Quay lại" onPress={ctx.back} />}
-            <View style={{ flex: 1, paddingHorizontal: 6, paddingRight: tab ? 0 : 50 }}>
-              <Heading size={tab ? 27 : 20} center={!tab}>
-                {title}
-              </Heading>
+            <View style={{ flex: 1, paddingHorizontal: 6, paddingRight: tab ? 0 : 50, alignItems: brand && !tab ? 'center' : undefined }}>
+              {brand && title ? (
+                <BrandTitle label={title} tile={32} size={tab ? 27 : 20} />
+              ) : (
+                <Heading size={tab ? 27 : 20} center={!tab}>
+                  {title}
+                </Heading>
+              )}
             </View>
           </View>
         )}

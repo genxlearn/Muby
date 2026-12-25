@@ -24,6 +24,7 @@ export function Sheet({
   children,
   title,
   sub,
+  titleIcon,
 }: {
   open: boolean;
   onClose?: () => void;
@@ -31,6 +32,8 @@ export function Sheet({
   children?: React.ReactNode;
   title?: string;
   sub?: string;
+  /** Drawn before the title, e.g. the 05D app tile on the Premium sheet. */
+  titleIcon?: React.ReactNode;
 }) {
   const { colors, radii, shadows } = useTheme();
   const ty = useRef(new Animated.Value(1200)).current;
@@ -98,7 +101,10 @@ export function Sheet({
         {title ? (
           <View style={{ paddingHorizontal: 22, paddingTop: 6, paddingBottom: 10, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
             <View style={{ flex: 1, paddingRight: 12 }}>
-              <Txt serif style={{ fontSize: 21, fontWeight: '600', color: colors.textPrimary }}>{title}</Txt>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {titleIcon}
+                <Txt serif style={{ fontSize: 21, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 }}>{title}</Txt>
+              </View>
               {sub ? <Txt style={{ fontSize: 13.5, color: colors.textSecondary, marginTop: 3 }}>{sub}</Txt> : null}
             </View>
             <Pressable

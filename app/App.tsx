@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, UIManager, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppFlow } from './src/AppFlow';
+import { BrandTitle } from './src/components/Brand';
 import { ButtonPrimary, Ic, Toast } from './src/components';
 import { Txt } from './src/theme/Txt';
 import { Bong } from './src/mascot/Bong';
@@ -102,7 +103,9 @@ function LockScreen() {
        screen stayed cream while the rest of the app went dark. */
     <View style={{ flex: 1, backgroundColor: colors.bgCanvas, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
       <Bong emotion="snug" onesie="lavender" size={150} />
-      <Txt serif style={{ fontSize: 26, fontWeight: '600', marginTop: 18, color: colors.textPrimary }}>Muby</Txt>
+      <View style={{ marginTop: 18 }}>
+        <BrandTitle tile={32} color={colors.textPrimary} />
+      </View>
       {/* The frame says who is waiting. It is the one line on this screen
           that makes unlocking feel like coming home rather than a gate. */}
       <Txt style={{ fontSize: 14.5, color: colors.textSecondary, marginTop: 6 }}>

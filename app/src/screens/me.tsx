@@ -1,4 +1,5 @@
 import { Action, Copy, Heading, Link, Picture, Row, WonderPage, useWonder } from '../components/Wonder';
+import { AppTile } from '../components/Brand';
 import { useTimers } from '../state/TimerContext';
 import { purgeAllBabyData } from '../state/migrateToLocal';
 import { ActiveTimer } from './WonderWeek';
@@ -194,7 +195,7 @@ export function ToolsScreen() {
 export function BenefitsScreen() {
   const ctx = useApp();
   return (
-    <WonderPage title="Muby Premium" scene={2} sky="#E6D8FF">
+    <WonderPage title="Muby Premium" brand scene={2} sky="#E6D8FF">
       <Heading center>
         {ctx.purchased
           ? 'Premium đã mở khóa'
@@ -830,7 +831,7 @@ export function Paywall() {
     if (!busy) ctx.closePaywall();
   };
   return (
-    <Sheet open={open} onClose={close} height="94%" title="Muby Premium">
+    <Sheet open={open} onClose={close} height="94%" title="Muby Premium" titleIcon={<AppTile size={32} />}>
       {open && (
         <View style={{ gap: 17, paddingBottom: 16 }}>
           <Picture index={confirm ? 2 : 5} size={confirm ? 214 : 170} />
