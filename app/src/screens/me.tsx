@@ -293,17 +293,11 @@ export function MeScreen() {
         icon="crown"
         chevron={c.accent}
         title="Muby Premium"
-        sub={
-          ctx.purchased
-            ? 'Đã mở khóa'
-            : ctx.trial
-              ? 'Còn ' + ctx.trial.daysLeft + ' ngày dùng thử'
-              : 'Xem quyền lợi và thời gian dùng thử'
-        }
+        sub={ctx.premium ? 'Đã mở khóa' : 'Xem quyền lợi và giá'}
         onPress={() =>
-          ctx.premium || ctx.trialUsed
+          ctx.premium
             ? ctx.go('benefits')
-            : ctx.openPaywall('Thêm trò cho từng Leap', () => ctx.go('catalog'), 'Chọn trò chơi')
+            : ctx.openPaywall('Thêm trò cho từng Leap', () => ctx.go('catalog'))
         }
       />
       <Row
@@ -524,7 +518,7 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
   const ctx = useApp();
   const c = useWonder();
   const done = onDone ?? ctx.back;
-  /* Longer than the frame. Kept until Đức decides (BUG-53): the lines about
+  /* Longer than the frame, kept on Đức's word (BUG-53): the lines about
      not selling data and asking a doctor are promises, not decoration. */
   const parts: [string, string][] = [
     [
@@ -536,8 +530,8 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
       'Lịch ước tính theo The Wonder Weeks. Bé có thể học kỹ năng sớm hoặc muộn hơn mốc dự kiến. Nếu lo về sức khỏe của bé, mẹ hãy hỏi bác sĩ.',
     ],
     [
-      'Dùng thử Premium',
-      `Mẹ chọn lúc dùng thử. Sau 7 ngày, Muby về gói miễn phí. Giá mua một lần là ${ctx.storePrice ?? formatVnd(PREMIUM_PRICE)}. Không tự gia hạn.`,
+      'Muby Premium',
+      `Giá mua một lần là ${ctx.storePrice ?? formatVnd(PREMIUM_PRICE)}. Không tự gia hạn.`,
     ],
   ];
   return (

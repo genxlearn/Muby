@@ -113,14 +113,6 @@ function testContent() {
     assert.equal(readArticle(a,false).locked,a.premium);
     assert.deepEqual(texts(false),a.premium?[a.paragraphs[0]]:texts(true));
   }
-  const {trialDays,trialEnd,beginTrial}=load('premiumRecord');
-  const start=+new Date(2026,11,25,21,30);
-  const rec={purchased:false,trialStart:start};
-  assert.equal(trialEnd(start),+new Date(2027,0,1,23,59,59,999));
-  assert.equal(trialDays(rec,start),7);
-  assert.equal(trialDays(rec,+new Date(2027,0,1,23,59)),1);
-  assert.equal(trialDays(rec,+new Date(2027,0,2,0,0)),0);
-  assert.equal(beginTrial(rec),rec);
   console.log('PASS: 10 leaps, 30 games, 90 steps, due date, between leaps, 15 distinct articles, previews');
 }
 testContent();

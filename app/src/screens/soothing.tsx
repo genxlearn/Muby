@@ -118,11 +118,7 @@ export function SoundListScreen() {
                     : 'Miễn phí'
             }
             onPress={() =>
-              /* A sound that was already playing when the trial ran out can
-                 still be opened, or she would have no way to stop it. */
-              locked && playback?.sound !== sound
-                ? ctx.openPaywall('Nghe ' + sound.name.toLowerCase(), open, 'Mở âm thanh đã chọn')
-                : open()
+              locked ? ctx.openPaywall('Nghe ' + sound.name.toLowerCase(), open) : open()
             }
           />
         );
@@ -143,7 +139,7 @@ export function SoundPlayerScreen() {
   const active = s.playback?.sound === sound ? s.playback : null;
   const play = () => {
     if (!active && isLocked(sound, ctx.premium))
-      ctx.openPaywall('Nghe ' + sound.name.toLowerCase(), undefined, 'Mở âm thanh đã chọn');
+      ctx.openPaywall('Nghe ' + sound.name.toLowerCase());
     else s.toggle(sound);
   };
   return (

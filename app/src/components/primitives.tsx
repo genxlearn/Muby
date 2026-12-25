@@ -374,8 +374,8 @@ export function Banner({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, radii } = useTheme();
-  /* 'ai' is the lavender Muby speaks in, the trial note and the
-     insight cards share it, so a reader learns whose voice it is. */
+  /* 'ai' is the lavender Muby speaks in. The insight
+     cards share it, so a reader learns whose voice it is. */
   const bg = tone === 'ai' ? colors.aiTonal : tone === 'soft' ? colors.bgAccentSoft : colors.bgSunken;
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: bg, borderRadius: radii.md }, style]}>

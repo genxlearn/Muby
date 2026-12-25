@@ -40,7 +40,7 @@ export function SunnyPlayScreen() {
   const play = (i: number) => {
     const show = () => ctx.go('game', l.n, i);
     if (ctx.premium || isSample(l.n, i, current.n)) show();
-    else ctx.openPaywall('Chơi “' + l.sunnyPlay[i].title + '”', show, 'Xem hướng dẫn');
+    else ctx.openPaywall('Chơi “' + l.sunnyPlay[i].title + '”', show);
   };
 
   if (ctx.route.stack === 'catalog')

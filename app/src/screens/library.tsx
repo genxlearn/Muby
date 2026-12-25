@@ -88,7 +88,7 @@ export function ReaderScreen() {
                 tone="violet"
                 icon="lock"
                 onPress={() =>
-                  ctx.openPaywall('Đọc trọn bài “' + article.title + '”', undefined, 'Đọc tiếp bài viết')
+                  ctx.openPaywall('Đọc trọn bài “' + article.title + '”')
                 }
               >
                 Xem cách mở toàn bài

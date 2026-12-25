@@ -110,29 +110,15 @@ async function testPersistence(p) {
   await tick();
   assert.deepEqual([writes.length, unlocked, attempts, result], [1, false, 0, undefined]);
   unblock();
-  const trial = await launch;
-  assert.equal(trial.trialStart, null, 'launch must never consume the free trial');
-  assert.equal(records.trialDays(trial), 0);
-  const started = records.beginTrial(trial);
-  assert.equal(records.trialDays(started, started.trialStart), 7);
-  // The app says "đến hết ngày …", so the last day runs to midnight.
-  const end = records.trialEnd(started.trialStart);
-  assert.ok(end >= started.trialStart + 7 * 86400000 && end < started.trialStart + 8 * 86400000);
-  assert.equal(records.trialDays(started, end - 1), 1);
-  assert.equal(records.trialDays(started, end + 1), 0);
-  assert.equal(records.beginTrial(started), started);
-  const expired = {...started, trialStart: Date.now() - 8 * 86400000};
-  assert.equal(records.beginTrial(expired), expired, 'an expired trial cannot restart');
-  const owner = {purchased:true, trialStart:null};
-  assert.equal(records.beginTrial(owner), owner);
-  assert.equal(records.trialDays({...started, purchased:true}), 0);
-  console.log('PASS: opt-in 7-day trial, expiration, no restart, lifetime owner');
+  const first = await launch;
+  assert.deepEqual(first, {purchased:false}, 'launch must never unlock anything by itself');
+  assert.deepEqual(Object.keys(records), ['updatePremiumRecord'], 'buying is the only way in');
   await buy;
   assert.equal(result.kind, 'unavailable');
   assert.equal(result.message, api.PREMIUM_SAVE_ERROR);
   assert.deepEqual([unlocked, attempts, JSON.parse(raw).purchased], [false, 0, false]);
   assert.equal(JSON.parse(cached).purchased, true);
-  assert.deepEqual(await records.updatePremiumRecord(), trial);
+  assert.deepEqual(await records.updatePremiumRecord(), first);
 
   failWrite = false;
   const retry = api.purchasePremium();
@@ -140,14 +126,14 @@ async function testPersistence(p) {
   update(p); update(p);
   await tick();
   assert.equal((await retry).kind, 'owned');
-  assert.deepEqual(JSON.parse(raw), {...trial, purchased:true});
+  assert.deepEqual(JSON.parse(raw), {...first, purchased:true});
   assert.deepEqual([unlocked, attempts, writes.length], [true, 1, 3]);
   failFinish = false;
   await update(p);
   await update(p);
   assert.deepEqual([attempts, writes.length], [2, 3]);
   stop();
-  console.log('PASS: delayed trial write, failed save, redelivery, durable grant, finish retry');
+  console.log('PASS: delayed launch write, failed save, redelivery, durable grant, finish retry');
 }
 const watchdog = setTimeout(() => { throw new Error('IAP test stalled'); }, 5000);
 test().catch(e => {console.error(e); process.exitCode = 1;}).finally(() => clearTimeout(watchdog));

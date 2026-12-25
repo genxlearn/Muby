@@ -7,9 +7,8 @@ import {
   restorePremium,
   PREMIUM_SAVE_ERROR,
 } from '../data/iap';
-import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { beginTrial, trialDays, trialEnd, PremiumRecord, updatePremiumRecord } from '../data/premiumRecord';
+import { PremiumRecord, updatePremiumRecord } from '../data/premiumRecord';
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'onboard' | 'app';
@@ -82,14 +81,9 @@ export interface Toast {
   text: string;
   id: number;
 }
-export interface Trial {
-  daysLeft: number;
-  endsAt: number;
-}
 export interface Paywall {
   title: string;
   resume?: () => void;
-  action?: string;
 }
 
 export interface AppCtx {
@@ -99,9 +93,7 @@ export interface AppCtx {
   intensity: number;
   empty: boolean;
   paywall: Paywall | null;
-  premium: boolean; // effective unlock (purchased OR trial running)
-  purchased: boolean;
-  trial: Trial | null;
+  premium: boolean; // she owns the one-off unlock
 
   /** One-time unlock, persists for this account. */
   /** Runs the real StoreKit purchase. `ok` says whether she now owns
@@ -112,10 +104,7 @@ export interface AppCtx {
   /** The store's own localised price, once fetched. Null until then,
    *  or where the product does not exist yet, show PREMIUM_PRICE. */
   storePrice: string | null;
-  canTry: boolean;
   premiumReady: boolean;
-  trialUsed: boolean;
-  startTrial: () => Promise<boolean>;
   imperial: boolean;
   setImperial: (value: boolean) => void;
   setTheme: (m: ThemeMode) => void;
@@ -134,7 +123,7 @@ export interface AppCtx {
   setIntensity: (n: number) => void;
   setEmpty: (b: boolean) => void;
   setPremium: (b: boolean) => void;
-  openPaywall: (title: string, resume?: () => void, action?: string) => void;
+  openPaywall: (title: string, resume?: () => void) => void;
   closePaywall: () => void;
   toast: (text: string) => void;
 }
@@ -170,10 +159,9 @@ export function AppProvider({
   const [toastVal, setToastVal] = useState<Toast | null>(null);
   const [intensity, setIntensity] = useState(2);
   const [empty, setEmpty] = useState(false);
-  const [rec, setRec] = useState<PremiumRecord>({ purchased: false, trialStart: null });
+  const [rec, setRec] = useState<PremiumRecord>({ purchased: false });
   const [loaded, setLoaded] = useState(false);
   const [imperial, showImperial] = useState(false);
-  const [, refresh] = useState(0);
   const [paywall, setPaywall] = useState<Paywall | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastSeq = useRef(0);
@@ -200,21 +188,6 @@ export function AppProvider({
       alive = false;
     };
   }, []);
-  useEffect(() => {
-    if (rec.purchased || rec.trialStart == null) return;
-    const tick = () => refresh(i => i + 1);
-    const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') tick();
-    });
-    const handle = setInterval(tick, 30000);
-    const remaining = trialEnd(rec.trialStart) - Date.now();
-    const timeout = remaining > 0 && remaining <= 8 * 86400000 ? setTimeout(tick, remaining) : null;
-    return () => {
-      subscription.remove();
-      clearInterval(handle);
-      if (timeout) clearTimeout(timeout);
-    };
-  }, [rec]);
   useEffect(() => {
     if (rec.purchased && paywall) {
       setPaywall(null);
@@ -262,10 +235,6 @@ export function AppProvider({
     };
   }, [grantPremium]);
 
-  const daysLeft = trialDays(rec);
-  const trial: Trial | null =
-    !rec.purchased && daysLeft > 0 ? { daysLeft, endsAt: trialEnd(rec.trialStart!) } : null;
-
   const ctx: AppCtx = {
     theme: themeMode,
     themePref,
@@ -275,9 +244,7 @@ export function AppProvider({
     intensity,
     empty,
     paywall,
-    premium: rec.purchased || !!trial, // trial unlocks everything
-    purchased: rec.purchased,
-    trial,
+    premium: rec.purchased,
     storePrice,
     buyPremium: async () => {
       const r = await purchasePremium();
@@ -299,12 +266,6 @@ export function AppProvider({
       return { ok: false, say: r.kind === 'cancelled' ? 'Đã hủy.' : r.message };
     },
     premiumReady: loaded,
-    canTry: loaded && !rec.purchased && rec.trialStart === null,
-    trialUsed: rec.trialStart !== null && daysLeft === 0,
-    startTrial: async () => {
-      const saved = await saveRec(beginTrial);
-      return trialDays(saved) > 0;
-    },
     imperial,
     setImperial: value => {
       void AsyncStorage.setItem('muby.imperial', value ? '1' : '0')
@@ -331,7 +292,7 @@ export function AppProvider({
     setIntensity,
     setEmpty,
     setPremium: b => saveRec(cur => ({ ...cur, purchased: b })).catch(() => {}),
-    openPaywall: (title, resume, action) => setPaywall({ title, resume, action }),
+    openPaywall: (title, resume) => setPaywall({ title, resume }),
     closePaywall: () => setPaywall(null),
     toast: text => {
       toastSeq.current += 1;

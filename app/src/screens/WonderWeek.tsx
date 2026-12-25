@@ -262,7 +262,7 @@ export function WeekHome() {
   const openGame = () => {
     const go = () => ctx.go('game', ref.n, index);
     if (ctx.premium || isSample(ref.n, index, ref.n)) go();
-    else ctx.openPaywall('Chơi “' + ref.sunnyPlay[index].title + '”', go, 'Xem hướng dẫn');
+    else ctx.openPaywall('Chơi “' + ref.sunnyPlay[index].title + '”', go);
   };
   return (
     <WonderPage
@@ -422,7 +422,7 @@ export function SignScreen() {
   const openGame = () => {
     const go = () => ctx.go('game', l.n, 0);
     if (ctx.premium || isSample(l.n, 0, s.sunny.refLeap.n)) go();
-    else ctx.openPaywall('Chơi “' + l.sunnyPlay[0].title + '”', go, 'Xem hướng dẫn');
+    else ctx.openPaywall('Chơi “' + l.sunnyPlay[0].title + '”', go);
   };
   return (
     <WonderPage
