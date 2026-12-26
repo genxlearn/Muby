@@ -56,6 +56,14 @@ async function test() {
   await tick();
   error({code:'user-cancelled'});
   assert.equal((await cancelled).kind,'cancelled');
+  for (const code of ['network-error', 'service-error', 'item-unavailable']) {
+    const failed = api.purchasePremium();
+    await tick();
+    error({code});
+    const r = await failed;
+    assert.equal(r.kind, 'unavailable');
+    assert.ok(r.message.includes('(' + code + ')'), 'the reason must reach the screen');
+  }
   const late = api.purchasePremium();
   await tick();
   timeout();

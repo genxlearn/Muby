@@ -89,7 +89,7 @@ export async function fetchProduct(): Promise<IapProduct | null> {
 export type PurchaseOutcome =
   /** Purchase saved by the observer, or ownership confirmed on restore. */
   | { kind: 'owned' }
-  /** She backed out at the sheet. Say nothing. */
+  /** She backed out at the sheet, or Apple reported it that way. */
   | { kind: 'cancelled' }
   /** No product, no store, no network. Message is for her, in Vietnamese. */
   | { kind: 'unavailable'; message: string };
@@ -105,6 +105,22 @@ function isOurProduct(p: unknown): boolean {
   const item = p as import('expo-iap').Purchase;
   return item?.productId === PREMIUM_PRODUCT_ID && item.purchaseState === 'purchased'
     && !('revocationDateIOS' in item && item.revocationDateIOS != null);
+}
+
+/** Why Apple said no, in words she can act on. The code stays in the
+ *  message: every failure used to read the same, so neither she nor anyone
+ *  helping her could tell a dropped network from a refused account. */
+export function purchaseFailure(e: unknown): PurchaseOutcome {
+  if (looksCancelled(e)) return { kind: 'cancelled' };
+  const code = String((e as { code?: string })?.code || 'unknown');
+  const why: Record<string, string> = {
+    'network-error': 'Mất kết nối với App Store. Kiểm tra mạng rồi thử lại.',
+    'deferred-payment': 'Giao dịch đang chờ phê duyệt. Muby sẽ tự mở khi được duyệt.',
+    'iap-not-available': 'iPhone này đang chặn mua trong ứng dụng. Xem lại mục Thời gian sử dụng.',
+    'item-unavailable': 'App Store của Apple ID này chưa bán Muby Premium.',
+    'sku-not-found': 'App Store của Apple ID này chưa bán Muby Premium.',
+  };
+  return { kind: 'unavailable', message: (why[code] ?? 'Apple chưa xử lý được giao dịch. Hãy thử lại sau.') + ' (' + code + ')' };
 }
 
 function looksCancelled(e: unknown): boolean {
@@ -152,7 +168,7 @@ export function observePremium(grant: () => Promise<void>): () => void {
       }
     }, { dedupeTransactionIOS: false }));
     subscriptions.push(m.purchaseErrorListener(error => {
-      pending?.(looksCancelled(error) ? { kind: 'cancelled' } : unavailable);
+      pending?.(purchaseFailure(error));
     }));
     listening = true;
   } catch {
@@ -164,7 +180,8 @@ export function observePremium(grant: () => Promise<void>): () => void {
 
 export async function purchasePremium(): Promise<PurchaseOutcome> {
   const m = await connect();
-  if (!m || !listening || pending || !(await fetchProduct())) return unavailable;
+  if (!m || !listening || pending) return unavailable;
+  if (!(await fetchProduct())) return purchaseFailure({ code: 'sku-not-found' });
   if (!listening || pending) return unavailable;
   return new Promise(resolve => {
     const settle: Settle = result => {
@@ -185,7 +202,7 @@ export async function purchasePremium(): Promise<PurchaseOutcome> {
           type: 'in-app',
         });
       } catch (error) {
-        settle(looksCancelled(error) ? { kind: 'cancelled' } : unavailable);
+        settle(purchaseFailure(error));
       }
     })();
   });

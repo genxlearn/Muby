@@ -77,18 +77,10 @@ export function Picture({
 }) {
   const { dark } = useWonder();
   const x = toy ? index % 3 : [0, 1, 2, 0, 0.936, 1.959][index];
-  return (
+  const art = (
     <View
       pointerEvents="none"
-      style={{
-        width: size,
-        height: size,
-        overflow: 'hidden',
-        alignSelf: 'center',
-        borderRadius: dark && !plain ? size * 0.48 : 0,
-        backgroundColor: dark && !plain ? '#FFF1DE' : 'transparent',
-        mixBlendMode: dark && !plain ? 'normal' : 'multiply',
-      }}
+      style={{ width: size, height: size, overflow: 'hidden', alignSelf: 'center', mixBlendMode: 'multiply' }}
     >
       <Image
         accessible={false}
@@ -103,6 +95,27 @@ export function Picture({
           top: -Math.floor(index / 3) * size,
         }}
       />
+    </View>
+  );
+  if (!dark || plain) return art;
+  /* The floor shadow is painted into the pictures on near-white. Only a
+     multiply turns that into a shadow on the cream disc; laid on normally it
+     shows as a pale grey patch under the feet. The disc is a parent of its
+     own so the picture multiplies with the cream, never with the dark page. */
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        width: size,
+        height: size,
+        overflow: 'hidden',
+        alignSelf: 'center',
+        borderRadius: size * 0.48,
+        backgroundColor: '#FFF1DE',
+        isolation: 'isolate',
+      }}
+    >
+      {art}
     </View>
   );
 }

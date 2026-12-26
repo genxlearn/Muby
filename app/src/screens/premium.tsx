@@ -68,14 +68,12 @@ export function Paywall() {
   const price = ctx.storePrice ?? formatVnd(PREMIUM_PRICE);
 
   /* The page stays open unless she owns it now: closing on a failure would
-     look like something had happened. A null `say` means she backed out at
-     Apple's sheet, and the app does not talk over that decision. */
-  const run = async (store: () => Promise<{ say: string | null }>) => {
+     look like something had happened. */
+  const run = async (store: () => Promise<{ say: string }>) => {
     if (busy) return;
     setBusy(true);
     try {
-      const r = await store();
-      if (r.say) ctx.toast(r.say);
+      ctx.toast((await store()).say);
     } finally {
       setBusy(false);
     }

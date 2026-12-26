@@ -97,8 +97,10 @@ export interface AppCtx {
 
   /** One-time unlock, persists for this account. */
   /** Runs the real StoreKit purchase. `ok` says whether she now owns
-   *  it; a null `say` means say nothing at all, because she cancelled. */
-  buyPremium: () => Promise<{ ok: boolean; say: string | null }>;
+   *  it. A cancel gets a line too: Apple also reports one when its own
+   *  sign-in fails after the right password, and silence there reads as
+   *  a broken button. */
+  buyPremium: () => Promise<{ ok: boolean; say: string }>;
   /** Apple requires this next to a non-consumable. */
   restorePremium: () => Promise<{ ok: boolean; say: string }>;
   /** The store's own localised price, once fetched. Null until then,
@@ -251,7 +253,7 @@ export function AppProvider({
       if (r.kind === 'owned') {
         return { ok: true, say: 'Đã mở Muby Premium trọn đời.' };
       }
-      return { ok: false, say: r.kind === 'cancelled' ? null : r.message };
+      return { ok: false, say: r.kind === 'cancelled' ? 'Giao dịch chưa hoàn tất.' : r.message };
     },
     restorePremium: async () => {
       const r = await restorePremium();
