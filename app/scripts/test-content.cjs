@@ -57,6 +57,8 @@ for (const lp of LEAPS) {
   assert.equal(at(first).leap.n, lp.n);
   assert.equal(at(last).leap.n, lp.n);
   assert.equal(lp.milestones.length, 3);
+  assert.equal(lp.learned.length, 3);
+  for (const t of lp.learned) assert(t.length <= 16, t + ' is too long for a tile');
   assert.equal(new Set(lp.actions.map(a => a.sign)).size, 3);
   for (const a of lp.actions) assert.ok(a.title && a.why && a.what && a.sign);
 }

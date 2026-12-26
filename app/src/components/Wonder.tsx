@@ -120,6 +120,8 @@ export function Picture({
   );
 }
 
+/** Toys beside the three skills of a Leap, in milestone order. */
+export const SKILL_ART = [4, 8, 5];
 export const sceneFor = (n: number) => [0, 1, 1, 5, 3, 2, 2, 4, 5, 5][n - 1] ?? 1;
 export function Heading({
   children,

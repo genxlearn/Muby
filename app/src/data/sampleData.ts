@@ -10,6 +10,8 @@ export interface Leap {
   n: number; world: string; fullName: string; wk: number; range: [number, number];
   skill: string; desc: string; play: string; actions: LeapAction[]; sunnyPlay: SunnyPlay[];
   milestones: string[];
+  /** The three milestones, same order, short enough for one line in a tile on Tuần này. */
+  learned: [string, string, string];
 }
 
 export const LEAPS: Leap[] = [
@@ -38,6 +40,7 @@ export const LEAPS: Leap[] = [
         steps: ['Chọn chỗ yên tĩnh, nhìn con và gọi tên bé.', 'Dừng một lát, nghe xem con có ê a không.', 'Nhắc lại âm con vừa tạo, hoặc ngân một tiếng thật khẽ.'] },
     ],
     milestones: ['Nhìn theo mặt mẹ', 'Quay về phía giọng quen', 'Thả lỏng khi được ôm'],
+    learned: ['Nhìn mặt mẹ', 'Tìm giọng quen', 'Dịu đi khi ôm'],
   },
   {
     n: 2, world: 'Nhận ra nhịp quen', fullName: 'Bé nhận ra những gì lặp lại', wk: 8, range: [7.5, 9.5],
@@ -64,6 +67,7 @@ export const LEAPS: Leap[] = [
         steps: ['Mẹ ngân hai nốt thật nhẹ.', 'Dừng vài giây rồi ngân đúng hai nốt ấy.', 'Thử kéo dài nốt cuối, để ý nét mặt con.'] },
     ],
     milestones: ['Nhìn chăm chú khuôn mặt quen', 'Cười đáp lại khi mẹ cười', 'Ngắm bàn tay mình'],
+    learned: ['Ngắm mặt quen', 'Cười đáp lại', 'Ngắm bàn tay'],
   },
   {
     n: 3, world: 'Dõi theo chuyển động', fullName: 'Bé nhìn theo vật đang di chuyển', wk: 12, range: [11.5, 12.5],
@@ -90,6 +94,7 @@ export const LEAPS: Leap[] = [
         steps: ['Mẹ cầm lục lạc nguyên khối, để xa tai bé.', 'Lắc thật nhẹ trong tầm nhìn của con, rồi dừng.', 'Đổi hướng, chờ con tìm trước khi lắc tiếp.'] },
     ],
     milestones: ['Vươn tay về phía đồ chơi', 'Ê a đáp lại khi mẹ nói', 'Quay đầu theo tiếng động'],
+    learned: ['Với đồ chơi', 'Ê a đáp lại', 'Tìm tiếng động'],
   },
   {
     n: 4, world: 'Đoán bước tiếp theo', fullName: 'Bé đoán được việc sắp xảy ra', wk: 19, range: [14.5, 19.5],
@@ -116,6 +121,7 @@ export const LEAPS: Leap[] = [
         steps: ['Chọn một câu hát thật ngắn.', 'Hát xong, mẹ vỗ tay nhẹ hai lần.', 'Hát lại và chờ một nhịp trước lúc vỗ tay.'] },
     ],
     milestones: ['Với tay đúng món đồ bé đang nhìn', 'Chờ mẹ mở tay khi chơi ú òa', 'Cầm và lắc đồ chơi để nghe tiếng'],
+    learned: ['Với đúng món', 'Chờ mẹ ú òa', 'Lắc đồ chơi'],
   },
   {
     n: 5, world: 'Nhận ra khoảng cách', fullName: 'Bé nhận ra đồ ở gần hay xa', wk: 26, range: [22.5, 26.5],
@@ -142,6 +148,7 @@ export const LEAPS: Leap[] = [
         steps: ['Đặt gấu bông lớn cạnh chiếc hộp nhẹ trên sàn.', 'Cho gấu núp sau hộp, để lộ một tai.', 'Chờ bé nhìn hoặc với tới, rồi cùng đưa gấu ra.'] },
     ],
     milestones: ['Tìm mẹ khi mẹ khuất sau ghế', 'Với tay khi bóng lăn lại gần', 'Giơ hai tay đòi bế'],
+    learned: ['Tìm mẹ', 'Với bóng lăn', 'Đòi mẹ bế'],
   },
   {
     n: 6, world: 'Tìm đồ giống nhau', fullName: 'Bé nhận ra những món giống nhau', wk: 37, range: [33.5, 37.5],
@@ -168,6 +175,7 @@ export const LEAPS: Leap[] = [
         steps: ['Chọn hai đôi tất sạch khác màu, không có đồ trang trí rời.', 'Mẹ giữ một chiếc và đặt hai chiếc khác màu trước mặt con.', 'So từng chiếc với chiếc mẹ cầm rồi ghép đôi cùng bé.'] },
     ],
     milestones: ['Chỉ vào đồ vật rồi nhìn mẹ', 'Bỏ từng món đồ vào hộp', 'Tìm người quen giữa đám đông'],
+    learned: ['Chỉ đồ vật', 'Bỏ đồ vào hộp', 'Tìm người quen'],
   },
   {
     n: 7, world: 'Làm theo từng bước', fullName: 'Bé làm hai việc theo thứ tự', wk: 46, range: [41.5, 46.5],
@@ -194,6 +202,7 @@ export const LEAPS: Leap[] = [
         steps: ['Đặt chiếc rổ thấp bên cạnh hai mẹ con.', 'Mẹ nhặt một món, gọi tên rồi bỏ vào rổ.', 'Đưa món tiếp theo cho bé, chỉ vào rổ và chờ.'] },
     ],
     milestones: ['Lấy bóng rồi đưa cho mẹ', 'Nhìn ra cửa khi mẹ cầm túi', 'Cầm khăn lau bàn theo mẹ'],
+    learned: ['Đưa mẹ bóng', 'Nhìn ra cửa', 'Lau theo mẹ'],
   },
   {
     n: 8, world: 'Tìm cách lấy đồ', fullName: 'Bé thử nhiều cách để lấy đồ chơi', wk: 55, range: [50.5, 55.5],
@@ -220,6 +229,7 @@ export const LEAPS: Leap[] = [
         steps: ['Đặt sách và bóng trước mặt con.', 'Hỏi “Mình đọc sách hay chơi bóng?” rồi chờ.', 'Nhìn theo tay hoặc mắt con và chơi cùng món con chọn.'] },
     ],
     milestones: ['Tự tìm cách lấy đồ trong hộp', 'Chỉ tay để nhờ mẹ lấy đồ', 'Làm theo khi mẹ cất đồ'],
+    learned: ['Tự mở hộp', 'Chỉ tay nhờ mẹ', 'Cất đồ theo mẹ'],
   },
   {
     n: 9, world: 'Thử phản ứng của mẹ', fullName: 'Bé thử xem việc gì được phép làm', wk: 64, range: [59.5, 64.5],
@@ -246,6 +256,7 @@ export const LEAPS: Leap[] = [
         steps: ['Chọn một câu hát để báo giờ dọn đồ chơi.', 'Vừa hát, mẹ vừa đặt đồ chơi vào rổ.', 'Lần sau, hát câu ấy rồi chờ con nhặt món đầu tiên.'] },
     ],
     milestones: ['Dừng tay khi mẹ nói “không”', 'Chờ mẹ lăn bóng rồi mới lăn lại', 'Đến gần khi thấy bạn buồn'],
+    learned: ['Biết dừng tay', 'Chờ tới lượt', 'Lại gần bạn'],
   },
   {
     n: 10, world: 'Nhận ra sở thích riêng', fullName: 'Bé hiểu mỗi người thích một món', wk: 75, range: [70.5, 79.5],
@@ -272,6 +283,7 @@ export const LEAPS: Leap[] = [
         steps: ['Chọn một việc đơn giản như đặt sách lên kệ thấp.', 'Mẹ làm mẫu với một cuốn sách mỏng.', 'Đưa con cuốn tiếp theo, chờ con cất và cùng nhìn lại kệ.'] },
     ],
     milestones: ['Chỉ vào mình trong gương', 'Gọi tên mình', 'Nhặt sách rồi đặt lên kệ'],
+    learned: ['Chỉ mình ở gương', 'Gọi tên mình', 'Xếp sách lên kệ'],
   },
 ];
 

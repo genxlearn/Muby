@@ -12,6 +12,7 @@ import {
   Picture,
   Row,
   sceneFor,
+  SKILL_ART,
   useWonder,
   WonderPage,
 } from '../components/Wonder';
@@ -49,6 +50,40 @@ const leap8: LeapAction[] = [
 ];
 function signs(leap: Leap) {
   return leap.n === 8 ? leap8 : leap.actions;
+}
+
+/** One of the three tiles under the question on Tuần này. */
+function WeekTile({
+  i,
+  label,
+  art,
+  onPress,
+}: {
+  i: number;
+  label: string;
+  art: React.ReactNode;
+  onPress: () => void;
+}) {
+  const c = useWonder();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={{
+        flex: 1,
+        minHeight: 76,
+        borderRadius: 22,
+        gap: 3,
+        backgroundColor: [c.dark ? c.tile : '#FFF0CF', c.pink, c.mint][i],
+        alignItems: 'center',
+        paddingVertical: 5,
+        paddingHorizontal: 2,
+      }}
+    >
+      {art}
+      <Txt style={{ fontSize: 14, textAlign: 'center', fontWeight: '600', color: c.brown }}>{label}</Txt>
+    </Pressable>
+  );
 }
 
 function BabyHeader() {
@@ -239,9 +274,10 @@ export function WeekHome() {
   const { leap: l, status } = s;
   const now = status === 'in-leap',
     finished = status === 'after-all',
-    first = status === 'before-first';
+    first = status === 'before-first',
+    between = status === 'between';
   const ref = s.sunny.refLeap;
-  const size = Math.min(212, width * 0.55, Math.max(154, height - (now ? 681 : 632)));
+  const size = Math.min(212, width * 0.55, Math.max(154, height - (first ? 632 : 681)));
   const title = now
     ? l.n === 8
       ? 'Bé tìm cách lấy đồ chơi'
@@ -258,12 +294,6 @@ export function WeekHome() {
       : finished
         ? 'SAU TUẦN 79'
         : 'GIỮA LEAP ' + ref.n + ' VÀ LEAP ' + l.n;
-  const index = ref.n === 8 ? 2 : 0;
-  const openGame = () => {
-    const go = () => ctx.go('game', ref.n, index);
-    if (ctx.premium || isSample(ref.n, index, ref.n)) go();
-    else ctx.openPaywall('Chơi “' + ref.sunnyPlay[index].title + '”', go);
-  };
   return (
     <WonderPage
       tab
@@ -302,6 +332,7 @@ export function WeekHome() {
           {now && (
             <Copy center>{'Leap ' + l.n + ' dự kiến kết thúc ngày ' + dateAt(s.leapTotal - s.leapDay)}</Copy>
           )}
+          {between && <Copy center>{'Đây là quãng nghỉ trước khi vào Leap ' + l.n}</Copy>}
           {finished && (
             <Copy center>
               Lịch Leap dừng ở đây. Mẹ vẫn có thể xem lại từng giai đoạn và chọn trò bé thích.
@@ -325,45 +356,44 @@ export function WeekHome() {
               <Heading size={21}>Mẹ thấy bé thế nào?</Heading>
               <View style={{ flexDirection: 'row', gap: 9 }}>
                 {signs(l).map((a, i) => (
-                  <Pressable
-                    accessibilityRole="button"
+                  <WeekTile
                     key={a.sign}
+                    i={i}
+                    label={a.sign}
+                    art={<BongFace size={43} emotion={(['uncertain', 'crying', 'curious'] as Emotion[])[i]} />}
                     onPress={() => ctx.go('sign', l.n, i)}
-                    style={{
-                      flex: 1,
-                      minHeight: 76,
-                      borderRadius: 20,
-                      gap: 3,
-                      backgroundColor: [c.dark ? c.tile : '#FFF0CF', c.pink, c.mint][i],
-                      alignItems: 'center',
-                      padding: 5,
-                    }}
-                  >
-                    <BongFace size={43} emotion={(['uncertain', 'crying', 'curious'] as Emotion[])[i]} />
-                    <Txt style={{ fontSize: 14, textAlign: 'center', fontWeight: '600', color: c.brown }}>
-                      {a.sign}
-                    </Txt>
-                  </Pressable>
+                  />
                 ))}
               </View>
             </>
-          ) : (
+          ) : first ? (
             <>
               <View style={{ paddingTop: 12, paddingBottom: 10, paddingHorizontal: 8 }}>
-              <Copy center>
-                {first
-                  ? 'Khi bé thức, mẹ thử gọi khẽ tên con. Dừng một chút để xem bé có hướng về phía mẹ không.'
-                  : ref.n === 8
-                    ? 'Mẹ đặt sách và bóng trước mặt bé, rồi chờ xem con muốn chơi món nào trước.'
-                    : ref.sunnyPlay[0].desc}
-              </Copy>
+                <Copy center>
+                  Khi bé thức, mẹ thử gọi khẽ tên con. Dừng một chút để xem bé có hướng về phía mẹ không.
+                </Copy>
               </View>
-              <Action onPress={first ? () => ctx.go('leapdetail', 1) : openGame}>
-                {first ? 'Xem Leap 1' : 'Xem cách chơi'}
-              </Action>
-              <Link onPress={() => ctx.setTab('leap', first ? 'guide' : 'calendar')}>
-                {first ? 'Đọc về 10 Leap' : 'Xem lịch Leap'}
-              </Link>
+              <Action onPress={() => ctx.go('leapdetail', 1)}>Xem Leap 1</Action>
+              <Link onPress={() => ctx.setTab('leap', 'guide')}>Đọc về 10 Leap</Link>
+            </>
+          ) : (
+            /* 03.5: same layout as during a Leap, so nothing seems to go
+               missing; only what the tiles are about changes. The game is
+               the free one here too, never the paywall. */
+            <>
+              <GameTip home leap={ref} />
+              <Heading size={21}>Bé vừa học được gì?</Heading>
+              <View style={{ flexDirection: 'row', gap: 9 }}>
+                {ref.learned.map((label, i) => (
+                  <WeekTile
+                    key={label}
+                    i={i}
+                    label={label}
+                    art={<Picture toy index={SKILL_ART[i]} size={43} />}
+                    onPress={() => ctx.go('skills', ref.n)}
+                  />
+                ))}
+              </View>
             </>
           )}
         </>

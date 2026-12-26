@@ -12,6 +12,7 @@ import {
   Picture,
   WonderPage,
   sceneFor,
+  SKILL_ART,
   useWonder,
 } from '../components/Wonder';
 import { Ic } from '../components';
@@ -306,8 +307,6 @@ const dayMonth = (at: number) => {
   const d = new Date(at);
   return [d.getDate(), d.getMonth() + 1].map(v => String(v).padStart(2, '0')).join('/');
 };
-
-const SKILL_ART = [4, 8, 5];
 
 export function SkillsScreen() {
   const ctx = useApp();
