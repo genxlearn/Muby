@@ -13,6 +13,13 @@
    price she pays.
    ============================================================ */
 
+/** Whether Muby Premium is on sale. Off for version 1.0 (Đức, 27/12/2026):
+ *  every game, sound and article is open to everyone, nothing in the app
+ *  mentions Premium and StoreKit is never called. The buying code stays,
+ *  so selling again starts with `true` here, plus the in-app purchase on
+ *  the version in App Store Connect and the text on the support pages. */
+export const SELLING: boolean = false;
+
 /** The one-off price in đồng. ctx.storePrice from StoreKit wins over this
  *  wherever it has loaded: it carries her real currency. This is the
  *  fallback for the offline case and for copy written before the store

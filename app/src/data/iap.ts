@@ -226,21 +226,31 @@ export async function ownsPremium(): Promise<boolean> {
 
 /** Restore. Apple requires this on any screen selling a non-consumable:
  *  a mother who buys a new phone must get her unlock back without paying
- *  twice. Returns 'owned' only if the store really has the purchase. */
+ *  twice. Returns 'owned' only if the store really has the purchase.
+ *
+ *  What the phone already knows is read first: the sync after it makes her
+ *  sign in, and Apple can refuse that sign-in while the purchase is there. */
 export async function restorePremium(): Promise<PurchaseOutcome> {
   const m = await connect();
-  if (!m) return { kind: 'unavailable', message: UNAVAILABLE };
+  if (!m) return restoreFailure({ code: 'not-connected' });
+  if (await ownsPremium()) return { kind: 'owned' };
   try {
     await m.restorePurchases();
     const owned = await m.getAvailablePurchases();
-    const hit = (owned ?? []).some(isOurProduct);
-    return hit
+    return (owned ?? []).some(isOurProduct)
       ? { kind: 'owned' }
-      : {
-          kind: 'unavailable',
-          message: 'Chưa tìm thấy giao dịch nào trên Apple ID này.',
-        };
-  } catch {
-    return { kind: 'unavailable', message: UNAVAILABLE };
+      : { kind: 'unavailable', message: 'Chưa tìm thấy giao dịch nào trên Apple ID này.' };
+  } catch (error) {
+    return restoreFailure(error);
   }
+}
+
+/** Never says "thanh toán": nobody is paying here. */
+function restoreFailure(e: unknown): PurchaseOutcome {
+  if (looksCancelled(e)) return { kind: 'cancelled' };
+  const code = String((e as { code?: string })?.code || 'unknown');
+  const say = code === 'network-error'
+    ? 'Mất kết nối với App Store. Kiểm tra mạng rồi thử lại.'
+    : 'Apple chưa xác nhận được tài khoản. Hãy thử lại sau.';
+  return { kind: 'unavailable', message: say + ' (' + code + ')' };
 }

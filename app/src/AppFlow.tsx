@@ -2,7 +2,8 @@ import React, { useEffect } from 'react';
 import { BackHandler, View } from 'react-native';
 import { WeekHome, AfterLeaps, SignScreen, UpcomingWeek, LeapDates } from './screens/WonderWeek';
 import { BottomNav } from './components';
-import { Tab, useApp } from './navigation/AppContext';
+import { Route, RouteScope, Tab, useApp } from './navigation/AppContext';
+import { Layer, SwipeStack } from './navigation/SwipeBack';
 import { OnboardFlow } from './screens/onboarding';
 import {
   MeasuresOverview,
@@ -57,7 +58,38 @@ export function AppFlow() {
     return () => sub.remove();
   }, [ctx, route]);
 
-  if (route.flow === 'onboard') return <OnboardFlow />;
+  if (route.flow === 'onboard')
+    return <SwipeStack current={{ key: 'onboard', view: <OnboardFlow /> }} previous={null} onBack={null} />;
+
+  const previous: Route = route.previous ?? { flow: 'app', tab: route.tab, stack: null };
+  return (
+    <SwipeStack
+      current={layerFor(route)}
+      /* A saved entry leaves by itself when it has been deleted, which it
+         can only do as the screen on top. */
+      previous={route.stack && previous.stack !== 'logsaved' ? layerFor(previous) : null}
+      onBack={route.stack ? ctx.back : null}
+    />
+  );
+}
+
+function layerFor(route: Route): Layer {
+  let depth = 0;
+  for (let r = route.previous; r; r = r.previous) depth++;
+  return {
+    key: [depth, route.stack ?? 'tab', route.logId ?? ''].join(':'),
+    view: (
+      <RouteScope route={route}>
+        <Screen />
+      </RouteScope>
+    ),
+  };
+}
+
+/** The screen for the route in scope. */
+function Screen() {
+  const ctx = useApp();
+  const { route } = ctx;
 
   if (route.stack) {
     const stacks: Record<string, React.ReactNode> = {
@@ -111,11 +143,7 @@ export function AppFlow() {
       feedtimer: <FeedTimerScreen />,
       sleeptimer: <SleepTimerScreen />,
     };
-    return (
-      <View key={route.stack + (route.logId ?? '')} style={{ flex: 1 }}>
-        {stacks[route.stack] ?? <WeekHome />}
-      </View>
-    );
+    return <View style={{ flex: 1 }}>{stacks[route.stack] ?? <WeekHome />}</View>;
   }
 
   const tabs: Record<Tab, React.ReactNode> = {

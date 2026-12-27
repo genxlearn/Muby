@@ -75,6 +75,17 @@ async function test() {
   assert.equal((await api.restorePremium()).kind,'unavailable');
   owned = [p];
   assert.equal((await api.restorePremium()).kind,'owned');
+  // Already on the phone: no sign-in needed, so a refused one cannot hide it.
+  const sync = store.restorePurchases;
+  store.restorePurchases = async () => { throw {code:'service-error'}; };
+  assert.equal((await api.restorePremium()).kind,'owned');
+  owned = [];
+  const refused = await api.restorePremium();
+  assert.match(refused.message, /service-error/);
+  assert.doesNotMatch(refused.message, /thanh toán/);
+  store.restorePurchases = async () => { throw {code:'user-cancelled'}; };
+  assert.equal((await api.restorePremium()).kind,'cancelled');
+  store.restorePurchases = sync;
   stop();
   assert.equal(removed,2);
   await testPersistence(p);

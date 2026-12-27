@@ -15,6 +15,7 @@ import {
   WonderPage,
 } from '../components/Wonder';
 import { Ic } from '../components';
+import { SELLING } from '../data/pricing';
 import { LEAPS, isSample } from '../data/sampleData';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -105,7 +106,7 @@ export function SunnyPlayScreen() {
         }
       >
         <Eyebrow center color={c.teal}>
-          LEAP {l.n}  ·  {free ? 'MIỄN PHÍ' : 'PREMIUM'}
+          {'LEAP ' + l.n + (SELLING ? (free ? '  ·  MIỄN PHÍ' : '  ·  PREMIUM') : '')}
         </Eyebrow>
         <View style={{ paddingBottom: 16 }}>
           <Heading center size={26}>
@@ -192,7 +193,7 @@ export function SunnyPlayScreen() {
               key={g.title}
               title={g.title}
               sub={
-                sample
+                SELLING && sample
                   ? 'Miễn phí · Xem 3 bước chơi'
                   : unlocked
                     ? 'Xem 3 bước chơi cùng bé'
@@ -227,7 +228,7 @@ export function SunnyPlayScreen() {
               {/* The Premium / Miễn phí label is not in the frame. Kept until
                   Đức decides (BUG-20). */}
               <Txt style={{ fontSize: 14, lineHeight: 20, color: c.muted }}>
-                {(!unlocked ? 'Premium · ' : sample ? 'Miễn phí · ' : '') + g.desc}
+                {(!unlocked ? 'Premium · ' : SELLING && sample ? 'Miễn phí · ' : '') + g.desc}
               </Txt>
             </View>
             <View style={{ justifyContent: 'center' }}>
@@ -242,7 +243,7 @@ export function SunnyPlayScreen() {
             Xem trò chơi của cả 10 Leap
           </SoftButton>
         </View>
-      ) : (
+      ) : SELLING ? (
         <Copy center small color={c.muted}>
           {l.n === 8
             ? l.sunnyPlay[0].title + ' miễn phí cho mọi gia đình.'
@@ -250,7 +251,7 @@ export function SunnyPlayScreen() {
               ? l.sunnyPlay[0].title + ' miễn phí khi bé ở Leap ' + l.n + '.'
               : 'Các trò này nằm trong Muby Premium.'}
         </Copy>
-      )}
+      ) : null}
     </WonderPage>
   );
 }

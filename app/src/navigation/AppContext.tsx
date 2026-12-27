@@ -9,6 +9,7 @@ import {
 } from '../data/iap';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PremiumRecord, updatePremiumRecord } from '../data/premiumRecord';
+import { SELLING } from '../data/pricing';
 import { ThemeMode, ThemePref } from '../theme/tokens';
 
 export type Flow = 'onboard' | 'app';
@@ -93,7 +94,8 @@ export interface AppCtx {
   intensity: number;
   empty: boolean;
   paywall: Paywall | null;
-  premium: boolean; // she owns the one-off unlock
+  /** Everything is open to her: she bought it, or it is not on sale. */
+  premium: boolean;
 
   /** One-time unlock, persists for this account. */
   /** Runs the real StoreKit purchase. `ok` says whether she now owns
@@ -135,6 +137,13 @@ const Ctx = createContext<AppCtx | null>(null);
 /** For shared pieces that also render before the app shell exists, such as
  *  the lock screen. */
 export const useOptionalApp = () => useContext(Ctx);
+
+/** Shows a screen for a route other than the live one: the page underneath
+ *  while she swipes back. */
+export function RouteScope({ route, children }: { route: Route; children: React.ReactNode }) {
+  const ctx = useApp();
+  return <Ctx.Provider value={{ ...ctx, route }}>{children}</Ctx.Provider>;
+}
 
 export function useApp(): AppCtx {
   const c = useContext(Ctx);
@@ -198,6 +207,7 @@ export function AppProvider({
   }, [rec.purchased, paywall]);
   useEffect(() => {
     void saveRec().catch(() => {});
+    if (!SELLING) return;
     return observePremium(grantPremium);
   }, [saveRec, grantPremium]);
 
@@ -210,6 +220,7 @@ export function AppProvider({
      down - so when the store answers, it wins. */
   const [storePrice, setStorePrice] = useState<string | null>(null);
   useEffect(() => {
+    if (!SELLING) return;
     let alive = true;
     fetchProduct()
       .then(p => {
@@ -226,6 +237,7 @@ export function AppProvider({
      something she has already paid for. Nothing is said either way: a
      negative answer just leaves the local record as it is. */
   useEffect(() => {
+    if (!SELLING) return;
     let alive = true;
     ownsPremium()
       .then(owns => {
@@ -246,7 +258,7 @@ export function AppProvider({
     intensity,
     empty,
     paywall,
-    premium: rec.purchased,
+    premium: !SELLING || rec.purchased,
     storePrice,
     buyPremium: async () => {
       const r = await purchasePremium();
@@ -265,7 +277,7 @@ export function AppProvider({
         }
         return { ok: true, say: 'Đã khôi phục Muby Premium.' };
       }
-      return { ok: false, say: r.kind === 'cancelled' ? 'Đã hủy.' : r.message };
+      return { ok: false, say: r.kind === 'cancelled' ? 'Chưa khôi phục được giao dịch.' : r.message };
     },
     premiumReady: loaded,
     imperial,

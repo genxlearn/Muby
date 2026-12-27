@@ -28,6 +28,7 @@ import { computeBabyState, parseDobInput, parseDueDateInput } from '../data/leap
 import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { useSwipeBack } from '../navigation/SwipeBack';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { DatePage, dueProblem, DUE_WINDOW, FieldBox, FORM_SKY, GENDERS, NamePage, PinkPills } from './babyFields';
@@ -80,6 +81,8 @@ function Intro({
   const ink = mode === 'dark' ? '#FFF8F1' : '#56302F';
   const berryDot = c.dark ? '#5E4852' : '#E3CFCB';
   const berry = mode === 'dark' ? colors.textBrand : '#AF3345';
+
+  useSwipeBack(index > 0 ? back : undefined);
 
   if (showTerms) return <TermsScreen onDone={() => setShowTerms(false)} />;
   return (

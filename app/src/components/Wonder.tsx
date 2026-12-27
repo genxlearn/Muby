@@ -7,6 +7,7 @@ import { Txt } from '../theme/Txt';
 import { Ic, IconName } from './Icon';
 import { useNavClearance } from './nav';
 import { useOptionalApp } from '../navigation/AppContext';
+import { useSwipeBack } from '../navigation/SwipeBack';
 import { Flower, FlowerKind } from './Flower';
 import { Bong, Emotion, Onesie } from '../mascot/Bong';
 import { BrandTitle } from './Brand';
@@ -669,6 +670,7 @@ export function WonderPage({
   const { width, height } = useWindowDimensions();
   const size = Math.min(width * 0.61, 222, height * 0.27);
   const back = onBack ?? ctx?.back;
+  useSwipeBack(noBack ? undefined : onBack);
   return (
     <ScrollView
       style={{ flex: 1, marginTop: -insets.top, backgroundColor: c.paper }}

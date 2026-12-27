@@ -8,6 +8,7 @@ import { AppState, Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ic, Toggle } from '../components';
 import { CircleButton, Copy, Heading, Link, Picture, PillRow, Row, useWonder, WonderPage } from '../components/Wonder';
+import { SELLING } from '../data/pricing';
 import { durations, isLocked, SoothingPlayer, sounds, Sound, SoundState } from '../data/soothing';
 import { useApp } from '../navigation/AppContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -111,11 +112,13 @@ export function SoundListScreen() {
             sub={
               playback?.sound === sound
                 ? 'Đang phát · còn ' + leftOf(playback.seconds)
-                : locked
-                  ? 'Premium'
-                  : sound.premium
-                    ? 'Đã mở khóa'
-                    : 'Miễn phí'
+                : !SELLING
+                  ? 'Nghe và hẹn giờ tắt'
+                  : locked
+                    ? 'Premium'
+                    : sound.premium
+                      ? 'Đã mở khóa'
+                      : 'Miễn phí'
             }
             onPress={() =>
               locked ? ctx.openPaywall('Nghe ' + sound.name.toLowerCase(), open) : open()

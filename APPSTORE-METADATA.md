@@ -62,10 +62,6 @@ Không đưa "Muby", "leap", "tuần", "khủng hoảng" (đã có trong tên v�
 > Muby không có tài khoản, không có máy chủ, không quảng cáo. Mọi thông tin mẹ nhập chỉ
 > nằm trên iPhone của mẹ.
 >
-> MUBY PREMIUM
-> Mở khoá toàn bộ trò chơi và nội dung cho mọi Leap. Trả một lần, dùng mãi, không gói
-> định kỳ.
->
 > Muby không thay thế bác sĩ. Khi bé có dấu hiệu bất thường, mẹ hãy đưa bé đi khám.
 
 Đã kiểm: Leap 10 kết thúc ở tuần 79,5 (khoảng 18 tháng) theo sampleData.ts, nên dùng "khoảng 18 tháng", không dùng "20 tháng".

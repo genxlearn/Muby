@@ -21,7 +21,7 @@ import {
 import { dateAt, fullDateAt } from '../data/leapCalendar';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
 import { remindersEnabled, setRemindersEnabled } from '../data/notifications';
-import { formatVnd, PREMIUM_PRICE } from '../data/pricing';
+import { formatVnd, PREMIUM_PRICE, SELLING } from '../data/pricing';
 import { Bong, BongFace } from '../mascot/Bong';
 import { Route, useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -287,19 +287,21 @@ export function MeScreen() {
       }
       footer={<Link onPress={() => ctx.setTab('today')}>Về Tuần này</Link>}
     >
-      <Row
-        tint={c.lilac}
-        iconBg={c.lilac}
-        icon="crown"
-        chevron={c.accent}
-        title="Muby Premium"
-        sub={ctx.premium ? 'Đã mở khóa' : 'Xem quyền lợi và giá'}
-        onPress={() =>
-          ctx.premium
-            ? ctx.go('benefits')
-            : ctx.openPaywall('Thêm trò cho từng Leap', () => ctx.go('catalog'))
-        }
-      />
+      {SELLING && (
+        <Row
+          tint={c.lilac}
+          iconBg={c.lilac}
+          icon="crown"
+          chevron={c.accent}
+          title="Muby Premium"
+          sub={ctx.premium ? 'Đã mở khóa' : 'Xem quyền lợi và giá'}
+          onPress={() =>
+            ctx.premium
+              ? ctx.go('benefits')
+              : ctx.openPaywall('Thêm trò cho từng Leap', () => ctx.go('catalog'))
+          }
+        />
+      )}
       <Row
         icon="bell"
         chevron={c.accent}
@@ -529,11 +531,12 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
       'Lịch Leap chỉ để tham khảo',
       'Lịch ước tính theo The Wonder Weeks. Bé có thể học kỹ năng sớm hoặc muộn hơn mốc dự kiến. Nếu lo về sức khỏe của bé, mẹ hãy hỏi bác sĩ.',
     ],
-    [
+  ];
+  if (SELLING)
+    parts.push([
       'Muby Premium',
       `Giá mua một lần là ${ctx.storePrice ?? formatVnd(PREMIUM_PRICE)}. Không tự gia hạn.`,
-    ],
-  ];
+    ]);
   return (
     <WonderPage
       title="Điều khoản và dữ liệu"
@@ -541,7 +544,7 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
       hero={<HeroBong emotion="happy" />}
       inset={28}
       gap={26}
-      onBack={done}
+      onBack={onDone}
       footer={
         <Action icon="check" onPress={done}>
           Đã hiểu
@@ -634,7 +637,7 @@ export function DeleteDataScreen() {
       {/* Says more than the frame does. Kept until Đức decides (BUG-52). */}
       <Copy center>
         Hồ sơ, kỹ năng đã chọn, các lần đo, nhật ký, đồng hồ và lời nhắc trên máy sẽ bị xóa. Mẹ sẽ không thể
-        khôi phục chúng. Muby Premium vẫn còn.
+        khôi phục chúng.{SELLING ? ' Muby Premium vẫn còn.' : ''}
       </Copy>
     </WonderPage>
   );
