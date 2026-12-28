@@ -31,7 +31,7 @@ import { useBaby } from '../state/BabyContext';
 import { useSwipeBack } from '../navigation/SwipeBack';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
-import { DateSheet, dueProblem, DUE_WINDOW, FieldBox, FORM_SKY, GENDERS, NameSheet, PinkPills } from './babyFields';
+import { DateSheet, dueProblem, DUE_WINDOW, FieldBox, FORM_SKY, GENDERS, NamePage, PinkPills } from './babyFields';
 import { TermsScreen } from './me';
 
 const INTRO = [
@@ -281,8 +281,8 @@ function BabyForm({
 }) {
   const { colors } = useTheme();
   const c = useWonder();
-  const [page, setPage] = useState<'more' | 'terms' | null>(null);
-  const [picking, setPicking] = useState<'birth' | 'due' | 'name' | null>(null);
+  const [page, setPage] = useState<'more' | 'name' | 'terms' | null>(null);
+  const [picking, setPicking] = useState<'birth' | 'due' | null>(null);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const change = (next: Partial<ObDraft>) => setDraft(d => ({ ...d, ...next }));
@@ -294,12 +294,23 @@ function BabyForm({
   const close = () => setPage(null);
 
   if (page === 'terms') return <TermsScreen onDone={close} />;
+  if (page === 'name')
+    return (
+      <NamePage
+        value={draft.name}
+        onBack={() => setPage('more')}
+        onUse={name => {
+          change({ name });
+          setPage('more');
+        }}
+      />
+    );
   if (page === 'more')
     return (
       <WonderPage
         title="Thêm thông tin"
         sky={FORM_SKY}
-        hero={<HeroScene name={draft.name ? 'name' : 'profile'} />}
+        hero={<HeroScene name="profile" />}
         inset={38}
         gap={28}
         onBack={close}
@@ -310,7 +321,7 @@ function BabyForm({
           value={draft.name}
           placeholder="Ví dụ Bống"
           icon="me"
-          onPress={() => setPicking('name')}
+          onPress={() => setPage('name')}
         />
         <View style={{ gap: 12 }}>
           <Txt style={{ fontSize: 14, fontWeight: '600', color: c.text }}>Giới tính</Txt>
@@ -319,12 +330,6 @@ function BabyForm({
         <Copy center color={c.muted}>
           Mẹ có thể bổ sung sau trong Cài đặt.
         </Copy>
-        <NameSheet
-          open={picking === 'name'}
-          value={draft.name}
-          onClose={() => setPicking(null)}
-          onUse={name => change({ name })}
-        />
       </WonderPage>
     );
 
@@ -363,7 +368,7 @@ function BabyForm({
             </Copy>
           )}
           <Link icon="shieldCheck" color={c.teal} onPress={() => setPage('terms')}>
-            Hồ sơ chỉ lưu trên máy này
+            Hồ sơ lưu trên máy của mẹ
           </Link>
           {saveError && (
             <Txt accessibilityRole="alert" style={{ color: colors.danger, textAlign: 'center' }}>

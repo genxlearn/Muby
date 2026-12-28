@@ -123,7 +123,7 @@ function CalendarHint() {
         textAlign: 'center',
       }}
     >
-      {w > 0 && w <= weekCount ? 'Viền tím là tuần này. ' : ''}Chạm từng ô để xem ngày.
+      {w > 0 && w <= weekCount ? 'Ô có viền là tuần này. ' : ''}Chạm từng ô để xem ngày.
     </Txt>
   );
 }

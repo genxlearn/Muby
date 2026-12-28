@@ -1,7 +1,7 @@
 /* Nhật ký: everything she has logged, one card each. Tapping a card opens the
    form it was written with. */
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ic } from '../components';
 import { Action, Copy, Heading, HeroArt, Picture, Row, useWonder, WonderPage } from '../components/Wonder';
@@ -13,13 +13,6 @@ import { useMiniPlayerSpace } from '../components/MiniPlayer';
 import { useKept } from '../navigation/kept';
 import { openEntry } from './logging';
 
-const FILTERS: ['all' | LogType, string][] = [
-  ['all', 'Tất cả'],
-  ['feed', 'Cữ ăn'],
-  ['sleep', 'Giấc ngủ'],
-  ['diaper', 'Thay tã'],
-  ['mood', 'Tâm trạng'],
-];
 const TOY: Record<LogType, number> = { feed: 0, sleep: 1, diaper: 2, mood: 8, soothe: 3, milestone: 8 };
 const SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
@@ -33,7 +26,6 @@ export function HistoryScreen() {
   const logs = useLogs();
   const insets = useSafeAreaInsets();
   const bar = useMiniPlayerSpace();
-  const [filter, setFilter] = useKept<'all' | LogType>('filter', 'all');
   const [day, setDay] = useKept<string | null>('day', null);
   const today = new Date();
   /* The seven days up to today. The frame draws Monday to Sunday, which
@@ -46,9 +38,7 @@ export function HistoryScreen() {
   const groups = logs.history
     .map(g => ({
       ...g,
-      items: g.items.filter(
-        e => (filter === 'all' || e.type === filter) && (!day || new Date(e.at).toDateString() === day),
-      ),
+      items: g.items.filter(e => !day || new Date(e.at).toDateString() === day),
     }))
     .filter(g => g.items.length);
   return (
@@ -88,34 +78,6 @@ export function HistoryScreen() {
             );
           })}
         </View>
-        {/* Not in the frame. Kept until Đức decides (BUG-09). */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, marginHorizontal: -18 }}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}
-        >
-          {FILTERS.map(([key, label]) => {
-            const on = key === filter;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => setFilter(key)}
-                style={{
-                  minHeight: 44,
-                  borderRadius: 22,
-                  paddingHorizontal: 17,
-                  justifyContent: 'center',
-                  backgroundColor: on ? (c.dark ? '#7A3440' : '#FFD8CC') : c.tile,
-                }}
-              >
-                <Txt style={{ fontSize: 14, fontWeight: '600', color: on ? c.accent : c.text }}>{label}</Txt>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
         {logs.error ? (
           <>
             <Copy center>Chưa đọc được nhật ký trên máy.</Copy>

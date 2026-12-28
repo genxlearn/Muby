@@ -110,13 +110,15 @@ export function NotificationsScreen() {
           onPress={() => ctx.go('reminder')}
         />
       )}
-      <Row
-        tone="red"
-        icon="settings"
-        title="Cài đặt lời nhắc"
-        sub={reminders.on ? 'Đã bật nhắc lịch Leap' : 'Thay đổi thông báo'}
-        onPress={() => ctx.go('settings')}
-      />
+      {!done && (
+        <Row
+          tone="red"
+          icon="settings"
+          title="Cài đặt lời nhắc"
+          sub={reminders.on ? 'Đã bật nhắc lịch Leap' : 'Thay đổi thông báo'}
+          onPress={() => ctx.go('settings')}
+        />
+      )}
     </WonderPage>
   );
 }
@@ -156,14 +158,14 @@ export function ReminderScreen() {
       inset={36}
       gap={20}
       footer={
-        on == null ? undefined : on ? (
+        on == null ? undefined : on || !next ? (
           <Action icon="home" onPress={() => ctx.setTab('today')}>
             Về tuần này
           </Action>
         ) : (
           <>
             <Action icon="bell" disabled={reminders.busy} onPress={() => setAsking(true)}>
-              {next ? 'Nhắc mẹ trước 3 ngày' : 'Bật lời nhắc'}
+              Nhắc mẹ trước 3 ngày
             </Action>
             <Link onPress={ctx.back}>Để sau</Link>
           </>
@@ -231,6 +233,7 @@ const TOOL_FLOWERS: [FlowerKind, `${number}%`, number, number][] = [
 
 export function ToolsScreen() {
   const ctx = useApp();
+  const { timer } = useTimers();
   return (
     <WonderPage
       tab
@@ -241,7 +244,9 @@ export function ToolsScreen() {
       hero={
         <View style={{ alignItems: 'center' }}>
           <Decor items={TOOL_FLOWERS} />
-          <Art name="care-basket" size={140} disc />
+          {/* A running clock adds a row; the smaller basket keeps the last one
+              above the tab bar. */}
+          <Art name="care-basket" size={timer ? 64 : 140} disc />
         </View>
       }
     >
@@ -340,6 +345,10 @@ export function OptionsScreen() {
   const goBackTo = useReturn();
   const lock = useLock();
   const reminders = useReminders();
+  const { state } = useBaby();
+  /* After Leap 10 there is nothing left to remind her of. During it, one
+     reminder may still be waiting, so she can turn it off. */
+  const canRemind = !!state.sunny.nextLeap || (state.status === 'in-leap' && !!reminders.on);
   const [sheet, setSheet] = useState<'theme' | 'units' | null>(null);
   const [dropping, setDropping] = useState(false);
   const stopReminders = async () => {
@@ -377,12 +386,14 @@ export function OptionsScreen() {
             : ctx.toast('Mẹ bật Face ID hoặc vân tay trong Cài đặt của máy trước nhé.')
         }
       />
-      <Row
-        icon="bell"
-        title="Nhắc lịch Leap"
-        sub={reminders.on ? 'Bật' : 'Tắt'}
-        onPress={() => (reminders.on ? setDropping(true) : ctx.go('reminder'))}
-      />
+      {canRemind && (
+        <Row
+          icon="bell"
+          title="Nhắc lịch Leap"
+          sub={reminders.on ? 'Bật' : 'Tắt'}
+          onPress={() => (reminders.on ? setDropping(true) : ctx.go('reminder'))}
+        />
+      )}
       <Row icon="moon" title="Giao diện" sub={THEMES[ctx.themePref]} onPress={() => setSheet('theme')} />
       <Row
         icon="ruler"
@@ -396,7 +407,8 @@ export function OptionsScreen() {
         sub="Quyền riêng tư của mẹ và bé"
         onPress={() => ctx.go('terms')}
       />
-      <Row icon="heart" title="Đánh giá Muby" sub="Chỉ có trên App Store" onPress={() => ctx.go('about')} />
+      {/* "Đánh giá Muby" is drawn here. It comes back, with a link to the
+          review form, once Muby is on the App Store. */}
       <Row
         icon="me"
         tone="red"
@@ -570,7 +582,7 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
   const parts: [string, string][] = [
     [
       'Hồ sơ của bé',
-      'Thông tin bé và các lần ghi được lưu trên điện thoại này. Mẹ có thể xóa trong Cài đặt. Muby không bán hoặc chia sẻ nhật ký của bé với bên thứ ba.',
+      'Thông tin bé và các lần ghi được lưu trên điện thoại này. Nếu mẹ sao lưu iPhone, dữ liệu sẽ theo mẹ sang máy mới. Mẹ có thể xóa trong Cài đặt. Muby không bán hoặc chia sẻ nhật ký của bé với bên thứ ba.',
     ],
     [
       'Lịch Leap chỉ để tham khảo',

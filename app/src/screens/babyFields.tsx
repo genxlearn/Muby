@@ -6,7 +6,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { Ic } from '../components';
 import type { IconName } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
-import { Action, Copy, Link, useWonder } from '../components/Wonder';
+import { Action, Copy, Heading, HeroScene, Link, useWonder, WonderPage } from '../components/Wonder';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { fontFamily } from '../theme/tokens';
@@ -351,6 +351,54 @@ export function NameSheet({
   );
 }
 
+/** The same question as a page of its own, on first launch. */
+export function NamePage({ value, onBack, onUse }: { value: string; onBack: () => void; onUse: (name: string) => void }) {
+  const c = useWonder();
+  const [name, setName] = useState(value);
+  const inputStyle = useInputStyle();
+  const trimmed = name.trim();
+  return (
+    <WonderPage
+      title="Tên gọi ở nhà"
+      sky={['#FFE0D6', '#FFF1DA']}
+      hero={<HeroScene name="name" />}
+      inset={32}
+      gap={22}
+      onBack={onBack}
+      footer={
+        <>
+          <Action disabled={!trimmed} onPress={() => onUse(trimmed)}>
+            {trimmed ? 'Dùng tên ' + trimmed : 'Dùng tên này'}
+          </Action>
+          <Link onPress={() => onUse('')}>Để trống</Link>
+        </>
+      }
+    >
+      <Heading center>Mẹ thường gọi con là gì?</Heading>
+      <FieldBox label="Tên bé" icon="me">
+        <TextInput
+          accessibilityLabel="Tên bé"
+          value={name}
+          onChangeText={setName}
+          placeholder="Ví dụ Bống"
+          placeholderTextColor={c.muted}
+          maxLength={24}
+          returnKeyType="done"
+          /* The event has the last letter; the state can be one behind. */
+          onSubmitEditing={e => {
+            const typed = e.nativeEvent.text.trim();
+            if (typed) onUse(typed);
+          }}
+          style={inputStyle}
+        />
+      </FieldBox>
+      <Copy center small color={c.muted}>
+        Tên này sẽ xuất hiện trên lịch của bé.
+      </Copy>
+    </WonderPage>
+  );
+}
+
 function NameBody({ value, onUse }: { value: string; onUse: (name: string) => void }) {
   const c = useWonder();
   const [name, setName] = useState(value);
@@ -367,7 +415,11 @@ function NameBody({ value, onUse }: { value: string; onUse: (name: string) => vo
           placeholderTextColor={c.muted}
           maxLength={24}
           returnKeyType="done"
-          onSubmitEditing={() => trimmed && onUse(trimmed)}
+          /* The event has the last letter; the state can be one behind. */
+          onSubmitEditing={e => {
+            const typed = e.nativeEvent.text.trim();
+            if (typed) onUse(typed);
+          }}
           style={inputStyle}
         />
       </FieldBox>

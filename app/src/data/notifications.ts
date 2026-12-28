@@ -92,18 +92,19 @@ async function ensureChannel(): Promise<void> {
   } catch {}
 }
 
+const allowed = (s: Notifications.NotificationPermissionsStatus) =>
+  s.granted || s.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+
 /** True when the app may post notifications. Asks only if undecided. */
 export async function ensurePermission(): Promise<boolean> {
   try {
     await ensureChannel();
     const current = await Notifications.getPermissionsAsync();
-    const ok = (s: Notifications.NotificationPermissionsStatus) =>
-      s.granted || s.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
-    if (ok(current)) return true;
+    if (allowed(current)) return true;
     /* Asking again after she said no shows nothing, iOS only opens that
        prompt once. Settings is the only way back, so do not pretend. */
     if (!current.canAskAgain) return false;
-    return ok(await Notifications.requestPermissionsAsync());
+    return allowed(await Notifications.requestPermissionsAsync());
   } catch {
     return false;
   }
@@ -149,9 +150,13 @@ export function syncLeapReminders(profile: BabyProfile | null): Promise<boolean>
   return next;
 }
 
+/** On only when they can arrive. The choice travels to a new phone in its
+ *  backup, the permission does not, and "Bật" there would be a promise
+ *  nobody keeps. */
 export async function remindersEnabled(): Promise<boolean> {
   try {
-    return (await AsyncStorage.getItem(REMINDERS_KEY)) === '1';
+    if ((await AsyncStorage.getItem(REMINDERS_KEY)) !== '1') return false;
+    return allowed(await Notifications.getPermissionsAsync());
   } catch {
     return false;
   }

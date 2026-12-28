@@ -10,7 +10,8 @@
       "supportsTablet": false,
       "infoPlist": {
         "NSFaceIDUsageDescription": "Cho phép Muby dùng Face ID để mở khóa ứng dụng.",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "RCTAsyncStorageExcludeFromBackup": false
       },
       "bundleIdentifier": "com.muby.app"
     },

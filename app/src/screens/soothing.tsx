@@ -3,7 +3,8 @@
    when she leaves the page or locks the phone. */
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ic } from '../components';
 import { Art, CircleButton, Copy, Heading, Link, Picture, PillRow, Row, useWonder, WonderPage } from '../components/Wonder';
@@ -80,6 +81,14 @@ export function SoundPlayerScreen() {
   const sound = sounds[ctx.route.item ?? 0] ?? sounds[0];
   const active = s.playback?.sound === sound ? s.playback : null;
   const playing = !!active && !active.paused;
+  const elsewhere = s.playback && !active ? s.playback : null;
+  /* The night gives way so that both links under the controls stay on the
+     screen, also with the line about the other sound or on a short phone. */
+  const { width, height } = useWindowDimensions();
+  const rest = 446 + (elsewhere ? 56 : 0) + (s.error ? 34 : 0);
+  const night = Math.max(150, Math.min(260, height - insets.top - insets.bottom - 6 - rest));
+  /* Its moon is painted near the top edge. Lower, it clears the battery. */
+  const drop = Math.max(0, insets.top - 35);
   const play = () => {
     if (!active && isLocked(sound, ctx.premium))
       ctx.openPaywall('Nghe ' + sound.name.toLowerCase());
@@ -93,12 +102,18 @@ export function SoundPlayerScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 6 }}
       >
-        <View style={{ height: insets.top + 372, overflow: 'hidden', backgroundColor: '#2B2769' }}>
+        <View style={{ height: insets.top + night + 30, overflow: 'hidden', backgroundColor: '#211A54' }}>
           <Image
             accessible={false}
             source={require('../../assets/wonder/night.png')}
             resizeMode="cover"
-            style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
+            style={{ position: 'absolute', top: drop, left: 0, width, height: width * 1.3 }}
+          />
+          <LinearGradient
+            pointerEvents="none"
+            colors={['#211A54', '#211A54', 'rgba(33,26,84,0)']}
+            locations={[0, drop / (drop + 60), 1]}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: drop + 60 }}
           />
           <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 18 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
@@ -111,9 +126,7 @@ export function SoundPlayerScreen() {
               </Txt>
             </View>
           </View>
-          <View style={{ marginTop: 40 }}>
-            <Art name="moon" size={190} />
-          </View>
+          <Art name="moon" size={Math.min(170, night - 86)} />
         </View>
         <View
           style={{
@@ -153,9 +166,9 @@ export function SoundPlayerScreen() {
               {s.error}
             </Txt>
           )}
-          {s.playback && !active && (
-            <Link onPress={() => ctx.replace('sound', undefined, sounds.indexOf(s.playback!.sound))}>
-              {(s.playback.paused ? 'Đã tạm dừng · ' : 'Đang phát · ') + s.playback.sound.name}
+          {elsewhere && (
+            <Link onPress={() => ctx.replace('sound', undefined, sounds.indexOf(elsewhere.sound))}>
+              {(elsewhere.paused ? 'Đã tạm dừng · ' : 'Đang phát · ') + elsewhere.sound.name}
             </Link>
           )}
           <Txt style={{ marginTop: 6, fontSize: 16, fontWeight: '600', textAlign: 'center', color: c.violet }}>
@@ -235,11 +248,12 @@ export function SoundPlayerScreen() {
               </Txt>
             </View>
           </Pressable>
-          <View style={{ flex: 1 }} />
-          <Link onPress={() => (ctx.route.previous?.stack === 'sounds' ? ctx.back() : ctx.replace('sounds'))}>
-            Đổi âm thanh
-          </Link>
-          <Link onPress={() => ctx.setTab('today')}>Về Tuần này</Link>
+          <View style={{ marginTop: 'auto', gap: 4 }}>
+            <Link onPress={() => (ctx.route.previous?.stack === 'sounds' ? ctx.back() : ctx.replace('sounds'))}>
+              Đổi âm thanh
+            </Link>
+            <Link onPress={() => ctx.setTab('today')}>Về Tuần này</Link>
+          </View>
         </View>
       </ScrollView>
     </View>

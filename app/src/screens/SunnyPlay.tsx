@@ -37,6 +37,8 @@ export function SunnyPlayScreen() {
   const game = l.sunnyPlay[index];
   const { width } = useWindowDimensions();
   const [other, setOther] = useState(false);
+  /* Figma draws this one game in peach, the other 29 in mint. */
+  const peach = l.n === 8 && index === 0;
   const play = (i: number, swap = false) => {
     const show = () => (swap ? ctx.replace : ctx.go)('game', l.n, i);
     if (ctx.premium || isSample(l.n, i, current.n)) show();
@@ -92,7 +94,7 @@ export function SunnyPlayScreen() {
     return (
       <WonderPage
         title="Chơi cùng bé"
-        sky={['#FFE5C7', '#FFF5E5']}
+        sky={peach ? ['#FFE4C6', '#FFF9EC'] : ['#D8F3DE', '#FFF9EC']}
         inset={22}
         gap={10}
         hero={
@@ -103,7 +105,11 @@ export function SunnyPlayScreen() {
         footer={
           <>
             <Action onPress={() => setOther(true)}>Chọn trò khác</Action>
-            <Link onPress={() => ctx.go('catalog')}>Xem 30 trò theo Leap</Link>
+            {peach ? (
+              <Link onPress={() => ctx.go('catalog')}>Xem 30 trò theo Leap</Link>
+            ) : (
+              <Link onPress={() => ctx.setTab('today')}>Về Tuần này</Link>
+            )}
           </>
         }
       >
@@ -125,10 +131,10 @@ export function SunnyPlayScreen() {
                   borderRadius: 18,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: c.pink,
+                  backgroundColor: peach ? c.pink : c.mint,
                 }}
               >
-                <Txt style={{ fontWeight: '700', color: c.accent }}>{j + 1}</Txt>
+                <Txt style={{ fontWeight: '700', color: peach ? c.accent : c.teal }}>{j + 1}</Txt>
               </View>
               <View style={{ flex: 1, paddingTop: 1 }}>
                 <Txt style={{ fontSize: 16.5, lineHeight: 23, color: c.text }}>{s}</Txt>

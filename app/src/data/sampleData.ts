@@ -251,7 +251,7 @@ export const LEAPS: Leap[] = [
     learned: ['Tự mở hộp', 'Chỉ tay nhờ mẹ', 'Cất đồ theo mẹ'],
   },
   {
-    n: 9, world: 'Thử phản ứng của mẹ', fullName: 'Bé thử xem việc gì được phép làm', wk: 64, range: [59.5, 64.5],
+    n: 9, world: 'Thử phản ứng của mẹ', fullName: 'Bé thử xem mẹ phản ứng ra sao', wk: 64, range: [59.5, 64.5],
     skill: 'Thử ném bóng thay cho sách',
     desc: 'Mẹ nhắc bé để cốc trên bàn. Bé đẩy cốc ra mép bàn rồi nhìn mẹ xem mẹ có nhắc lại không.',
     play: 'Bé đẩy cốc ra mép bàn? Mẹ chặn cốc, chỉ vào giữa bàn và nói “Cốc để ở đây”. Khi bé đặt lại, mẹ nói “Đúng chỗ rồi”.',
@@ -278,7 +278,7 @@ export const LEAPS: Leap[] = [
     learned: ['Biết dừng tay', 'Chờ tới lượt', 'Lại gần bạn'],
   },
   {
-    n: 10, world: 'Nhận ra sở thích riêng', fullName: 'Bé hiểu mỗi người thích một món', wk: 75, range: [70.5, 79.5],
+    n: 10, world: 'Nhận ra sở thích riêng', fullName: 'Bé nhận ra mỗi người thích một món', wk: 75, range: [70.5, 79.5],
     skill: 'Chọn đồ cho mình và cho mẹ',
     desc: 'Bé chọn bóng cho mình nhưng mang sách cho bố vì bố thường đọc sách với bé.',
     play: 'Đặt sách và bóng trước mặt con. Mẹ nói “Mẹ thích sách. Con thích gì?”. Nếu bé chạm vào bóng, lăn bóng về phía bé.',

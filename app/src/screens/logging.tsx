@@ -455,7 +455,12 @@ export function LogFeedScreen() {
   const ctx = useApp();
   const editing = useEditing();
   const { save, saving, problem } = useSave(ctx.leaveForm);
-  const [ml, setMl] = useState(() => (editing && mlOf(editing.detail)) || 120);
+  const { logs } = useLogs();
+  /* A new feed starts from the last bottle: most are close to it. */
+  const [ml, setMl] = useState(() => {
+    const from = editing ?? logs.find(l => l.type === 'feed' && mlOf(l.detail) != null);
+    return (from && mlOf(from.detail)) || 120;
+  });
   /** null is "just now", and stays just now for as long as the page is open. */
   const [at, setAt] = useState<number | null>(editing?.at ?? null);
   const [picking, setPicking] = useState(false);

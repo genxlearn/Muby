@@ -234,53 +234,50 @@ export function LeapDetailScreen() {
   const current = n === 8 || (state.status === 'in-leap' && state.leap.n === n);
   return (
     <WonderPage
-      title={'Leap ' + n}
+      title={'Ví dụ ở Leap ' + n}
       sky={SKIES[i]}
       hero={<HeroScene name={leapArt[n].detail} size={156} />}
       inset={24}
       gap={14}
-      footer={
-        <>
-          <View style={{ padding: 18, paddingBottom: 26, gap: 10, borderRadius: 22, backgroundColor: [c.peach, c.lilac, c.mint][i] }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Ic name="spark" size={19} color={ink} />
-              <Txt style={{ fontSize: 16, fontWeight: '700', color: ink }}>Mẹ có thể thử</Txt>
-            </View>
-            <Txt style={{ fontSize: 15, lineHeight: 21.5, color: c.brown }}>{leap.play}</Txt>
-          </View>
-          <View style={{ height: 14 }} />
-          {current ? (
-            <>
-              <Action icon="leap" onPress={() => ctx.go('skills', n)}>
-                {'Xem kỹ năng của Leap ' + n}
-              </Action>
-              <Link icon="play" onPress={() => ctx.setTab('play')}>
-                Chơi cùng bé
-              </Link>
-            </>
-          ) : (
-            <>
-              <Action tone="violet" icon="cal" onPress={() => ctx.setTab('leap', 'guide')}>
-                Xem cả 10 Leap
-              </Action>
-              <Link icon="home" onPress={() => ctx.setTab('today')}>
-                Về tuần này
-              </Link>
-            </>
-          )}
-        </>
-      }
     >
       <Txt style={{ fontSize: 14, fontWeight: '600', textAlign: 'center', color: c.violet }}>
         {D.weekRange(leap.range)}  ·  Dự kiến
       </Txt>
       <Heading center>{leap.fullName}</Heading>
-      <View style={{ paddingTop: 14, paddingHorizontal: 4 }}>
+      <View style={{ paddingTop: 2, paddingHorizontal: 4 }}>
         <Copy>
           {n === 8
             ? 'Bé có thể thử nhiều cách để đạt cùng một mục đích. Muốn lấy bóng, bé nhấc nắp hộp, lật hộp hoặc nhờ mẹ mở.'
             : leap.desc}
         </Copy>
+      </View>
+      <View style={{ marginTop: 10, padding: 16, gap: 10, borderRadius: 22, backgroundColor: [c.peach, c.lilac, c.mint][i] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Ic name="spark" size={19} color={ink} />
+          <Txt style={{ fontSize: 16, fontWeight: '700', color: ink }}>Mẹ có thể thử</Txt>
+        </View>
+        <Txt style={{ fontSize: 15, lineHeight: 21.5, color: c.brown }}>{leap.play}</Txt>
+      </View>
+      <View style={{ marginTop: 10, gap: 4 }}>
+        {current ? (
+          <>
+            <Action icon="leap" onPress={() => ctx.go('skills', n)}>
+              {'Xem kỹ năng của Leap ' + n}
+            </Action>
+            <Link icon="play" onPress={() => ctx.setTab('play')}>
+              Chơi cùng bé
+            </Link>
+          </>
+        ) : (
+          <>
+            <Action tone="violet" icon="cal" onPress={() => ctx.setTab('leap', 'guide')}>
+              Xem cả 10 Leap
+            </Action>
+            <Link icon="home" onPress={() => ctx.setTab('today')}>
+              Về tuần này
+            </Link>
+          </>
+        )}
       </View>
     </WonderPage>
   );
