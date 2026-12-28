@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated, Linking, Pressable, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import {
   Action,
   Heading,
@@ -16,11 +16,13 @@ import {
   useWonder,
 } from '../components/Wonder';
 import { Ic } from '../components';
-import { GameTip } from './WonderWeek';
+import { FACES, GameTip } from './WonderWeek';
+import { Sources } from './sheets';
 import { LeapCalendar } from './LeapCalendar';
 import { leapGuide } from '../data/leapGuide';
+import { leapToday, skillsIntro } from '../data/today';
 import * as D from '../data/sampleData';
-import { Bong } from '../mascot/Bong';
+import { Bong, BongFace } from '../mascot/Bong';
 import { LeapView, useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { useTimers } from '../state/TimerContext';
@@ -101,34 +103,33 @@ function Today() {
   const { state: s } = useBaby();
   const ctx = useApp();
   const c = useWonder();
-  const l = s.leap;
-  const inLeap = s.status === 'in-leap';
-  const prefix = inLeap ? '' : s.status === 'after-all' ? 'Đã qua · ' : 'Sắp tới · ';
+  const w = leapToday(s);
+  const scene = s.status === 'in-leap' ? sceneFor(s.leap.n) : s.status === 'before-first' ? 1 : 2;
   return (
     <>
-      <Picture size={172} index={sceneFor(l.n)} />
-      <View style={{ gap: 10, borderRadius: 24, backgroundColor: c.card, padding: 16 }}>
-        <Eyebrow>
-          {prefix}LEAP {l.n}  ·  {D.weekRange(l.range).toUpperCase()}
-        </Eyebrow>
-        <Heading size={23}>{l.n === 8 ? 'Vì sao bé muốn tự làm?' : leapGuide[l.n - 1].title}</Heading>
-        <Copy>
-          {l.n === 8
-            ? 'Bé đang thử nhiều cách để lấy bóng. Bé có thể nhấc nắp, lật hộp hoặc đưa hộp nhờ mẹ mở.'
-            : l.desc}
-        </Copy>
-        <Action onPress={() => ctx.go('article', l.n)}>Đọc về Leap {l.n}</Action>
+      <View style={{ paddingTop: 4, paddingBottom: 6 }}>
+        <Picture size={148} index={scene} />
+      </View>
+      <View style={{ gap: 8, borderRadius: 24, backgroundColor: c.card, padding: 16 }}>
+        <Eyebrow>{w.eyebrow}</Eyebrow>
+        <Heading size={23} color={c.brown}>
+          {w.title}
+        </Heading>
+        <View style={{ paddingBottom: 6 }}>
+          <Txt style={{ fontSize: 16.5, lineHeight: 23, color: c.text }}>{w.body}</Txt>
+        </View>
+        <Action onPress={() => (w.article ? ctx.go('article', w.article) : ctx.setTab('leap', 'guide'))}>{w.button}</Action>
       </View>
       <Row
         tint={c.mint}
         titleColor={c.teal}
         subColor={c.teal}
         chevron={c.accent}
-        title="Bé đang học gì?"
-        sub={l.milestones.length + ' kỹ năng mẹ có thể để ý khi chơi'}
-        onPress={() => ctx.go('skills', l.n)}
+        title={w.row[0]}
+        sub={w.row[1]}
+        onPress={() => ctx.go('skills', w.skills)}
       />
-      <GameTip leap={s.sunny.refLeap} />
+      <GameTip />
     </>
   );
 }
@@ -196,7 +197,6 @@ export function LeapArticle() {
   const l = D.LEAPS[n - 1];
   const article = leapGuide[n - 1];
   const look = LOOKS[(n - 1) % 3];
-  const source = 'https://thewonderweeks.com/leaps/leap-' + n + '/';
   return (
     <WonderPage
       title={'Leap ' + n}
@@ -224,15 +224,7 @@ export function LeapArticle() {
       </View>
       <Action onPress={() => ctx.go('games', n)}>Chọn trò ở Leap {n}</Action>
       <Link onPress={() => ctx.go('leapdetail', n)}>{'Xem thêm ví dụ ở Leap ' + n}</Link>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => void Linking.openURL(source).catch(() => ctx.toast('Không mở được trang tham khảo.'))}
-        style={{ alignItems: 'center', minHeight: 44 }}
-      >
-        <Copy center color={c.muted} small>
-          Tham khảo The Wonder Weeks ↗
-        </Copy>
-      </Pressable>
+      <Sources links={[['Nguồn về Leap ' + n, 'https://thewonderweeks.com/leaps/leap-' + n + '/'], article.cdc]} />
     </WonderPage>
   );
 }
@@ -325,14 +317,14 @@ export function SkillsScreen() {
       gap={10}
       footer={
         <Action icon="play" onPress={() => (open ? ctx.go('game', n, 0) : ctx.go('games', n))}>
-          {open ? 'Chơi trò ' + leap.sunnyPlay[0].title.toLowerCase() : 'Xem trò chơi ở Leap ' + n}
+          {open ? 'Chơi trò ' + (n === 2 ? 'nhìn gương' : leap.sunnyPlay[0].title.toLowerCase()) : 'Xem trò chơi ở Leap ' + n}
         </Action>
       }
     >
       <Heading center>Bé đã thử cách nào?</Heading>
       <View style={{ paddingTop: 8, paddingBottom: 22, paddingHorizontal: 12 }}>
         <Copy center color={c.muted}>
-          Mỗi bé có nhịp riêng. Mẹ thử để ý lúc hai mẹ con chơi cùng nhau.
+          {skillsIntro(n)}
         </Copy>
       </View>
       {leap.milestones.map((text, i) => {
@@ -341,7 +333,8 @@ export function SkillsScreen() {
           <SkillRow
             key={key}
             text={text}
-            toy={SKILL_ART[i]}
+            /* Leap 2 is about faces, not things. */
+            art={n === 2 ? <BongFace size={48} emotion={FACES[i]} /> : <Picture toy index={SKILL_ART[i]} size={48} />}
             tint={i === 1 ? c.mint : c.dark ? c.tile : '#FFF2E5'}
             at={milestones[key] ?? null}
             onToggle={() => void toggleMilestone(key)}
@@ -355,13 +348,13 @@ export function SkillsScreen() {
 /** One skill: a tick on the right, and under the name the day she ticked it. */
 function SkillRow({
   text,
-  toy,
+  art,
   tint,
   at,
   onToggle,
 }: {
   text: string;
-  toy: number;
+  art: React.ReactNode;
   tint: string;
   at: number | null;
   onToggle: () => void;
@@ -378,7 +371,7 @@ function SkillRow({
       onPressOut={press.onPressOut}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: done }}
-      accessibilityLabel={text + (done ? ', đã thấy ngày ' + day : '')}
+      accessibilityLabel={text + (done ? ', đã thử ngày ' + day : '')}
     >
       <Animated.View
         style={[
@@ -396,10 +389,10 @@ function SkillRow({
           press.style,
         ]}
       >
-        <Picture toy index={toy} size={48} />
+        {art}
         <View style={{ flex: 1, gap: 3 }}>
           <Txt style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: c.text }}>{text}</Txt>
-          {done && <Txt style={{ fontSize: 13, color: c.muted }}>Mẹ thấy ngày {day}</Txt>}
+          {done && <Txt style={{ fontSize: 13, color: c.muted }}>Đã thử · {day}</Txt>}
         </View>
         <View
           style={{

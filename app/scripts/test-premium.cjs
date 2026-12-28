@@ -65,17 +65,35 @@ async function testAudio() {
     now+=n*60000-1;poll();assert.equal(state.playback.seconds,1);
     now++;poll();assert(!poll && !state.playback && players.at(-1).removed);
   }
+  // A second tap while it is still opening gives up on it.
   await session.toggle(sounds[0]);await session.toggle(sounds[0]);assert(!poll);
+  // Pausing holds the player and the time left; playing goes on from there.
+  await session.toggle(sounds[0]);status({playing:true});session.setMinutes(15);
+  const held=players.at(-1);
+  now+=60000;poll();assert.equal(state.playback.seconds,14*60);
+  await session.toggle(sounds[0]);
+  assert(state.playback.paused && !held.playing && !held.removed);
+  now+=600000;poll();assert.equal(state.playback.seconds,14*60);
+  status({timeControlStatus:'paused',playing:false});assert(state.playback.paused);
+  session.setMinutes(30);assert.equal(state.playback.seconds,30*60);
+  await session.toggle(sounds[0]);
+  assert(!state.playback.paused && held.playing && players.at(-1)===held);
+  // A late status from before that must not pause it again.
+  now+=500;status({timeControlStatus:'paused',playing:false});assert(!state.playback.paused);
+  now+=59500;poll();assert.equal(state.playback.seconds,29*60);
+  await session.toggle(sounds[0]);await session.toggle(sounds[1]);
+  assert(held.removed && !state.playback.paused && state.playback.sound===sounds[1]);
+  session.stop();assert(!state.playback && !poll);
   await session.toggle(sounds[0]);status({playbackState:'failed'});assert(state.error && !poll);
   await session.toggle(sounds[1]);status({playing:true});
   status({playbackState:'readyToPlay',error:'Item failed'});assert(state.error && !poll);
   await session.toggle(sounds[2]);status({timeControlStatus:'paused'});assert(state.playback.loading);
   status({playing:true});status({timeControlStatus:'paused',isBuffering:true});assert(state.playback);
-  status({timeControlStatus:'paused',playing:false});assert(!state.playback && !poll && players.at(-1).removed);
+  now+=2000;status({timeControlStatus:'paused',playing:false});assert(state.playback.paused && !players.at(-1).removed);session.stop();assert(!poll && players.at(-1).removed);
   await session.toggle(sounds[0]);now+=10000;poll();assert(state.error && !poll);
   await new SoothingPlayer(null,s=>{state=s;}).toggle(sounds[0]);assert(state.error && !state.playback);
   assert.equal(modes.at(-1).shouldPlayInBackground,false);
-  console.log('PASS: four PCM loops, access, switches, volume, background, deadlines, cleanup, errors');
+  console.log('PASS: four PCM loops, access, switches, pause and resume, volume, background, deadlines, cleanup, errors');
 }
 testAudio().catch(e=>{console.error(e);process.exitCode=1;});
 function testContent() {

@@ -16,9 +16,11 @@ import {
   WonderPage,
 } from '../components/Wonder';
 import { featured, library, readArticle, topicArt } from '../data/library';
+import { leapGuide } from '../data/leapGuide';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Txt } from '../theme/Txt';
+import { Sources } from './sheets';
 
 const SKY = ['#E5DDFF', '#F3E9FF'] as const;
 
@@ -49,7 +51,7 @@ export function LibraryScreen() {
           key={a.title}
           art={<Picture {...topicArt[a.topic]} size={46} />}
           title={a.title}
-          sub={a.topic + (a.premium && !ctx.premium ? '  ·  Premium' : '')}
+          sub={[a.topic, a.minutes && `Đọc trong ${a.minutes} phút`, a.premium && !ctx.premium && 'Premium'].filter(Boolean).join('  ·  ')}
           onPress={() => ctx.go('reader', undefined, i)}
         />
       ))}
@@ -69,6 +71,8 @@ export function ReaderScreen() {
   const toLibrary = () => (route.previous?.stack === 'library' ? ctx.back() : ctx.replace('library'));
   const sections = !!parts[0].heading;
   const measures = article.topic === 'Lớn khôn';
+  /* An article written for a Leap rests on the milestones of that age. */
+  const source = article.source ?? (route.leapNo ? leapGuide[route.leapNo - 1].cdc : undefined);
 
   if (locked)
     return (
@@ -160,6 +164,7 @@ export function ReaderScreen() {
           <Copy>{p.text}</Copy>
         </View>
       ))}
+      {source && <Sources links={[source]} />}
     </WonderPage>
   );
 }

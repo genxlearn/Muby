@@ -17,7 +17,7 @@ export {
   Toggle,
 } from './primitives';
 export { Toast } from './Toast';
-export { Sheet } from './Sheet';
+export { Sheet, Dialog } from './Sheet';
 export { BottomNav, AppBar, SubTabs, useNavClearance } from './nav';
 export {
   SectionHeader,

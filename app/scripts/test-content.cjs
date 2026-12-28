@@ -144,7 +144,8 @@ assert.equal(calendar.length, 79);
 assert.equal(leapGuide.length, LEAPS.length);
 assert.equal(new Set(leapGuide.map(a => a.title)).size, 10);
 for (const entry of leapGuide) {
-  for (const key of ['title', 'story', 'learning', 'action', 'weekTip']) assert.ok(entry[key]?.trim());
+  for (const key of ['title', 'story', 'learning', 'action']) assert.ok(entry[key]?.trim());
+  assert.match(entry.cdc[1], /^https:\/\/www\.cdc\.gov\//);
 }
 const sample = new Date(2026, 11, 19, 10);
 const sampleState = computeBabyState('2025-12-05', null, sample);
@@ -189,4 +190,55 @@ for (let day = -22; day < 600; day++) {
   }
 }
 assert.equal(dayAt(1, new Date(2026, 10, 1)).getDate(), 2);
+
+// 3.4: what Tuần này, Leap → Hôm nay and their sheets say on every single day.
+const { weekTips, tipFor } = load('./weekTips');
+const { leapToday, skillSheet, skillsIntro, suggestedGame, weekCards, weekHeading } = load('./today');
+const { thisWeek } = load('./leapCalendar');
+assert.equal(weekTips.length, 79);
+assert.equal(new Set(weekTips.map(t => t[0])).size, 79);
+assert.equal(new Set(weekTips.map(t => t[1])).size, 79);
+const said = x => {
+  const text = JSON.stringify(x);
+  assert.doesNotMatch(text, /undefined|NaN|null null|\[object|—|quấy nhất/, text);
+  for (const s of text.match(/"(?:[^"\\]|\\.)*"/g)) assert.notEqual(s.trim(), '""', text);
+};
+for (let day = -22; day < 600; day++) {
+  const today = date(day);
+  const s = at(day);
+  const head = weekHeading(s, today);
+  const card = leapToday(s, today);
+  const sheet = weekCards(s, today);
+  said({ title: head.title, sub: head.sub, pill: head.pill ?? '-' });
+  said({ ...card, article: card.article ?? 0 });
+  said(sheet);
+  assert.equal(sheet.cards.length, 2);
+  assert.notEqual(sheet.cards[0].text, sheet.cards[1].text);
+  const game = suggestedGame(s);
+  assert.ok(game.leap.sunnyPlay[game.index].title === game.title);
+  if (s.status === 'in-leap') assert.equal(game.leap.n, s.leap.n);
+  else assert.doesNotMatch(head.title, /đang ở Leap/);
+  assert.equal(head.pill === null, s.status === 'after-all');
+  assert.ok(tipFor(phaseAt(leapDays(s)).week).every(Boolean));
+  // Monday to Sunday by the phone's date, with today where it belongs.
+  const days = thisWeek(s, today);
+  assert.deepEqual(days.map(d => d.date.getDay()), [1, 2, 3, 4, 5, 6, 0]);
+  assert.equal(days.filter(d => !d.offset).length, 1);
+  assert.equal(days.find(d => !d.offset).date.toDateString(), today.toDateString());
+  for (const d of days) {
+    const there = at(day + d.offset);
+    assert.equal(d.leap?.n ?? null, there.status === 'in-leap' ? there.leap.n : null);
+  }
+}
+for (const leap of LEAPS) {
+  said(skillsIntro(leap.n));
+  for (let i = 0; i < 3; i++) said(skillSheet(leap, i));
+}
+// The two weeks the design draws.
+const drawn = computeBabyState('2025-11-01', null, new Date(2025, 11, 30));
+assert.equal(drawn.status, 'in-leap');
+const newYear = thisWeek(computeBabyState('2026-10-28', null, new Date(2026, 11, 29)), new Date(2026, 11, 29));
+assert.deepEqual(newYear.map(d => dateAt(d.offset, new Date(2026, 11, 29))),
+  ['28/12', '29/12', '30/12', '31/12', '01/01', '02/01', '03/01']);
+console.log('PASS 3.4: 79 week tips, 622 days of words, Monday weeks, New Year, skills of 10 Leaps');
 console.log('PASS 3.3: 79 weeks, 10 articles, 8,708 forecast days, due-date transitions, year boundaries');

@@ -17,15 +17,10 @@ export type Tab = 'today' | 'leap' | 'play' | 'tools';
 export type LeapView = 'today' | 'calendar' | 'days' | 'guide';
 export type Stack =
   | 'article'
-  | 'weekDetail'
   | 'dates'
-  | 'afterLeaps'
   | 'chart'
   | 'settings'
   | 'growth'
-  | 'sign'
-  | 'week'
-  | 'weeks'
   | 'catalog'
   | 'games'
   | 'game'
@@ -43,21 +38,16 @@ export type Stack =
   | 'feedtimer'
   | 'sleeptimer'
   | 'sunnyplay'
-  /* Ghi nhanh and what it leads to */
-  | 'quicklog'
+  /* The forms Ghi nhanh leads to. Tã and Tâm trạng are sheets. */
   | 'logfeed'
-  | 'logdiaper'
-  | 'logmood'
   | 'logsleep'
   | 'feedreview'
-  | 'logsaved'
   /* Âm thanh dỗ bé: the list, then one sound */
   | 'sounds'
   | 'sound'
   /* Tùy chọn ứng dụng */
   | 'faceid'
   | 'reminder'
-  | 'appearance'
   | 'terms'
   | 'about'
   | 'deletedata'
@@ -73,15 +63,29 @@ export interface Route {
   obStep?: string;
   leapNo?: number;
   item?: number;
-  /** The diary entry a log screen is editing or confirming. */
+  /** The diary entry a form is correcting. */
   logId?: string;
   previous?: Route;
 }
 
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+}
 export interface Toast {
   text: string;
   id: number;
+  action?: ToastAction;
 }
+/** The sheet over the page: the choice of what to log, or one of the two
+ *  entries short enough to be written there. */
+export interface LogSheet {
+  kind: 'quick' | 'diaper' | 'mood';
+  /** The entry being corrected. */
+  logId?: string;
+}
+/** Pages of one entry in the making. Saving leaves all of them at once. */
+const FORMS: Stack[] = ['logfeed', 'logsleep', 'feedtimer', 'sleeptimer', 'feedreview'];
 export interface Paywall {
   title: string;
   resume?: () => void;
@@ -129,7 +133,13 @@ export interface AppCtx {
   setPremium: (b: boolean) => void;
   openPaywall: (title: string, resume?: () => void) => void;
   closePaywall: () => void;
-  toast: (text: string) => void;
+  /** Out of a finished entry, to the page she started it from. */
+  leaveForm: () => void;
+  logSheet: LogSheet | null;
+  openLog: (kind: LogSheet['kind'], logId?: string) => void;
+  closeLog: () => void;
+  toast: (text: string, action?: ToastAction) => void;
+  clearToast: () => void;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -174,6 +184,7 @@ export function AppProvider({
   const [loaded, setLoaded] = useState(false);
   const [imperial, showImperial] = useState(false);
   const [paywall, setPaywall] = useState<Paywall | null>(null);
+  const [logSheet, setLogSheet] = useState<LogSheet | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastSeq = useRef(0);
 
@@ -299,6 +310,16 @@ export function AppProvider({
     back: () => {
       setRoute(r => r.previous ?? { flow: 'app', tab: r.tab, stack: null });
     },
+    leaveForm: () => {
+      setRoute(r => {
+        let to = r.previous;
+        while (to && FORMS.includes(to.stack)) to = to.previous;
+        return to ?? { flow: 'app', tab: r.tab, stack: null };
+      });
+    },
+    logSheet,
+    openLog: (kind, logId) => setLogSheet({ kind, logId }),
+    closeLog: () => setLogSheet(null),
     goFlow: (flow, extra = {}) => {
       setRoute({ flow, tab: 'today', stack: null, ...extra });
     },
@@ -308,12 +329,14 @@ export function AppProvider({
     setPremium: b => saveRec(cur => ({ ...cur, purchased: b })).catch(() => {}),
     openPaywall: (title, resume) => setPaywall({ title, resume }),
     closePaywall: () => setPaywall(null),
-    toast: text => {
+    toast: (text, action) => {
       toastSeq.current += 1;
-      setToastVal({ text, id: toastSeq.current });
+      setToastVal({ text, id: toastSeq.current, action });
       if (toastTimer.current) clearTimeout(toastTimer.current);
-      toastTimer.current = setTimeout(() => setToastVal(null), 3000);
+      /* Long enough to reach for the button. */
+      toastTimer.current = setTimeout(() => setToastVal(null), action ? 6000 : 3000);
     },
+    clearToast: () => setToastVal(null),
   };
 
   return <Ctx.Provider value={ctx}>{children}</Ctx.Provider>;

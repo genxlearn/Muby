@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,14 +6,18 @@ import { useWonder } from '../theme/useWonder';
 import { Txt } from '../theme/Txt';
 import { Ic, IconName } from './Icon';
 import { useNavClearance } from './nav';
+import { useMiniPlayerSpace } from './MiniPlayer';
 import { useOptionalApp } from '../navigation/AppContext';
+import { useKeep } from '../navigation/kept';
 import { useSwipeBack } from '../navigation/SwipeBack';
 import { Flower, FlowerKind } from './Flower';
 import { Bong, Emotion, Onesie } from '../mascot/Bong';
 import { BrandTitle } from './Brand';
 
-/** Every dark frame uses this one plum header, whatever the light sky is. */
+/** The dark frames use this plum header, whatever the light sky is. */
 const DARK_SKY = ['#442436', '#513337'] as const;
+/** The Leap tab is told apart by a blue and green one. */
+const DARK_LEAP_SKY = ['#302746', '#163C40'] as const;
 
 export { useWonder };
 
@@ -117,6 +121,70 @@ export function Picture({
       }}
     >
       {art}
+    </View>
+  );
+}
+
+/** The six babies drawn for 3.4: two moods in a Leap, one after the last
+ *  Leap, three for the reminders. */
+export type Feeling = 'crying' | 'angry' | 'basket' | 'bell' | 'calendar' | 'done';
+/* Each one's window on the sheet, as shares of it: width, left, height, top. */
+const FEELINGS: Record<Feeling, readonly [number, number, number, number]> = {
+  crying: [0.315, 0.00917, 0.4725, 0.01375],
+  angry: [0.31333, 0.34333, 0.47, 0.015],
+  basket: [0.32833, 0.66917, 0.4925, 0.00375],
+  bell: [0.32, 0.00667, 0.48, 0.51],
+  calendar: [0.33067, 0.33467, 0.496, 0.502],
+  done: [0.328, 0.66933, 0.492, 0.504],
+};
+export function Baby({ feeling, size }: { feeling: Feeling; size: number }) {
+  const { dark } = useWonder();
+  const [w, x, h, y] = FEELINGS[feeling];
+  /* Smaller inside the dark mode disc, so its edge does not cut the hair. */
+  const art = (
+    <View
+      pointerEvents="none"
+      style={{
+        width: size,
+        height: size,
+        alignSelf: 'center',
+        overflow: 'hidden',
+        transform: dark ? [{ scale: 0.88 }] : undefined,
+      }}
+    >
+      <Image
+        accessible={false}
+        source={require('../../assets/wonder/feelings.png')}
+        resizeMode="stretch"
+        fadeDuration={0}
+        style={{ position: 'absolute', width: size / w, height: size / h, left: (-x * size) / w, top: (-y * size) / h }}
+      />
+    </View>
+  );
+  if (!dark) return art;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        width: size,
+        height: size,
+        alignSelf: 'center',
+        overflow: 'hidden',
+        borderRadius: size * 0.48,
+        backgroundColor: '#FFF1DE',
+      }}
+    >
+      {art}
+    </View>
+  );
+}
+
+/** One of the six babies between two flowers, at the top of a page. */
+export function HeroBaby({ feeling }: { feeling: Feeling }) {
+  return (
+    <View style={{ alignItems: 'center', height: 188, paddingTop: 4 }}>
+      <Decor items={[['gold', '13%', 42, 34], ['mint', '77%', 122, 34]]} />
+      <Baby feeling={feeling} size={172} />
     </View>
   );
 }
@@ -670,6 +738,10 @@ export function WonderPage({
   const { width, height } = useWindowDimensions();
   const size = Math.min(width * 0.61, 222, height * 0.27);
   const back = onBack ?? ctx?.back;
+  const bar = useMiniPlayerSpace();
+  const kept = useKeep();
+  const place = 'y:' + (title ?? '');
+  const [start] = useState(() => ({ x: 0, y: (kept[place] as number) ?? 0 }));
   useSwipeBack(noBack ? undefined : onBack);
   return (
     <ScrollView
@@ -679,10 +751,15 @@ export function WonderPage({
       keyboardDismissMode="on-drag"
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ flexGrow: 1, paddingBottom: tab ? nav : insets.bottom + 14 }}
+      contentOffset={start}
+      scrollEventThrottle={32}
+      onScroll={e => {
+        kept[place] = e.nativeEvent.contentOffset.y;
+      }}
+      contentContainerStyle={{ flexGrow: 1, paddingBottom: tab ? nav : insets.bottom + 14 + bar }}
     >
       <LinearGradient
-        colors={c.dark ? DARK_SKY : sky}
+        colors={c.dark ? (flat ? DARK_LEAP_SKY : DARK_SKY) : sky}
         style={{ paddingTop: insets.top + 4, paddingHorizontal: 18, paddingBottom: flat ? 10 : 38 }}
       >
         <FlowerPattern />

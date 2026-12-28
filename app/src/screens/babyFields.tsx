@@ -1,12 +1,12 @@
 /* The baby's own details: the boxes on "Thông tin của bé" and "Sửa hồ sơ",
-   and the pages they open. Shared so that first launch and Cài đặt cannot
+   and the sheets they open. Shared so that first launch and Cài đặt cannot
    ask for the same date in two different ways. */
 import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Ic } from '../components';
 import type { IconName } from '../components/Icon';
-import { Action, Copy, Heading, HeroBong, Link, SoftButton, useWonder, WonderPage } from '../components/Wonder';
-import { WEEKDAYS } from '../data/logText';
+import { Sheet } from '../components/Sheet';
+import { Action, Copy, Link, useWonder } from '../components/Wonder';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { fontFamily } from '../theme/tokens';
@@ -28,7 +28,7 @@ export function FieldBox({
   placeholder?: string;
   icon: IconName;
   error?: string;
-  /** Opens the page where this is chosen. */
+  /** Opens the sheet where this is chosen. */
   onPress?: () => void;
   /** A real text input, on the page itself. */
   children?: React.ReactNode;
@@ -84,31 +84,27 @@ function useInputStyle() {
   return { flex: 1, fontSize: 16.5, color: c.text, fontFamily: fontFamily(400), paddingVertical: 0, minHeight: 50 };
 }
 
-/** Pale pink pills, three to a row: gender, months, years. */
+/** Pale pink pills, three to a row. */
 export function PinkPills({
   options,
   value,
   onPick,
-  isOff,
 }: {
   options: readonly string[];
   value?: string;
-  onPick: (value: string, index: number) => void;
-  isOff?: (index: number) => boolean;
+  onPick: (value: string) => void;
 }) {
   const c = useWonder();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
-      {options.map((o, i) => {
+      {options.map(o => {
         const on = o === value;
-        const off = !!isOff?.(i);
         return (
           <Pressable
             key={o}
-            disabled={off}
             accessibilityRole="button"
-            accessibilityState={{ selected: on, disabled: off }}
-            onPress={() => onPick(o, i)}
+            accessibilityState={{ selected: on }}
+            onPress={() => onPick(o)}
             style={({ pressed }) => ({
               flexBasis: '30%',
               flexGrow: 1,
@@ -117,7 +113,7 @@ export function PinkPills({
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: on ? '#B63746' : c.dark ? c.pink : '#FFEFE9',
-              opacity: off ? 0.4 : pressed ? 0.75 : 1,
+              opacity: pressed ? 0.75 : 1,
             })}
           >
             <Txt style={{ fontSize: 15, fontWeight: '600', color: on ? '#FFFFFF' : c.brown }}>{o}</Txt>
@@ -140,7 +136,7 @@ export const GENDERS = ['Bé gái', 'Bé trai', 'Chưa rõ'] as const;
 
 /* ---------- Dates ---------- */
 const two = (n: number) => String(n).padStart(2, '0');
-const show = (d: Date, gap = '/') => [two(d.getDate()), two(d.getMonth() + 1), d.getFullYear()].join(gap);
+const show = (d: Date) => [two(d.getDate()), two(d.getMonth() + 1), d.getFullYear()].join('/');
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
 function dateOf(day: number, month: number, year: number): Date | null {
@@ -152,306 +148,218 @@ function parse(value: string): Date | null {
   return m ? dateOf(+m[1], +m[2], +m[3]) : null;
 }
 
-/** "0512" → "05 / 12". A slash appears only once the next group has a digit,
- *  so deleting never gets stuck on a separator. */
-const mask = (digits: string) =>
-  [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean).join(' / ');
-
 const DATE_TEXT = {
-  birth: { title: 'Ngày sinh', of: 'Bé sinh', name: 'ngày sinh' },
-  due: { title: 'Ngày dự sinh', of: 'Bé dự sinh', name: 'ngày dự sinh' },
-  measure: { title: 'Ngày đo', of: 'Mẹ đo bé', name: 'ngày đo' },
+  birth: { title: 'Ngày sinh', name: 'ngày sinh' },
+  due: { title: 'Ngày dự sinh', name: 'ngày dự sinh' },
+  measure: { title: 'Ngày đo', name: 'ngày đo' },
 } as const;
 
-const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-
-/** "Ngày sinh": a month she can tap through, with the chosen day read back in
- *  words before she confirms, and a way to type it instead. */
-export function DatePage({
-  kind,
-  value,
-  min,
-  max,
-  initial,
-  onPick,
-  onClear,
-  onBack,
-}: {
+interface DateChoice {
   kind: keyof typeof DATE_TEXT;
   /** dd/mm/yyyy, or empty. */
   value: string;
   min?: Date;
   max?: Date;
-  /** Month to open on when nothing is chosen yet. */
+  /** Month and year to start from when nothing is chosen yet. */
   initial?: Date;
   onPick: (value: string) => void;
   /** Offered only where the date may be left out. */
   onClear?: () => void;
-  onBack: () => void;
-}) {
+}
+
+/** Day, month and year side by side: three taps, in any order. */
+export function DateSheet({ open, onClose, onPick, onClear, ...date }: DateChoice & { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title={DATE_TEXT[date.kind].title}>
+      {close => (
+        <DateBody
+          {...date}
+          onPick={v => close(() => onPick(v))}
+          onClear={onClear && (() => close(onClear))}
+        />
+      )}
+    </Sheet>
+  );
+}
+
+function DateBody({ kind, value, min, max, initial, onPick, onClear }: DateChoice) {
   const c = useWonder();
-  const text = DATE_TEXT[kind];
+  const { name } = DATE_TEXT[kind];
   const today = new Date();
   const from = min ?? new Date(today.getFullYear() - 5, 0, 1);
   const to = max ?? new Date(today.getFullYear() + 1, 11, 31);
-  const [mode, setMode] = useState<'days' | 'month' | 'year' | 'type'>('days');
-  const [chosen, setChosen] = useState<Date | null>(() => parse(value));
-  const [view, setView] = useState(() => {
-    const base = chosen ?? initial ?? (to < today ? to : today);
-    return new Date(base.getFullYear(), base.getMonth(), 1);
-  });
-  const [digits, setDigits] = useState('');
-  const inputStyle = useInputStyle();
-  const inRange = (d: Date) => midnight(d) >= midnight(from) && midnight(d) <= midnight(to);
-  const toDays = () => setMode('days');
-  const take = (d: Date) => {
-    setChosen(d);
-    setView(new Date(d.getFullYear(), d.getMonth(), 1));
-    toDays();
-  };
-
-  if (mode === 'type') {
-    const year = digits.slice(4);
-    const day = +digits.slice(0, 2);
-    const month = +digits.slice(2, 4);
-    let match: Date | null = null;
-    /* With the day and month in, the latest year that fits is nearly always
-       the one she means, so offer it instead of making her finish typing. */
-    if (digits.length >= 4)
-      for (let y = to.getFullYear(); y >= from.getFullYear() && !match; y--) {
-        const d = String(y).startsWith(year) ? dateOf(day, month, y) : null;
-        if (d && inRange(d)) match = d;
-      }
-    const missing = 4 - year.length;
-    const hint =
-      digits.length === 0
-        ? ''
-        : digits.length < 4
-          ? 'Mẹ nhập ngày, tháng rồi đến năm nhé.'
-          : !match
-            ? `Mẹ kiểm tra lại ${text.name}. Ngày cần nằm trong khoảng ${show(from)} đến ${show(to)}.`
-            : missing === 4
-              ? 'Mẹ nhập thêm năm nhé.'
-              : missing > 0
-                ? `Mẹ nhập thêm ${missing} chữ số cuối của năm.`
-                : '';
-    return (
-      <WonderPage title={'Nhập ' + text.name} sky={['#FFE3D3', '#FFF1DF']} hero={<View style={{ height: 22 }} />} inset={36} gap={18} onBack={toDays}>
-        <Heading>{text.of} ngày nào?</Heading>
-        <FieldBox label="Ngày / tháng / năm" icon="cal">
-          <TextInput
-            autoFocus
-            accessibilityLabel={'Nhập ' + text.name}
-            keyboardType="number-pad"
-            value={mask(digits)}
-            onChangeText={v => setDigits(v.replace(/\D/g, '').slice(0, 8))}
-            placeholder="05 / 12 / 2025"
-            placeholderTextColor={c.muted}
-            maxLength={14}
-            style={inputStyle}
-          />
-        </FieldBox>
-        {hint ? (
-          <Txt accessibilityLiveRegion="polite" style={{ fontSize: 15, lineHeight: 22, fontWeight: '600', color: c.accent }}>
-            {hint}
-          </Txt>
-        ) : null}
-        {match && (
-          <SoftButton wide tone="teal" icon="check" onPress={() => take(match)}>
-            {'Điền ' + show(match)}
-          </SoftButton>
-        )}
-        <Link onPress={toDays}>Chọn trên lịch</Link>
-      </WonderPage>
-    );
-  }
-
-  if (mode !== 'days') {
-    const months = mode === 'month';
-    const first = from.getFullYear();
-    const options = months
-      ? Array.from({ length: 12 }, (_, i) => 'Tháng ' + (i + 1))
-      : Array.from({ length: to.getFullYear() - first + 1 }, (_, i) => String(first + i));
-    const y = view.getFullYear();
-    return (
-      <WonderPage
-        title={months ? 'Chọn tháng' : 'Chọn năm'}
-        sky={months ? FORM_SKY : ['#D9F1E4', '#F8F7E4']}
-        hero={<HeroBong emotion="curious" onesie="sage" size={140} />}
-        inset={36}
-        gap={26}
-        onBack={toDays}
-        footer={<Link onPress={toDays}>Quay lại lịch</Link>}
-      >
-        <Heading center>{text.of + (months ? ' tháng mấy?' : ' năm nào?')}</Heading>
-        <PinkPills
-          options={options}
-          value={months ? 'Tháng ' + (view.getMonth() + 1) : String(y)}
-          isOff={i => months && (new Date(y, i + 1, 0) < new Date(midnight(from)) || new Date(y, i, 1) > to)}
-          onPick={(_, i) => {
-            let next = months ? new Date(y, i, 1) : new Date(first + i, view.getMonth(), 1);
-            /* A new year can leave the month outside the range. */
-            if (next > to) next = new Date(to.getFullYear(), to.getMonth(), 1);
-            if (next < from) next = new Date(from.getFullYear(), from.getMonth(), 1);
-            setView(next);
-            toDays();
-          }}
-        />
-      </WonderPage>
-    );
-  }
-
-  const lead = (view.getDay() + 6) % 7;
-  const count = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+  const years = Array.from({ length: to.getFullYear() - from.getFullYear() + 1 }, (_, i) => from.getFullYear() + i);
+  const start = parse(value);
+  const near = start ?? initial;
+  const [day, setDay] = useState(start?.getDate() ?? null);
+  const [month, setMonth] = useState(near ? near.getMonth() + 1 : null);
+  const [year, setYear] = useState(near?.getFullYear() ?? (years.length === 1 ? years[0] : null));
+  const date = day && month && year ? dateOf(day, month, year) : null;
+  const fits = !!date && midnight(date) >= midnight(from) && midnight(date) <= midnight(to);
+  const hint =
+    !day || !month || !year || fits
+      ? ''
+      : date
+        ? `Ngày cần nằm trong khoảng ${show(from)} đến ${show(to)}.`
+        : `Tháng ${month}/${year} không có ngày ${day}.`;
+  const part = (n: number | null, empty: string) => (
+    <Txt style={{ minWidth: 48, textAlign: 'center', fontSize: 25, fontWeight: '700', color: n ? c.teal : c.muted }}>
+      {n ? two(n) : empty}
+    </Txt>
+  );
+  const slash = <Txt style={{ fontSize: 22, fontWeight: '600', color: c.teal }}>/</Txt>;
   return (
-    <WonderPage
-      title={text.title}
-      sky={['#FFE0D3', '#FFF0DE']}
-      hero={
-        <View style={{ paddingTop: 14, paddingBottom: 8 }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: 9,
-              alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: 54,
-              borderRadius: 27,
-              backgroundColor: c.tile,
-            }}
-          >
-            <Ic name="cal" size={20} color={c.brown} />
-            <Txt style={{ fontSize: 18, fontWeight: '600', color: chosen ? c.text : c.muted }}>
-              {chosen ? show(chosen, ' / ') : 'Chọn ' + text.name}
-            </Txt>
-          </View>
-        </View>
-      }
-      inset={8}
-      gap={10}
-      onBack={onBack}
-      footer={
-        <>
-          {chosen && (
-            <Txt style={{ fontSize: 16, fontWeight: '600', textAlign: 'center', color: c.brown, paddingBottom: 14 }}>
-              {`${WEEKDAYS[chosen.getDay()]}, ngày ${chosen.getDate()} tháng ${chosen.getMonth() + 1} năm ${chosen.getFullYear()}`}
-            </Txt>
-          )}
-          <Action disabled={!chosen || !inRange(chosen)} onPress={() => chosen && onPick(show(chosen))}>
-            {'Chọn ' + text.name}
-          </Action>
-          {onClear && value ? <Link onPress={onClear}>Để trống và dùng ngày sinh</Link> : null}
-        </>
-      }
-    >
-      <Link
-        onPress={() => {
-          setDigits('');
-          setMode('type');
+    <>
+      <View
+        accessible
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={date ? show(date) : 'Chưa chọn đủ ngày, tháng, năm'}
+        style={{
+          minHeight: 58,
+          borderRadius: 22,
+          flexDirection: 'row',
+          gap: 16,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: c.mint,
         }}
       >
-        Nhập ngày bằng bàn phím
-      </Link>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {(['month', 'year'] as const).map(unit => (
-          <Pressable
-            key={unit}
-            accessibilityRole="button"
-            accessibilityLabel={unit === 'month' ? 'Chọn tháng' : 'Chọn năm'}
-            onPress={() => setMode(unit)}
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              gap: 8,
-              minHeight: 50,
-              borderRadius: 25,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: c.dark ? c.pink : '#FFEFE9',
-            }}
-          >
-            <Ic name="chevron" size={16} color={c.accent} />
-            <Txt style={{ fontSize: 16, fontWeight: '600', color: c.accent }}>
-              {unit === 'month' ? 'Tháng ' + (view.getMonth() + 1) : view.getFullYear()}
-            </Txt>
-          </Pressable>
-        ))}
+        {part(day, '––')}
+        {slash}
+        {part(month, '––')}
+        {slash}
+        {part(year, '––––')}
       </View>
-      <View style={{ marginTop: 6 }}>
-        <View style={{ flexDirection: 'row' }}>
-          {DOW.map(d => (
-            <Txt key={d} style={{ flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '600', color: c.muted, paddingVertical: 8 }}>
-              {d}
+      <Cells
+        label="Ngày"
+        note={hint}
+        values={Array.from({ length: 31 }, (_, i) => i + 1)}
+        columns={7}
+        value={day}
+        onPick={setDay}
+        bg={c.dark ? c.tile : '#FFF0E6'}
+        ink={c.brown}
+        on="#B63746"
+      />
+      <Cells
+        label="Tháng"
+        values={Array.from({ length: 12 }, (_, i) => i + 1)}
+        columns={6}
+        value={month}
+        onPick={setMonth}
+        bg={c.lilac}
+        ink={c.violet}
+        on="#634999"
+      />
+      <Cells label="Năm" hideLabel values={years} columns={3} value={year} onPick={setYear} bg={c.mint} ink={c.teal} on="#23665C" />
+      <View>
+        <Action disabled={!fits} onPress={() => date && onPick(show(date))}>
+          {'Chọn ' + name}
+        </Action>
+        {onClear && value ? <Link onPress={onClear}>Để trống và dùng ngày sinh</Link> : null}
+      </View>
+    </>
+  );
+}
+
+/** One part of a date, every choice in view. */
+function Cells({
+  label,
+  note,
+  hideLabel,
+  values,
+  columns,
+  value,
+  onPick,
+  bg,
+  ink,
+  on,
+}: {
+  label: string;
+  /** What is wrong with the date. Beside the label, so the button below
+      never moves off the screen when it appears. */
+  note?: string | null;
+  hideLabel?: boolean;
+  values: number[];
+  columns: number;
+  value: number | null;
+  onPick: (n: number) => void;
+  bg: string;
+  ink: string;
+  on: string;
+}) {
+  const c = useWonder();
+  return (
+    <View style={{ gap: 7 }}>
+      {!hideLabel && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Txt style={{ fontSize: 16, fontWeight: '600', color: c.brown }}>{label}</Txt>
+          {note ? (
+            <Txt accessibilityRole="alert" style={{ flex: 1, fontSize: 14, lineHeight: 20, textAlign: 'right', color: c.accent }}>
+              {note}
             </Txt>
-          ))}
+          ) : null}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {Array.from({ length: lead + count }, (_, i) => {
-            const width = `${100 / 7}%` as const;
-            if (i < lead) return <View key={i} style={{ width, height: 48 }} />;
-            const d = new Date(view.getFullYear(), view.getMonth(), i - lead + 1);
-            const off = !inRange(d);
-            const on = !!chosen && midnight(d) === midnight(chosen);
-            return (
+      )}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2, rowGap: 4 }}>
+        {values.map(n => {
+          const chosen = n === value;
+          return (
+            <View key={n} style={{ width: `${100 / columns}%`, paddingHorizontal: 2 }}>
               <Pressable
-                key={i}
-                disabled={off}
                 accessibilityRole="button"
-                accessibilityState={{ selected: on, disabled: off }}
-                accessibilityLabel={`Ngày ${d.getDate()} tháng ${d.getMonth() + 1}`}
-                onPress={() => setChosen(d)}
-                style={{ width, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                accessibilityLabel={label + ' ' + n}
+                accessibilityState={{ selected: chosen }}
+                onPress={() => onPick(n)}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  borderRadius: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: chosen ? on : bg,
+                  opacity: pressed ? 0.75 : 1,
+                })}
               >
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 22,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: on ? '#B63746' : 'transparent',
-                  }}
-                >
-                  <Txt style={{ fontSize: 16, fontWeight: '600', color: on ? '#FFFFFF' : c.brown, opacity: off ? 0.3 : 1 }}>
-                    {d.getDate()}
-                  </Txt>
-                </View>
+                <Txt style={{ fontSize: 16, fontWeight: '600', color: chosen ? '#FFFFFF' : ink }}>{two(n)}</Txt>
               </Pressable>
-            );
-          })}
-        </View>
+            </View>
+          );
+        })}
       </View>
-    </WonderPage>
+    </View>
   );
 }
 
 /* ---------- "Tên gọi ở nhà" ---------- */
-export function NamePage({ value, onUse, onBack }: { value: string; onUse: (name: string) => void; onBack: () => void }) {
+const NAMES = ['Bống', 'Bin', 'Bé'];
+
+export function NameSheet({
+  open,
+  onClose,
+  value,
+  onUse,
+}: {
+  open: boolean;
+  onClose: () => void;
+  value: string;
+  onUse: (name: string) => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Tên gọi ở nhà">
+      {close => <NameBody value={value} onUse={v => close(() => onUse(v))} />}
+    </Sheet>
+  );
+}
+
+function NameBody({ value, onUse }: { value: string; onUse: (name: string) => void }) {
   const c = useWonder();
   const [name, setName] = useState(value);
   const inputStyle = useInputStyle();
   const trimmed = name.trim();
   return (
-    <WonderPage
-      title="Tên gọi ở nhà"
-      sky={FORM_SKY}
-      hero={<HeroBong emotion="curious" onesie="sage" size={146} />}
-      inset={40}
-      gap={30}
-      onBack={onBack}
-      footer={
-        <>
-          <Action disabled={!trimmed} onPress={() => onUse(trimmed)}>
-            {trimmed ? 'Dùng tên ' + trimmed : 'Dùng tên này'}
-          </Action>
-          <Link onPress={() => onUse('')}>Để trống</Link>
-        </>
-      }
-    >
-      <Heading center>Mẹ thường gọi con là gì?</Heading>
-      <FieldBox label="Tên bé" icon="me">
+    <>
+      <FieldBox label="Mẹ thường gọi con là gì?" icon="me">
         <TextInput
-          autoFocus
           accessibilityLabel="Tên bé"
           value={name}
           onChangeText={setName}
@@ -463,9 +371,36 @@ export function NamePage({ value, onUse, onBack }: { value: string; onUse: (name
           style={inputStyle}
         />
       </FieldBox>
-      <Copy center color={c.muted}>
+      <View style={{ flexDirection: 'row', gap: 7 }}>
+        {NAMES.map(n => (
+          <Pressable
+            key={n}
+            accessibilityRole="button"
+            accessibilityState={{ selected: n === trimmed }}
+            onPress={() => setName(n)}
+            style={({ pressed }) => ({
+              flex: 1,
+              minHeight: 50,
+              borderRadius: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: n === trimmed ? '#23665C' : c.mint,
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <Txt style={{ fontSize: 16, fontWeight: '600', color: n === trimmed ? '#FFFFFF' : c.teal }}>{n}</Txt>
+          </Pressable>
+        ))}
+      </View>
+      <Copy center small color={c.muted}>
         Tên này sẽ xuất hiện trên lịch của bé.
       </Copy>
-    </WonderPage>
+      <View>
+        <Action disabled={!trimmed} onPress={() => onUse(trimmed)}>
+          {trimmed ? 'Dùng tên ' + trimmed : 'Dùng tên này'}
+        </Action>
+        <Link onPress={() => onUse('')}>Để trống</Link>
+      </View>
+    </>
   );
 }

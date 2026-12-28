@@ -11,6 +11,10 @@ export interface Article {
   /** Titles for the second and third paragraph. An article that has them
    *  opens straight on the first section once it is unlocked. */
   headings?: [string, string];
+  /** Where the advice comes from: what to call it, and its address. */
+  source?: readonly [string, string];
+  /** Said in the list when it takes longer than a minute. */
+  minutes?: number;
 }
 
 /** Artwork beside an article: one of the nine objects, or one of the scenes. */
@@ -56,10 +60,10 @@ export const featured: Record<number, Article> = {
     'Mỗi lần đi ra ngoài, mẹ lấy giày, xỏ vào chân bé rồi cài quai. Sau nhiều lần, bé có thể đoán việc tiếp theo.',
     'Lần tới, mẹ đưa giày ra rồi chờ. Nếu bé chìa chân, mẹ xỏ giày và nói “Giờ mình cài quai”.',
     'Khi về nhà, mẹ tháo giày và đưa bé một chiếc. Chỉ vào chỗ cất để bé thử đặt giày xuống.'),
-  8: { short: 'Bé đưa hộp rồi đòi lại', ...feature('Bé đưa hộp cho mẹ rồi đòi lại',
-    'Bé đưa mẹ hộp đựng bóng. Mẹ lấy bóng ra đưa, bé lại cáu. Có khi bé chỉ muốn mẹ mở nắp.',
-    'Lần sau, mẹ thử hỏi “Con muốn mẹ mở giúp à?”. Hé nắp rồi trả cả hộp cho bé.',
-    'Bé có thể nhấc nắp, nghiêng hộp cho bóng lăn ra hoặc nhờ mẹ làm tiếp. Cả ba cách đều giúp bé lấy được bóng.') },
+  8: { short: 'Bé đưa hộp rồi đòi lại', source: ['CDC · Chơi cùng bé 1 tuổi', 'https://www.cdc.gov/act-early/milestones/1-year.html'], ...feature('Bé đưa hộp cho mẹ rồi đòi lại',
+    'Bé đưa hộp, mẹ lấy bóng ra giúp thì con đẩy bóng đi. Có thể con muốn tự lấy, chỉ cần mẹ mở nắp.',
+    'Mẹ hỏi “Con muốn mẹ mở à?”. Giữ đáy hộp, hé nắp vừa đủ cho con nắm rồi trả hộp.',
+    'Nếu con kéo hộp về, mẹ buông tay. Nếu bé lại đưa hộp, mẹ mở nắp thêm một chút. Để con tự lấy bóng ra.') },
   9: feature('Sao mẹ vừa nhắc, bé đã làm lại?',
     'Mẹ vừa nhặt cuốn sách lên, bé lại giơ tay định ném. Lần này bé còn nhìn sang xem mẹ phản ứng ra sao.',
     'Mẹ giữ cuốn sách lại và nói ngắn gọn “Sách để đọc”. Đưa bé quả bóng mềm, chỉ vào rổ và nói “Con ném bóng vào đây”.',
@@ -73,29 +77,32 @@ export const featured: Record<number, Article> = {
 export const library: Article[] = [
   {
     topic: 'Giấc ngủ', title: 'Khi bé ngáp lúc đang chơi', premium: false,
+    source: ['CDC · Chỗ ngủ an toàn cho bé', 'https://www.cdc.gov/sudden-infant-death/sleep-safely/'],
     paragraphs: [
-      'Bé vừa ngáp, dụi mắt và quay đi khi mẹ đưa đồ chơi. Mẹ thử cất đồ chơi, giảm ánh sáng và tiếng ồn.',
-      'Mẹ có thể hạ ánh sáng, thay đồ cho bé rồi hát một câu ngắn. Hôm nào bé đã mệt, bỏ qua vài bước cũng được.',
-      'Với bé dưới một tuổi, luôn đặt con nằm ngửa khi ngủ, trên bề mặt riêng, phẳng và chắc. Để gối, chăn rời và thú bông ngoài chỗ ngủ của con.',
+      'Khi bé ngáp, dụi mắt và quay mặt đi, mẹ cất đồ chơi, tắt tivi rồi hạ ánh sáng trong phòng.',
+      'Nếu bé vẫn tỉnh, mẹ ôm con và hát khẽ một câu quen. Khi bé dịu, ngừng hát để con nghỉ.',
+      'Bé dưới 1 tuổi cần được đặt nằm ngửa mỗi lần ngủ, trong cũi riêng có nệm phẳng, chắc. Để gối, chăn rời và thú bông ngoài cũi.',
     ],
   },
   {
     topic: 'Ăn uống', title: 'Khi bé muốn bú thêm', premium: false,
+    source: ['CDC · Dấu hiệu bé đói và no', 'https://www.cdc.gov/infant-toddler-nutrition/mealtime/signs-your-child-is-hungry-or-full.html'],
     paragraphs: [
-      'Có buổi tối bé vừa bú xong lại quay đầu tìm ti. Khoảng cách giữa hai cữ có thể thay đổi trong ngày.',
-      'Với bé còn nhỏ, mẹ để ý xem con có đưa tay lên miệng, quay về phía ngực mẹ hoặc chép môi không. Nếu thấy những dấu hiệu đó, mẹ có thể mời con bú.',
-      'Khi con ngậm miệng hoặc quay đi, mẹ cho con nghỉ. Nếu lo bé bú không đủ hoặc tăng cân chậm, mẹ hãy trao đổi với bác sĩ nhi.',
+      'Bé vừa bú xong lại đưa tay lên miệng? Mẹ xem con có chép môi hoặc quay đầu tìm ti không.',
+      'Nếu con vẫn tìm ti, mẹ mời bú thêm. Khi bé mím môi hoặc quay đi, cho con nghỉ. Nếu bú bình, đừng ép con uống hết.',
+      'Nếu lo bé bú ít, mẹ ghi lại giờ bú và số tã ướt trong ngày để trao đổi với bác sĩ nhi.',
     ],
   },
   {
-    /* "Mỗi cột", not "Mỗi chấm" as the frame has it: the measure pages draw
-       columns, and this article explains what she sees there. */
-    topic: 'Lớn khôn', title: 'Cách đọc biểu đồ cân nặng', premium: true,
+    /* "Xem cột mới nhất", not "Chạm vào chấm mới nhất" as the frame has it:
+       the measure pages draw columns, and there is nothing to tap. */
+    topic: 'Lớn khôn', title: 'Cách đọc biểu đồ cân nặng', premium: true, minutes: 2,
+    source: ['CDC · Biểu đồ tăng trưởng', 'https://www.cdc.gov/growthcharts/'],
     headings: ['Xem từng lần cân', 'Nhìn lại theo thời gian'],
     paragraphs: [
       'Mỗi cột là một lần mẹ cân bé. So các cột với nhau, mẹ sẽ thấy cân nặng của con thay đổi ra sao qua từng tháng.',
-      'Mỗi cột trên biểu đồ là một lần mẹ cân bé. Số cân nằm ở trên, ngày cân nằm ở dưới.',
-      'Các cột xếp theo ngày cho mẹ thấy số cân thay đổi qua các lần đo. Những lần đo cũ hơn nằm ngay dưới biểu đồ để mẹ kiểm tra số đã nhập.',
+      'Xem cột mới nhất. Đối chiếu ngày và số cân với sổ khám, nhất là khi số cân thay đổi đột ngột.',
+      'Một lần cân chưa đủ để kết luận. Nếu lo về mức tăng cân, mẹ mang các số đo kèm ngày cân đến bác sĩ nhi.',
     ],
   },
   {

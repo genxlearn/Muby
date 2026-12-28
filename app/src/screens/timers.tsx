@@ -28,7 +28,9 @@ import { useApp } from '../navigation/AppContext';
 import { timeOf } from '../state/LogContext';
 import { clockOf, elapsedMs, Side, sideMs, useTick, useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
-import { FeedReview, NURSE_SKY, SLEEP_SKY, SleepReview, TimePage } from './logging';
+import { FeedReview, NURSE_SKY, SLEEP_SKY, SleepReview, TimeSheet } from './logging';
+import { Dialog } from '../components/Sheet';
+import { durationText } from '../data/logText';
 
 const MIN = 60 * 1000;
 
@@ -78,11 +80,13 @@ function SideCard({ side, onStart }: { side: Side; onStart: () => void }) {
 
 export function FeedTimerScreen() {
   const ctx = useApp();
-  const { timer, startFeed, switchSide, pauseFeed, cancel } = useTimers();
+  const c = useWonder();
+  const { timer, startFeed, switchSide, holdFeed, pauseFeed, cancel } = useTimers();
   const feed = timer?.kind === 'feed' ? timer : null;
   useTick(!!feed?.side);
   const lastSide = useRef<Side | null>(null);
-  if (feed?.side) lastSide.current = feed.side;
+  const side = feed?.side ?? feed?.held;
+  if (side) lastSide.current = side;
 
   if (!feed)
     return (
@@ -120,7 +124,7 @@ export function FeedTimerScreen() {
   const left = sideMs(feed, 'left', now);
   const right = sideMs(feed, 'right', now);
 
-  if (!feed.side) {
+  if (!side) {
     const parts = [
       left > 0 && `bên trái ${Math.round(left / MIN)}p`,
       right > 0 && `bên phải ${Math.round(right / MIN)}p`,
@@ -137,13 +141,14 @@ export function FeedTimerScreen() {
     );
   }
 
-  const isLeft = feed.side === 'left';
+  const isLeft = side === 'left';
+  const held = !feed.side;
   return (
     <WonderPage
       title="Đếm giờ bú mẹ"
       sky={NURSE_SKY}
       hero={<HeroArt toy={0} />}
-      inset={66}
+      inset={32}
       gap={18}
       footer={
         <Action icon="pause" onPress={() => void pauseFeed()}>
@@ -154,11 +159,17 @@ export function FeedTimerScreen() {
       <Heading center size={26}>
         {isLeft ? 'Bé bú bên trái' : 'Bé bú bên phải'}
       </Heading>
-      <BigText size={48}>{clockOf(isLeft ? left : right)}</BigText>
-      <View style={{ paddingHorizontal: 30, marginTop: 56 }}>
+      <View>
+        <BigText size={48}>{clockOf(isLeft ? left : right)}</BigText>
+        {held && <Copy center>Đã tạm dừng</Copy>}
+      </View>
+      <View style={{ paddingHorizontal: 30, marginTop: 22, gap: 6 }}>
         <SoftButton wide onPress={() => void switchSide(isLeft ? 'right' : 'left')}>
           {isLeft ? 'Đổi sang bên phải' : 'Đổi sang bên trái'}
         </SoftButton>
+        <Link color={c.violet} onPress={() => void (held ? switchSide(side) : holdFeed())}>
+          {held ? 'Tiếp tục' : 'Tạm dừng'}
+        </Link>
       </View>
     </WonderPage>
   );
@@ -176,6 +187,7 @@ export function SleepTimerScreen() {
   const { timer, startSleep, setStartedAt, cancel } = useTimers();
   const sleep = timer?.kind === 'sleep' ? timer : null;
   const [picking, setPicking] = useState(false);
+  const [dropping, setDropping] = useState(false);
   /** null is "just now". */
   const [start, setStart] = useState<number | null>(null);
   /** The moment she said the baby woke up. */
@@ -183,23 +195,14 @@ export function SleepTimerScreen() {
   useTick(!!sleep && woke == null);
   const hero = <HeroArt toy={1} />;
 
-  if (picking)
-    return (
-      <TimePage
-        title="Giờ ngủ"
-        question="Bé bắt đầu ngủ lúc nào?"
-        tone="violet"
-        sky={SLEEP_SKY}
-        hero={hero}
-        value={sleep?.startedAt ?? start ?? Date.now()}
-        onBack={() => setPicking(false)}
-        onUse={at => {
-          if (sleep) void setStartedAt(at);
-          else setStart(at);
-          setPicking(false);
-        }}
-      />
-    );
+  const pickTime = (
+    <TimeSheet
+      open={picking}
+      value={sleep?.startedAt ?? start ?? Date.now()}
+      onClose={() => setPicking(false)}
+      onUse={at => (sleep ? void setStartedAt(at) : setStart(at))}
+    />
+  );
 
   if (sleep && woke != null)
     return <SleepReview start={sleep.startedAt} end={woke} onBack={() => setWoke(null)} afterSave={cancel} />;
@@ -214,16 +217,7 @@ export function SleepTimerScreen() {
         gap={24}
         footer={
           <>
-            {/* Not in the frame. Kept until Đức decides (BUG-47): a clock
-                started by accident has no other way to be thrown away. */}
-            <Link
-              onPress={() => {
-                void cancel();
-                ctx.back();
-              }}
-            >
-              Hủy giấc này
-            </Link>
+            <Link onPress={() => setDropping(true)}>Hủy giấc này</Link>
             <Action
               icon="sun"
               tone="violet"
@@ -245,9 +239,27 @@ export function SleepTimerScreen() {
           style={{ minHeight: 44, justifyContent: 'center' }}
         >
           <Copy center>
-            Bắt đầu lúc {timeOf(sleep.startedAt)} · <Txt style={{ fontWeight: '600', color: c.violet }}>Sửa</Txt>
+            Bắt đầu lúc <Txt style={{ fontSize: 17, fontWeight: '700', color: c.violet }}>{timeOf(sleep.startedAt)}</Txt>
           </Copy>
         </Pressable>
+        {pickTime}
+        <Dialog
+          open={dropping}
+          title="Hủy giấc ngủ này?"
+          text={
+            (elapsedMs(sleep) < MIN
+              ? 'Mẹ mới đếm được chưa đầy 1 phút.'
+              : 'Mẹ đã đếm được ' + durationText(Math.floor(elapsedMs(sleep) / MIN)) + '.') +
+            ' Nếu hủy, thời gian này sẽ không được lưu.'
+          }
+          keep="Đếm tiếp"
+          act="Hủy giấc"
+          onKeep={() => setDropping(false)}
+          onAct={() => {
+            ctx.leaveForm();
+            void cancel();
+          }}
+        />
       </WonderPage>
     );
 
@@ -272,7 +284,7 @@ export function SleepTimerScreen() {
             Bắt đầu đếm giờ
           </Action>
           <View style={{ paddingTop: 8 }}>
-            <SoftButton tone="violet" onPress={() => ctx.go('logsleep')}>
+            <SoftButton wide tone="violet" onPress={() => ctx.go('logsleep')}>
               Ghi giấc ngủ đã qua
             </SoftButton>
           </View>
@@ -291,6 +303,7 @@ export function SleepTimerScreen() {
           Chọn giờ
         </SoftButton>
       </View>
+      {pickTime}
     </WonderPage>
   );
 }

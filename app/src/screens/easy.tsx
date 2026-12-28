@@ -8,10 +8,10 @@ import { useBaby } from '../state/BabyContext';
 import { Txt } from '../theme/Txt';
 
 const STEPS: [number, string, string][] = [
-  [0, 'Ăn', 'Để ý khi bé quay đầu tìm ti.'],
-  [8, 'Chơi', 'Khi bé tỉnh, thử một trò theo Leap.'],
-  [1, 'Ngủ', 'Bé ngáp, mẹ thử giảm ánh sáng.'],
-  [5, 'Mẹ nghỉ', 'Mẹ có thể nghỉ khi bé ngủ.'],
+  [0, 'Ăn', 'Bé mím môi, quay đi thì cho nghỉ.'],
+  [8, 'Chơi', 'Cười với con rồi chờ bé nhìn lại.'],
+  [1, 'Ngủ', 'Bé ngáp, cất đồ chơi và hạ đèn.'],
+  [5, 'Mẹ nghỉ', 'Nhờ người nhà trông bé để mẹ nghỉ.'],
 ];
 
 export function EasyScreen() {
@@ -37,8 +37,8 @@ export function EasyScreen() {
       }
     >
       <Heading center>Một vòng EASY</Heading>
-      <View style={{ paddingBottom: 12, paddingHorizontal: 16 }}>
-        <Copy center>Mẹ có thể đổi thứ tự theo dấu hiệu của con.</Copy>
+      <View style={{ paddingBottom: 10 }}>
+        <Copy center>Bé chép môi, tìm ti khi đang chơi? Mẹ dừng trò chơi và mời con bú.</Copy>
       </View>
       {STEPS.map(([toy, name, text]) => (
         <View

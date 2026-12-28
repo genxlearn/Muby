@@ -1,77 +1,17 @@
 /* Âm thanh dỗ bé: the list and the player, two pages of their own.
    The sound itself lives in <SoundProvider> above them, so it keeps playing
    when she leaves the page or locks the phone. */
-import { requireOptionalNativeModule } from 'expo';
 import { StatusBar } from 'expo-status-bar';
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { AppState, Image, Pressable, ScrollView, View } from 'react-native';
+import React from 'react';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ic, Toggle } from '../components';
+import { Ic } from '../components';
 import { CircleButton, Copy, Heading, Link, Picture, PillRow, Row, useWonder, WonderPage } from '../components/Wonder';
 import { SELLING } from '../data/pricing';
-import { durations, isLocked, SoothingPlayer, sounds, Sound, SoundState } from '../data/soothing';
+import { durations, isLocked, sounds } from '../data/soothing';
 import { useApp } from '../navigation/AppContext';
-import { useTheme } from '../theme/ThemeContext';
+import { useSound } from '../state/SoundContext';
 import { Txt } from '../theme/Txt';
-
-// Older development clients don't have this module. Keep the rest of Muby usable.
-function loadAudio(): typeof import('expo-audio') | null {
-  return requireOptionalNativeModule('ExpoAudio') ? require('expo-audio') : null;
-}
-
-interface SoundApi extends SoundState {
-  minutes: (typeof durations)[number];
-  setMinutes: (n: (typeof durations)[number]) => void;
-  volume: number;
-  setVolume: (n: number) => void;
-  background: boolean;
-  setBackground: (on: boolean) => void;
-  toggle: (sound: Sound) => void;
-}
-const Ctx = createContext<SoundApi | null>(null);
-const useSound = () => {
-  const c = useContext(Ctx);
-  if (!c) throw new Error('useSound must be used within <SoundProvider>');
-  return c;
-};
-
-export function SoundProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<SoundState>({ playback: null });
-  const [player] = useState(() => new SoothingPlayer(loadAudio(), setState));
-  const [minutes, setMinutes] = useState<(typeof durations)[number]>(15);
-  const [volume, setVolume] = useState(30);
-  const [background, setBackground] = useState(true);
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', s => player.onAppState(s === 'background'));
-    return () => {
-      sub.remove();
-      player.stop();
-    };
-  }, [player]);
-  const api = useMemo<SoundApi>(
-    () => ({
-      ...state,
-      minutes,
-      setMinutes: n => {
-        player.setMinutes(n);
-        setMinutes(n);
-      },
-      volume,
-      setVolume: n => {
-        player.setVolume(n);
-        setVolume(n);
-      },
-      background,
-      setBackground: on => {
-        player.setBackground(on);
-        setBackground(on);
-      },
-      toggle: sound => void player.toggle(sound),
-    }),
-    [state, player, minutes, volume, background],
-  );
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
-}
 
 const leftOf = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 
@@ -111,9 +51,9 @@ export function SoundListScreen() {
             chevron={c.accent}
             sub={
               playback?.sound === sound
-                ? 'Đang phát · còn ' + leftOf(playback.seconds)
+                ? (playback.paused ? 'Đã tạm dừng' : 'Đang phát') + ' · còn ' + leftOf(playback.seconds)
                 : !SELLING
-                  ? 'Nghe và hẹn giờ tắt'
+                  ? 'Chọn và hẹn tắt'
                   : locked
                     ? 'Premium'
                     : sound.premium
@@ -135,11 +75,11 @@ const MINUTES = durations.map(n => n + ' phút');
 export function SoundPlayerScreen() {
   const ctx = useApp();
   const c = useWonder();
-  const { colors, radii } = useTheme();
   const insets = useSafeAreaInsets();
   const s = useSound();
   const sound = sounds[ctx.route.item ?? 0] ?? sounds[0];
   const active = s.playback?.sound === sound ? s.playback : null;
+  const playing = !!active && !active.paused;
   const play = () => {
     if (!active && isLocked(sound, ctx.premium))
       ctx.openPaywall('Nghe ' + sound.name.toLowerCase());
@@ -191,7 +131,7 @@ export function SoundPlayerScreen() {
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={(active ? 'Dừng ' : 'Phát ') + sound.name}
+            accessibilityLabel={(playing ? 'Tạm dừng ' : 'Phát ') + sound.name}
             onPress={play}
             style={({ pressed }) => ({
               alignSelf: 'center',
@@ -205,11 +145,11 @@ export function SoundPlayerScreen() {
               opacity: pressed ? 0.9 : 1,
             })}
           >
-            <Ic name={active ? 'pause' : 'play'} color="#FFFFFF" size={27} />
+            <Ic name={playing ? 'pause' : 'play'} color="#FFFFFF" size={27} />
           </Pressable>
           <Heading center>{sound.name}</Heading>
           <Copy center small color={c.muted}>
-            Đặt máy xa bé và mở âm lượng nhỏ.
+            Đặt xa cũi, mở nhỏ nhất có thể, hẹn tắt.
           </Copy>
           {s.error && (
             <Txt accessibilityRole="alert" style={{ color: c.accent, textAlign: 'center' }}>
@@ -218,11 +158,15 @@ export function SoundPlayerScreen() {
           )}
           {s.playback && !active && (
             <Link onPress={() => ctx.replace('sound', undefined, sounds.indexOf(s.playback!.sound))}>
-              {'Đang phát · ' + s.playback.sound.name}
+              {(s.playback.paused ? 'Đã tạm dừng · ' : 'Đang phát · ') + s.playback.sound.name}
             </Link>
           )}
           <Txt style={{ marginTop: 6, fontSize: 16, fontWeight: '600', textAlign: 'center', color: c.violet }}>
-            {active?.loading ? 'Đang mở…' : 'Tự tắt sau ' + (active ? leftOf(active.seconds) : s.minutes + ' phút')}
+            {active?.loading
+              ? 'Đang mở…'
+              : active?.paused
+                ? 'Đã tạm dừng · còn ' + leftOf(active.seconds)
+                : 'Tự tắt sau ' + (active ? leftOf(active.seconds) : s.minutes + ' phút')}
           </Txt>
           <PillRow
             tone="violet"
@@ -230,17 +174,18 @@ export function SoundPlayerScreen() {
             value={s.minutes + ' phút'}
             onPick={v => s.setMinutes(durations[MINUTES.indexOf(v)])}
           />
-          {/* The two rows below are not in the frame. Kept until Đức decides
-              (BUG-34): the page itself asks her to keep the volume low. */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
-            <Txt style={{ fontSize: 15, fontWeight: '600', flex: 1, color: c.text }}>Âm lượng</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Txt style={{ fontSize: 16.5, fontWeight: '600', flex: 1, color: c.text }}>Âm lượng</Txt>
             {[-10, 10].map(delta => {
               const next = s.volume + delta;
               const disabled = next < 0 || next > 100;
               return (
                 <React.Fragment key={delta}>
                   {delta > 0 && (
-                    <Txt accessibilityLiveRegion="polite" style={{ width: 52, textAlign: 'center', fontWeight: '600' }}>
+                    <Txt
+                      accessibilityLiveRegion="polite"
+                      style={{ width: 70, textAlign: 'center', fontSize: 17, fontWeight: '700', color: c.text }}
+                    >
                       {s.volume}%
                     </Txt>
                   )}
@@ -249,31 +194,50 @@ export function SoundPlayerScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={(delta < 0 ? 'Giảm' : 'Tăng') + ' âm lượng'}
                     onPress={() => s.setVolume(next)}
-                    style={{
-                      width: 46,
-                      height: 44,
+                    style={({ pressed }) => ({
+                      width: 54,
+                      height: 46,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      borderRadius: radii.sm,
-                      opacity: disabled ? 0.4 : 1,
-                      backgroundColor: c.tile,
-                    }}
+                      borderRadius: 19,
+                      opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+                      backgroundColor: c.lilac,
+                    })}
                   >
-                    <Txt style={{ fontSize: 20 }}>{delta < 0 ? '−' : '+'}</Txt>
+                    <Txt style={{ fontSize: 18, fontWeight: '600', color: c.violet }}>{delta < 0 ? '−' : '+'}</Txt>
                   </Pressable>
                 </React.Fragment>
               );
             })}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityLabel="Phát khi khóa máy"
+            accessibilityState={{ checked: s.background }}
+            onPress={() => s.setBackground(!s.background)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 }}
+          >
             <View style={{ flex: 1, gap: 2 }}>
-              <Txt style={{ fontSize: 15, fontWeight: '600', color: c.text }}>Phát khi khóa máy</Txt>
-              <Txt style={{ fontSize: 13, color: colors.textSecondary }}>
-                {s.background ? 'Âm thanh tiếp tục khi rời Muby' : 'Dừng khi rời ứng dụng'}
+              <Txt style={{ fontSize: 16.5, fontWeight: '600', color: c.text }}>Phát khi khóa máy</Txt>
+              <Txt style={{ fontSize: 14, color: c.brown }}>
+                {s.background ? 'Tiếp tục phát khi rời Muby' : 'Dừng khi rời Muby'}
               </Txt>
             </View>
-            <Toggle on={s.background} onPress={() => s.setBackground(!s.background)} />
-          </View>
+            <View
+              style={{
+                width: 74,
+                height: 46,
+                borderRadius: 19,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: s.background ? c.mint : c.tile,
+              }}
+            >
+              <Txt style={{ fontSize: 16.5, fontWeight: '600', color: s.background ? c.teal : c.muted }}>
+                {s.background ? 'Bật' : 'Tắt'}
+              </Txt>
+            </View>
+          </Pressable>
           <View style={{ flex: 1 }} />
           <Link onPress={() => (ctx.route.previous?.stack === 'sounds' ? ctx.back() : ctx.replace('sounds'))}>
             Đổi âm thanh

@@ -10,7 +10,7 @@ import { Txt } from './src/theme/Txt';
 import { Bong } from './src/mascot/Bong';
 import { AppProvider, Route, useApp } from './src/navigation/AppContext';
 import { Paywall } from './src/screens/premium';
-import { SoundProvider } from './src/screens/soothing';
+import { SoundProvider } from './src/state/SoundContext';
 import { BabyProvider, useBaby } from './src/state/BabyContext';
 import { LockProvider, useLock } from './src/state/LockContext';
 import { migrateToLocal } from './src/state/migrateToLocal';
@@ -71,7 +71,7 @@ function Shell() {
       <IntensitySync />
       <ReminderSync />
       <Paywall />
-      <Toast toast={ctx.toastVal} topInset={insets.top} />
+      <Toast toast={ctx.toastVal} topInset={insets.top} onDone={ctx.clearToast} />
     </View>
   );
 }

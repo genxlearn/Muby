@@ -1,6 +1,6 @@
 /* Nhật ký: everything she has logged, one card each. Tapping a card opens the
    form it was written with. */
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ic } from '../components';
@@ -9,7 +9,9 @@ import { WEEKDAYS } from '../data/logText';
 import { useApp } from '../navigation/AppContext';
 import { LogEntry, LogType, timeOf, useLogs } from '../state/LogContext';
 import { Txt } from '../theme/Txt';
-import { editStack } from './logging';
+import { useMiniPlayerSpace } from '../components/MiniPlayer';
+import { useKept } from '../navigation/kept';
+import { openEntry } from './logging';
 
 const FILTERS: ['all' | LogType, string][] = [
   ['all', 'Tất cả'],
@@ -30,8 +32,9 @@ export function HistoryScreen() {
   const c = useWonder();
   const logs = useLogs();
   const insets = useSafeAreaInsets();
-  const [filter, setFilter] = useState<'all' | LogType>('all');
-  const [day, setDay] = useState<string | null>(null);
+  const bar = useMiniPlayerSpace();
+  const [filter, setFilter] = useKept<'all' | LogType>('filter', 'all');
+  const [day, setDay] = useKept<string | null>('day', null);
   const today = new Date();
   /* The seven days up to today. The frame draws Monday to Sunday, which
      would offer days that have not happened yet; Đức decides (BUG-09). */
@@ -141,7 +144,7 @@ export function HistoryScreen() {
                     art={<Picture toy index={TOY[e.type]} size={46} />}
                     title={e.type === 'diaper' ? 'Thay tã' : e.type === 'mood' ? 'Tâm trạng' : e.label}
                     sub={`${timeOf(e.at)}  ·  ${e.detail}`}
-                    onPress={canEdit(e) ? () => ctx.go(editStack(e), undefined, undefined, e.id) : undefined}
+                    onPress={canEdit(e) ? () => openEntry(ctx, e) : undefined}
                   />
                 ))}
               </View>
@@ -153,17 +156,18 @@ export function HistoryScreen() {
       </WonderPage>
       <Pressable
         accessibilityRole="button"
-        onPress={() => ctx.go('quicklog')}
+        onPress={() => ctx.openLog('quick')}
         style={({ pressed }) => ({
           position: 'absolute',
+          left: 18,
           right: 18,
-          bottom: insets.bottom + 14,
+          bottom: insets.bottom + 14 + bar,
           minHeight: 52,
           borderRadius: 26,
-          paddingHorizontal: 28,
           flexDirection: 'row',
           gap: 8,
           alignItems: 'center',
+          justifyContent: 'center',
           backgroundColor: pressed ? '#9F2F3D' : '#B63746',
           shadowColor: '#7A2430',
           shadowOpacity: 0.22,

@@ -31,13 +31,13 @@ import { useBaby } from '../state/BabyContext';
 import { useSwipeBack } from '../navigation/SwipeBack';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
-import { DatePage, dueProblem, DUE_WINDOW, FieldBox, FORM_SKY, GENDERS, NamePage, PinkPills } from './babyFields';
+import { DateSheet, dueProblem, DUE_WINDOW, FieldBox, FORM_SKY, GENDERS, NameSheet, PinkPills } from './babyFields';
 import { TermsScreen } from './me';
 
 const INTRO = [
   {
     title: 'Bé đang ở tuần\nkhủng hoảng nào?',
-    body: 'Xem lịch 10 giai đoạn phát triển của bé theo Wonder Weeks. Mỗi giai đoạn được gọi là một Leap.',
+    body: 'Mẹ xem 10 giai đoạn phát triển của bé. Mỗi giai đoạn được gọi là một Leap.',
     sky: ['#FECECB', '#FFE1BA'],
   },
   {
@@ -279,7 +279,8 @@ function BabyForm({
 }) {
   const { colors } = useTheme();
   const c = useWonder();
-  const [page, setPage] = useState<'birth' | 'due' | 'more' | 'name' | 'terms' | null>(null);
+  const [page, setPage] = useState<'more' | 'terms' | null>(null);
+  const [picking, setPicking] = useState<'birth' | 'due' | 'name' | null>(null);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const change = (next: Partial<ObDraft>) => setDraft(d => ({ ...d, ...next }));
@@ -291,43 +292,6 @@ function BabyForm({
   const close = () => setPage(null);
 
   if (page === 'terms') return <TermsScreen onDone={close} />;
-  if (page === 'birth' || page === 'due') {
-    const birth = page === 'birth';
-    return (
-      <DatePage
-        key={page}
-        kind={page}
-        value={birth ? draft.dobInput : draft.dueInput}
-        min={birth ? new Date(Date.now() - 5 * 365 * 86400000) : born && new Date(+born - DUE_WINDOW)}
-        max={birth ? new Date() : born && new Date(+born + DUE_WINDOW)}
-        initial={born}
-        onBack={close}
-        onPick={v => {
-          change(birth ? { dobInput: v } : { dueInput: v });
-          close();
-        }}
-        onClear={
-          birth
-            ? undefined
-            : () => {
-                change({ dueInput: '' });
-                close();
-              }
-        }
-      />
-    );
-  }
-  if (page === 'name')
-    return (
-      <NamePage
-        value={draft.name}
-        onBack={() => setPage('more')}
-        onUse={name => {
-          change({ name });
-          setPage('more');
-        }}
-      />
-    );
   if (page === 'more')
     return (
       <WonderPage
@@ -344,7 +308,7 @@ function BabyForm({
           value={draft.name}
           placeholder="Ví dụ Bống"
           icon="me"
-          onPress={() => setPage('name')}
+          onPress={() => setPicking('name')}
         />
         <View style={{ gap: 12 }}>
           <Txt style={{ fontSize: 14, fontWeight: '600', color: c.text }}>Giới tính</Txt>
@@ -353,6 +317,12 @@ function BabyForm({
         <Copy center color={c.muted}>
           Mẹ có thể bổ sung sau trong Cài đặt.
         </Copy>
+        <NameSheet
+          open={picking === 'name'}
+          value={draft.name}
+          onClose={() => setPicking(null)}
+          onUse={name => change({ name })}
+        />
       </WonderPage>
     );
 
@@ -375,7 +345,7 @@ function BabyForm({
       hero={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <Heading>{'Lịch Wonder Weeks\ncủa bé'}</Heading>
+            <Heading>{'Tạo lịch Leap\ncho bé'}</Heading>
           </View>
           <Bong emotion="curious" onesie="sage" size={92} />
         </View>
@@ -409,7 +379,7 @@ function BabyForm({
         value={draft.dobInput}
         placeholder="Chọn ngày sinh"
         icon="cal"
-        onPress={() => setPage('birth')}
+        onPress={() => setPicking('birth')}
       />
       <View style={{ gap: 10 }}>
         <FieldBox
@@ -418,7 +388,7 @@ function BabyForm({
           placeholder="Chọn ngày dự sinh"
           icon="cal"
           error={problem}
-          onPress={() => setPage('due')}
+          onPress={() => setPicking('due')}
         />
         <Copy small color={c.muted}>
           Muby tính lịch theo ngày dự sinh. Nếu mẹ bỏ trống, Muby sẽ dùng ngày sinh.
@@ -449,6 +419,26 @@ function BabyForm({
           </View>
         </View>
       )}
+      <DateSheet
+        open={picking === 'birth'}
+        kind="birth"
+        value={draft.dobInput}
+        min={new Date(Date.now() - 5 * 365 * 86400000)}
+        max={new Date()}
+        onClose={() => setPicking(null)}
+        onPick={v => change({ dobInput: v })}
+      />
+      <DateSheet
+        open={picking === 'due'}
+        kind="due"
+        value={draft.dueInput}
+        min={born && new Date(+born - DUE_WINDOW)}
+        max={born && new Date(+born + DUE_WINDOW)}
+        initial={born}
+        onClose={() => setPicking(null)}
+        onPick={v => change({ dueInput: v })}
+        onClear={() => change({ dueInput: '' })}
+      />
     </WonderPage>
   );
 }

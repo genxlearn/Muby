@@ -2,16 +2,17 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { FlowerKind } from '../components/Flower';
-import { Ic } from '../components';
+import { Dialog, Ic, Sheet } from '../components';
+import { GameArt } from '../components/GameArt';
 import type { IconName } from '../components/Icon';
 import {
   Action,
   Copy,
   Decor,
   Heading,
+  HeroBaby,
   HeroBong,
   Link,
-  Picture,
   Row,
   SoftButton,
   Tone,
@@ -19,6 +20,7 @@ import {
   WonderPage,
 } from '../components/Wonder';
 import { dateAt, fullDateAt } from '../data/leapCalendar';
+import { suggestedGame } from '../data/today';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
 import { remindersEnabled, setRemindersEnabled } from '../data/notifications';
 import { formatVnd, PREMIUM_PRICE, SELLING } from '../data/pricing';
@@ -30,7 +32,7 @@ import { useLogs } from '../state/LogContext';
 import { purgeAllBabyData } from '../state/migrateToLocal';
 import { useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
-import { DatePage, dueProblem, DUE_WINDOW, FieldBox, FORM_SKY, GENDERS, NamePage, PinkPills } from './babyFields';
+import { DateSheet, dueProblem, DUE_WINDOW, FieldBox, GENDERS, NameSheet, PinkPills } from './babyFields';
 import { ActiveTimer } from './WonderWeek';
 
 type Stack = Exclude<Route['stack'], null>;
@@ -71,31 +73,33 @@ export function NotificationsScreen() {
   const { inlineName, state: s } = useBaby();
   const reminders = useReminders();
   const next = s.sunny.nextLeap;
-  const l = s.sunny.refLeap;
-  const game = l.sunnyPlay[0];
+  const { leap: l, index } = suggestedGame(s);
+  const game = l.sunnyPlay[index];
+  const now = s.status === 'in-leap';
+  const done = s.status === 'after-all';
   return (
     <WonderPage
       title="Thông báo"
       sky={['#E6DAFF', '#F5EAFF']}
-      hero={<HeroBong emotion="curious" onesie="sage" />}
-      gap={10}
+      hero={<HeroBaby feeling="bell" />}
+      gap={12}
       inset={26}
       footer={<Link onPress={() => ctx.setTab('today')}>Về tuần này</Link>}
     >
       <Row
         tone="red"
         icon="leap"
-        title={`Leap ${s.leap.n} của ${inlineName}`}
-        sub={s.leap.n === 8 ? 'Bé đang thử nhiều cách lấy đồ' : s.leap.fullName}
-        onPress={() => ctx.go('leapdetail', s.leap.n)}
+        title={done ? 'Bé đã qua 10 Leap' : `Leap ${s.leap.n} ${now ? '' : 'sắp tới '}của ${inlineName}`}
+        sub={done ? 'Xem lại 10 Leap' : now && s.leap.n === 8 ? 'Bé đang thử nhiều cách lấy đồ' : s.leap.fullName}
+        onPress={() => (done ? ctx.setTab('leap', 'guide') : ctx.go('leapdetail', s.leap.n))}
       />
       <Row
-        art={<Picture toy index={4} size={46} />}
+        art={<GameArt leap={l.n} index={index} width={54} height={36} radius={10} />}
         title={'Trò ' + game.title.charAt(0).toLowerCase() + game.title.slice(1)}
         sub={game.steps.length + ' bước chơi cùng con'}
-        onPress={() => ctx.go('game', l.n, 0)}
+        onPress={() => ctx.go('game', l.n, index)}
       />
-      <Row icon="cal" title="7 ngày sắp tới" sub="Xem lịch theo ngày và tuần" onPress={() => ctx.go('week')} />
+      <Row icon="cal" title="Lịch tuần này" sub="Xem lịch theo ngày và tuần" onPress={() => ctx.setTab('leap', 'days')} />
       {next && (s.sunny.daysToNext ?? 0) > 3 && reminders.on === false && (
         <Row
           tone="red"
@@ -122,18 +126,13 @@ export function ReminderScreen() {
   const c = useWonder();
   const { state: s } = useBaby();
   const reminders = useReminders();
+  const [asking, setAsking] = useState(false);
   const next = s.sunny.nextLeap;
   const days = s.sunny.daysToNext;
   const on = reminders.on;
-  const change = async (value: boolean) => {
-    const ok = await reminders.change(value);
-    if (!ok)
-      ctx.toast(
-        value
-          ? 'Chưa hẹn được. Mẹ kiểm tra quyền thông báo và thử lại nhé.'
-          : 'Chưa tắt được lời nhắc. Mẹ thử lại nhé.',
-      );
-    else if (!value) ctx.toast('Đã tắt nhắc lịch Leap.');
+  const turnOn = async () => {
+    setAsking(false);
+    if (!(await reminders.change(true))) ctx.toast('Chưa hẹn được. Mẹ kiểm tra quyền thông báo và thử lại nhé.');
   };
   const ahead = next && days != null && days > 3;
   const card = next && (
@@ -152,21 +151,17 @@ export function ReminderScreen() {
     <WonderPage
       title="Lời nhắc Leap"
       sky={['#E6DDFC', '#F7E8FC']}
-      hero={<HeroBong emotion={on ? 'excited' : 'happy'} />}
+      hero={<HeroBaby feeling={on ? 'done' : 'calendar'} />}
       inset={36}
       gap={20}
       footer={
         on == null ? undefined : on ? (
-          <>
-            <Action icon="home" onPress={() => ctx.setTab('today')}>
-              Về tuần này
-            </Action>
-            {/* The switch that used to sit in Tùy chọn ứng dụng. */}
-            <Link onPress={() => void change(false)}>Tắt lời nhắc</Link>
-          </>
+          <Action icon="home" onPress={() => ctx.setTab('today')}>
+            Về tuần này
+          </Action>
         ) : (
           <>
-            <Action icon="bell" disabled={reminders.busy} onPress={() => void change(true)}>
+            <Action icon="bell" disabled={reminders.busy} onPress={() => setAsking(true)}>
               {next ? 'Nhắc mẹ trước 3 ngày' : 'Bật lời nhắc'}
             </Action>
             <Link onPress={ctx.back}>Để sau</Link>
@@ -206,17 +201,26 @@ export function ReminderScreen() {
           {card}
         </>
       )}
+      <Dialog
+        open={asking}
+        title="Cho phép thông báo?"
+        text="Muby sẽ nhắc mẹ trước khi bé bước vào Leap mới."
+        keep="Để sau"
+        act="Cho phép"
+        onKeep={() => setAsking(false)}
+        onAct={() => void turnOn()}
+      />
     </WonderPage>
   );
 }
 
 /* ---------- Tiện ích ---------- */
-const TOOLS: [IconName, Tone, string, string, Stack][] = [
+const TOOLS: [IconName, Tone, string, string, Stack | 'quick'][] = [
   ['music', 'teal', 'Âm thanh dỗ bé', 'Chọn âm và hẹn tắt', 'sounds'],
   ['bottle', 'violet', 'Đếm giờ bú mẹ', 'Bên trái và bên phải', 'feedtimer'],
   ['moon', 'violet', 'Ăn, chơi và ngủ', 'Tìm hiểu EASY', 'easy'],
   ['growth', 'teal', 'Số đo của bé', 'Cân nặng, chiều cao và vòng đầu', 'growth'],
-  ['plus', 'violet', 'Ghi nhanh', 'Cữ ăn, ngủ, tã và tâm trạng', 'quicklog'],
+  ['plus', 'violet', 'Ghi nhanh', 'Cữ ăn, ngủ, tã và tâm trạng', 'quick'],
   ['book', 'teal', 'Nhật ký của bé', 'Xem lại các lần đã ghi', 'history'],
 ];
 const TOOL_FLOWERS: [FlowerKind, `${number}%`, number, number][] = [
@@ -242,7 +246,7 @@ export function ToolsScreen() {
     >
       <ActiveTimer />
       {TOOLS.map(([icon, tone, title, sub, stack]) => (
-        <Row key={stack} icon={icon} tone={tone} title={title} sub={sub} onPress={() => ctx.go(stack)} />
+        <Row key={stack} icon={icon} tone={tone} title={title} sub={sub} onPress={() => (stack === 'quick' ? ctx.openLog('quick') : ctx.go(stack))} />
       ))}
     </WonderPage>
   );
@@ -334,6 +338,13 @@ export function OptionsScreen() {
   const ctx = useApp();
   const goBackTo = useReturn();
   const lock = useLock();
+  const reminders = useReminders();
+  const [sheet, setSheet] = useState<'theme' | 'units' | null>(null);
+  const [dropping, setDropping] = useState(false);
+  const stopReminders = async () => {
+    setDropping(false);
+    ctx.toast((await reminders.change(false)) ? 'Đã tắt nhắc lịch Leap.' : 'Chưa tắt được lời nhắc. Mẹ thử lại nhé.');
+  };
   return (
     <WonderPage
       title="Tùy chọn ứng dụng"
@@ -356,8 +367,8 @@ export function OptionsScreen() {
           !lock.faceIdSupported
             ? 'Máy này chưa bật Face ID hoặc vân tay'
             : lock.faceIdEnabled
-              ? 'Đang bật'
-              : 'Dùng mật mã máy nếu cần'
+              ? 'Bật'
+              : 'Tắt'
         }
         onPress={() =>
           lock.faceIdSupported
@@ -365,13 +376,18 @@ export function OptionsScreen() {
             : ctx.toast('Mẹ bật Face ID hoặc vân tay trong Cài đặt của máy trước nhé.')
         }
       />
-      <Row icon="bell" title="Nhắc lịch Leap" sub="Trước và cuối mỗi Leap" onPress={() => ctx.go('reminder')} />
-      <Row icon="moon" title="Giao diện" sub={THEMES[ctx.themePref]} onPress={() => ctx.go('appearance')} />
+      <Row
+        icon="bell"
+        title="Nhắc lịch Leap"
+        sub={reminders.on ? 'Bật' : 'Tắt'}
+        onPress={() => (reminders.on ? setDropping(true) : ctx.go('reminder'))}
+      />
+      <Row icon="moon" title="Giao diện" sub={THEMES[ctx.themePref]} onPress={() => setSheet('theme')} />
       <Row
         icon="ruler"
         title="Đơn vị đo"
         sub={ctx.imperial ? 'lb · in' : 'kg · cm'}
-        onPress={() => ctx.go('appearance')}
+        onPress={() => setSheet('units')}
       />
       <Row
         icon="shieldCheck"
@@ -387,6 +403,17 @@ export function OptionsScreen() {
         sub="Xem trước khi xóa"
         onPress={() => ctx.go('deletedata')}
       />
+      <ThemeSheet open={sheet === 'theme'} onClose={() => setSheet(null)} />
+      <UnitSheet open={sheet === 'units'} onClose={() => setSheet(null)} />
+      <Dialog
+        open={dropping}
+        title="Đang nhắc trước 3 ngày"
+        text="Mẹ có muốn tắt lời nhắc trước khi bé vào Leap mới không?"
+        keep="Giữ lời nhắc"
+        act="Tắt lời nhắc"
+        onKeep={() => setDropping(false)}
+        onAct={() => void stopReminders()}
+      />
     </WonderPage>
   );
 }
@@ -397,7 +424,9 @@ export function FaceIdScreen() {
   const c = useWonder();
   const lock = useLock();
   const on = lock.faceIdEnabled;
+  const [asking, setAsking] = useState(false);
   const change = async () => {
+    setAsking(false);
     if (!(await lock.setFaceIdEnabled(!on))) {
       ctx.toast(on ? 'Chưa tắt được khóa. Mẹ thử lại nhé.' : 'Chưa bật được Face ID. Mẹ thử lại nhé.');
       return;
@@ -416,7 +445,7 @@ export function FaceIdScreen() {
       gap={34}
       footer={
         <>
-          <Action icon="faceid" onPress={() => void change()}>
+          <Action icon="faceid" onPress={() => (on ? void change() : setAsking(true))}>
             {on ? 'Tắt khóa Face ID' : 'Bật Face ID'}
           </Action>
           <Link onPress={ctx.back}>{on ? 'Giữ khóa' : 'Để sau'}</Link>
@@ -442,34 +471,31 @@ export function FaceIdScreen() {
       >
         <Ic name="faceid" size={38} color={c.violet} />
       </View>
+      <Dialog
+        open={asking}
+        title="Bật khóa bằng Face ID?"
+        text="Dùng khuôn mặt hoặc mật mã của máy khi mẹ mở lại Muby."
+        keep="Để sau"
+        act="Bật Face ID"
+        onKeep={() => setAsking(false)}
+        onAct={() => void change()}
+      />
     </WonderPage>
   );
 }
 
 /* ---------- Giao diện và đơn vị ---------- */
-export function AppearanceScreen() {
+function ThemeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ctx = useApp();
   const c = useWonder();
   const themes: ['light' | 'dark' | 'auto', IconName, string, string][] = [
     ['light', 'sun', '#FFEBDA', '#56302F'],
     ['dark', 'moon', '#43324F', '#FFFFFF'],
-    ['auto', 'settings', c.mint, c.dark ? c.text : '#56302F'],
+    ['auto', 'settings', c.mint, c.brown],
   ];
   return (
-    <WonderPage
-      title="Giao diện và đơn vị"
-      sky={['#E3DEFC', '#FBF3F2']}
-      hero={
-        <View style={{ alignItems: 'center', paddingBottom: 6 }}>
-          <BongFace size={104} />
-        </View>
-      }
-      inset={30}
-      gap={26}
-      footer={<Action onPress={ctx.back}>Xong</Action>}
-    >
-      <Heading size={21}>Màu giao diện</Heading>
-      <View style={{ gap: 9 }}>
+    <Sheet open={open} onClose={onClose} title="Giao diện">
+      <View style={{ gap: 11 }}>
         {themes.map(([key, icon, bg, ink]) => {
           const on = ctx.themePref === key;
           return (
@@ -490,17 +516,32 @@ export function AppearanceScreen() {
               })}
             >
               <Ic name={icon} size={20} color={ink} />
-              <Txt style={{ fontSize: 16, fontWeight: '600', color: ink }}>{THEMES[key]}</Txt>
+              <Txt style={{ fontSize: 16.5, fontWeight: '600', color: ink }}>{THEMES[key]}</Txt>
               {on && (
-                <View style={{ position: 'absolute', right: 22 }}>
-                  <Ic name="check" size={20} color={key === 'dark' ? '#FFFFFF' : key === 'light' ? '#23665C' : c.teal} />
-                </View>
+                <Txt
+                  style={{
+                    marginLeft: 12,
+                    fontSize: 12.5,
+                    fontWeight: '700',
+                    color: { light: '#23665C', dark: '#96E2CF', auto: c.teal }[key],
+                  }}
+                >
+                  Đang dùng
+                </Txt>
               )}
             </Pressable>
           );
         })}
       </View>
-      <Heading size={21}>Đơn vị đo</Heading>
+    </Sheet>
+  );
+}
+
+function UnitSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ctx = useApp();
+  const c = useWonder();
+  return (
+    <Sheet open={open} onClose={onClose} title="Đơn vị đo">
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {['kg · cm', 'lb · in'].map((u, i) => (
           <View key={u} style={{ flex: 1 }}>
@@ -510,7 +551,10 @@ export function AppearanceScreen() {
           </View>
         ))}
       </View>
-    </WonderPage>
+      <Copy center small color={c.muted}>
+        Áp dụng cho các số đo của bé.
+      </Copy>
+    </Sheet>
   );
 }
 
@@ -532,6 +576,10 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
       'Lịch ước tính theo The Wonder Weeks. Bé có thể học kỹ năng sớm hoặc muộn hơn mốc dự kiến. Nếu lo về sức khỏe của bé, mẹ hãy hỏi bác sĩ.',
     ],
   ];
+  parts.push([
+    'Xóa dữ liệu',
+    'Mẹ có thể xóa hồ sơ, số đo và nhật ký trong Cài đặt. Sau khi xóa, mẹ không thể khôi phục dữ liệu.',
+  ]);
   if (SELLING)
     parts.push([
       'Muby Premium',
@@ -652,49 +700,17 @@ export function ProfileScreen() {
   const [dob, setDob] = useState(baby ? formatDobDisplay(baby.dob) : '');
   const [due, setDue] = useState(baby?.dueDate ? formatDobDisplay(baby.dueDate) : '');
   const [gender, setGender] = useState(baby?.gender ?? '');
-  const [page, setPage] = useState<'name' | 'birth' | 'due' | null>(null);
+  const [picking, setPicking] = useState<'name' | 'birth' | 'due' | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
-  const close = () => setPage(null);
+  const close = () => setPicking(null);
   const dobIso = parseDobInput(dob);
   const dueIso = parseDueDateInput(due);
   const problem = dueProblem(dobIso, dueIso);
   const born = dobIso ? new Date(dobIso + 'T00:00:00') : undefined;
 
-  if (page === 'name')
-    return (
-      <NamePage
-        value={name}
-        onBack={close}
-        onUse={v => {
-          setName(v);
-          close();
-        }}
-      />
-    );
-  if (page)
-    return (
-      <DatePage
-        key={page}
-        kind={page}
-        value={page === 'birth' ? dob : due}
-        min={page === 'birth' ? new Date(Date.now() - 5 * 365 * 86400000) : born && new Date(+born - DUE_WINDOW)}
-        max={page === 'birth' ? new Date() : born && new Date(+born + DUE_WINDOW)}
-        initial={born}
-        onBack={close}
-        onPick={v => {
-          (page === 'birth' ? setDob : setDue)(v);
-          close();
-        }}
-        onClear={
-          page === 'due'
-            ? () => {
-                setDue('');
-                close();
-              }
-            : undefined
-        }
-      />
-    );
+  const [before] = useState(JSON.stringify([name, dob, due, gender]));
+  const changed = before !== JSON.stringify([name, dob, due, gender]);
 
   const save = async () => {
     if (!dobIso || busy) return;
@@ -712,6 +728,7 @@ export function ProfileScreen() {
   return (
     <WonderPage
       title="Sửa hồ sơ"
+      onBack={changed ? () => setLeaving(true) : undefined}
       sky={['#FFE4DB', '#FFEEDB']}
       hero={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
@@ -735,8 +752,8 @@ export function ProfileScreen() {
         </>
       }
     >
-      <FieldBox label="Tên bé · không bắt buộc" value={name} placeholder="Bé" icon="me" onPress={() => setPage('name')} />
-      <FieldBox label="Ngày sinh" value={dob} placeholder="Chọn ngày sinh" icon="cal" onPress={() => setPage('birth')} />
+      <FieldBox label="Tên bé · không bắt buộc" value={name} placeholder="Bé" icon="me" onPress={() => setPicking('name')} />
+      <FieldBox label="Ngày sinh" value={dob} placeholder="Chọn ngày sinh" icon="cal" onPress={() => setPicking('birth')} />
       <View style={{ gap: 9 }}>
         <FieldBox
           label="Ngày dự sinh · không bắt buộc"
@@ -744,7 +761,7 @@ export function ProfileScreen() {
           placeholder="Chọn ngày dự sinh"
           icon="cal"
           error={problem}
-          onPress={() => setPage('due')}
+          onPress={() => setPicking('due')}
         />
         <Copy small color={c.muted}>
           Muby tính lịch Leap từ ngày dự sinh. Để trống nếu mẹ muốn dùng ngày sinh.
@@ -754,6 +771,36 @@ export function ProfileScreen() {
         <Txt style={{ fontSize: 14, fontWeight: '600', color: c.text }}>Giới tính · không bắt buộc</Txt>
         <PinkPills options={GENDERS} value={gender} onPick={setGender} />
       </View>
+      <NameSheet open={picking === 'name'} value={name} onClose={close} onUse={setName} />
+      <DateSheet
+        open={picking === 'birth'}
+        kind="birth"
+        value={dob}
+        min={new Date(Date.now() - 5 * 365 * 86400000)}
+        max={new Date()}
+        onClose={close}
+        onPick={setDob}
+      />
+      <DateSheet
+        open={picking === 'due'}
+        kind="due"
+        value={due}
+        min={born && new Date(+born - DUE_WINDOW)}
+        max={born && new Date(+born + DUE_WINDOW)}
+        initial={born}
+        onClose={close}
+        onPick={setDue}
+        onClear={() => setDue('')}
+      />
+      <Dialog
+        open={leaving}
+        title="Bỏ thay đổi?"
+        text="Những thay đổi mẹ vừa nhập sẽ không được lưu."
+        keep="Sửa tiếp"
+        act="Bỏ thay đổi"
+        onKeep={() => setLeaving(false)}
+        onAct={ctx.back}
+      />
     </WonderPage>
   );
 }

@@ -1,56 +1,34 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import {
-  CircleButton,
-  Heading,
   Action,
-  Link,
+  Baby,
+  CircleButton,
   Copy,
   Decor,
-  Eyebrow,
-  HeroBong,
+  Heading,
+  HeroBaby,
+  Link,
   Picture,
   Row,
-  sceneFor,
   SKILL_ART,
   useWonder,
   WonderPage,
 } from '../components/Wonder';
 import { Ic } from '../components';
 import { MubyMark } from '../components/Brand';
+import { GameArt } from '../components/GameArt';
+import { useMiniPlayerSpace } from '../components/MiniPlayer';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { clockOf, elapsedMs, useTick, useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
 import { useTheme } from '../theme/ThemeContext';
 import { BongFace, Emotion } from '../mascot/Bong';
-import { Leap, LeapAction, LEAPS, isSample, weekRange } from '../data/sampleData';
-import { formatDobDisplay } from '../data/leapEngine';
-
-import { dateAt, forecast, nextLabel, leapDays, shortRange, spokenRange } from '../data/leapCalendar';
-const leap8: LeapAction[] = [
-  {
-    sign: 'Bám mẹ hơn',
-    title: 'Bé khóc khi mẹ rời phòng',
-    why: 'Có thể bé muốn biết mẹ vẫn ở gần.',
-    what: 'Trước khi đi lấy đồ, mẹ nói với bé mình đi đâu. Khi quay lại, gọi tên con để bé nghe thấy mẹ.',
-    crying: true,
-  },
-  {
-    ...LEAPS[7].actions[1],
-    sign: 'Dễ cáu',
-    why: 'Bé biết mình muốn gì nhưng có thể chưa nói được cách nhờ mẹ.',
-    hasSound: true,
-  },
-  {
-    ...LEAPS[7].actions[0],
-    why: 'Có thể con muốn tự luồn tay vào tay áo.',
-    what: 'Mẹ giữ rộng ống tay áo rồi chờ bé đưa tay vào. Nếu con bị vướng, kéo nhẹ phần vải qua khuỷu tay.',
-  },
-];
-function signs(leap: Leap) {
-  return leap.n === 8 ? leap8 : leap.actions;
-}
+import { Leap, LEAPS, isSample, weekRange } from '../data/sampleData';
+import { dateAt, firstDay, fullDateAt, leapDays, thisWeek, WeekDay } from '../data/leapCalendar';
+import { suggestedGame, todayLabel, weekHeading } from '../data/today';
+import { Open, PageSheets } from './sheets';
 
 /** One of the three tiles under the question on Tuần này. */
 function WeekTile({
@@ -132,99 +110,85 @@ export function ActiveTimer() {
   return (
     <Row
       icon="timer"
-      title={(sleep ? 'Đang ngủ · ' : 'Đang bú · ') + clockOf(elapsedMs(timer))}
-      sub="Mở đồng hồ đang chạy"
+      title={(timer.kind === 'sleep' ? 'Đang ngủ · ' : timer.side ? 'Đang bú · ' : 'Tạm dừng · ') + clockOf(elapsedMs(timer))}
+      sub="Mở đồng hồ"
       onPress={() => ctx.go(sleep ? 'sleeptimer' : 'feedtimer')}
     />
   );
 }
 
-export function GameTip({ leap, home = false }: { leap: Leap; home?: boolean }) {
+/** The game for today, on Tuần này and on Leap → Hôm nay. */
+export function GameTip({ home = false }: { home?: boolean }) {
   const c = useWonder();
   const ctx = useApp();
-  const box = leap.n === 8;
+  const { state } = useBaby();
+  const { leap, index, title } = suggestedGame(state);
+  const open = () => ctx.go('game', leap.n, index);
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => ctx.go('game', leap.n, 0)}
-      style={{
+      onPress={() =>
+        ctx.premium || isSample(leap.n, index, leap.n) ? open() : ctx.openPaywall('Chơi “' + title + '”', open)
+      }
+      style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 9,
-        minHeight: 74,
+        gap: 12,
+        minHeight: 68,
         borderRadius: 22,
         backgroundColor: c.peach,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-      }}
+        paddingLeft: 12,
+        paddingRight: 14,
+        paddingVertical: 8,
+        opacity: pressed ? 0.75 : 1,
+      })}
     >
-      <Picture toy={box} index={box ? 4 : sceneFor(leap.n)} size={59} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Txt style={{ color: c.dark ? c.brown : '#874F23', fontSize: 13, fontWeight: '600' }}>
-          {home ? 'Mẹ thử hôm nay' : 'Chơi cùng bé hôm nay'}
-        </Txt>
-        <Txt style={{ fontSize: 16, fontWeight: '700', color: c.text }}>
-          {home && box ? 'Cho bé tự mở hộp lấy bóng' : leap.sunnyPlay[0].title}
+      <GameArt leap={leap.n} index={index} width={66} height={44} radius={12} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt style={{ color: c.dark ? c.brown : '#874F23', fontSize: 13.5, fontWeight: '600' }}>Mẹ thử hôm nay</Txt>
+        <Txt style={{ fontSize: 16.5, lineHeight: 22, fontWeight: '700', color: c.text }}>
+          {home && leap.n === 8 && !index ? 'Cho bé tự mở hộp lấy bóng' : title}
         </Txt>
       </View>
-      <Ic name="chevron" size={18} color={home ? c.brown : c.accent} />
+      <Ic name="chevron" size={18} color={c.dark ? c.brown : '#874F23'} />
     </Pressable>
   );
 }
 
-function ForecastCard() {
+/** Monday to Sunday, today filled in. The days open what this week is about,
+ *  the line under them opens the calendar. */
+function WeekCard({ onWeek }: { onWeek: () => void }) {
   const { state: s } = useBaby();
   const ctx = useApp();
   const c = useWonder();
   const { shadows } = useTheme();
-  const days = forecast(s, 1);
-  const first = days[0];
-  const change = days.find(d => d.label !== first.label);
-  const label = first.leap
-    ? (change || s.status !== 'in-leap' ? 'Leap ' : 'Vẫn trong Leap ') + first.leap.n
-    : first.next && !first.before
-      ? 'Giữa hai Leap'
-      : first.label;
-  const next = nextLabel(s);
+  const days = thisWeek(s);
+  const look = (d: WeekDay) =>
+    d.leap ? [c.accent, c.pink, '#B63746'] : d.before ? [c.violet, c.lilac, '#634999'] : [c.teal, c.mint, '#23665C'];
   return (
     <View
       style={[
         shadows.card,
-        { marginTop: -43, backgroundColor: c.card, padding: 12, gap: 7, borderRadius: 24 },
+        { marginTop: -43, backgroundColor: c.card, paddingTop: 12, paddingBottom: 8, paddingHorizontal: 8, gap: 6, borderRadius: 24 },
       ]}
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={'7 ngày tới. ' + days.map(d => dateAt(d.offset) + ', ' + d.label).join('. ')}
-        /* Outside a leap the week itself has little to say, so the card opens
-           what comes next. The seven days are still under Leap → Lịch. */
-        onPress={() => (s.status === 'in-leap' ? ctx.go('week') : ctx.go('leapdetail', s.leap.n))}
-        style={{ gap: 10 }}
+        accessibilityLabel={
+          'Tuần này. ' + days.map(d => (d.offset ? '' : 'Hôm nay ') + dateAt(d.offset) + ', ' + d.label).join('. ')
+        }
+        onPress={onWeek}
+        style={({ pressed }) => ({ gap: 9, paddingHorizontal: 8, opacity: pressed ? 0.8 : 1 })}
       >
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 3,
-          }}
-        >
-          <Txt style={{ fontSize: 17, fontWeight: '700', color: c.brown }}>7 ngày tới</Txt>
-          <Txt
-            style={{
-              fontSize: 13,
-              fontWeight: '600',
-              color: first.leap ? c.accent : first.before ? c.violet : c.teal,
-            }}
-          >
-            {shortRange(1, change ? change.offset - 1 : 7)}{' '}
-            · {label}
-          </Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 3 }}>
+          <Txt style={{ fontSize: 17, fontWeight: '700', color: c.brown }}>Tuần này</Txt>
+          <Txt style={{ fontSize: 14, fontWeight: '600', color: c.brown }}>{'Hôm nay · ' + todayLabel()}</Txt>
         </View>
         <View style={{ flexDirection: 'row', gap: 5 }}>
           {days.map(d => {
-            const color = d.before ? c.violet : d.leap ? c.accent : c.teal;
+            const [ink, soft, solid] = look(d);
+            const on = !d.offset;
+            const color = on ? '#FFFFFF' : ink;
             return (
               <View
                 key={d.offset}
@@ -232,14 +196,16 @@ function ForecastCard() {
                   flex: 1,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  minHeight: 53,
-                  gap: 2,
+                  minHeight: 52,
+                  gap: 1,
                   borderRadius: 12,
-                  backgroundColor: d.before ? c.lilac : d.leap ? c.pink : c.mint,
+                  backgroundColor: on ? solid : soft,
+                  borderWidth: on && c.dark ? 1.5 : 0,
+                  borderColor: '#FFFFFF',
                 }}
               >
-                <Txt style={{ fontSize: 12, color, fontWeight: '600' }}>{d.weekday}</Txt>
-                <Txt style={{ fontSize: 18, color, fontWeight: '700' }}>{d.date.getDate()}</Txt>
+                <Txt maxFontSizeMultiplier={1.3} style={{ fontSize: 12, color, fontWeight: '600' }}>{d.weekday}</Txt>
+                <Txt maxFontSizeMultiplier={1.3} style={{ fontSize: 18, color, fontWeight: '700' }}>{d.date.getDate()}</Txt>
               </View>
             );
           })}
@@ -248,164 +214,178 @@ function ForecastCard() {
       <Pressable
         accessibilityRole="button"
         onPress={() => ctx.setTab('leap', 'calendar')}
-        style={{
+        style={({ pressed }) => ({
           backgroundColor: c.paper,
-          minHeight: 44,
+          minHeight: 46,
           flexDirection: 'row',
           alignItems: 'center',
-          paddingHorizontal: 6,
+          paddingHorizontal: 8,
           borderRadius: 14,
-        }}
+          opacity: pressed ? 0.7 : 1,
+        })}
       >
-        <Txt style={{ flex: 1, color: c.brown, fontSize: 14, fontWeight: '600' }}>
-          {next ?? 'Leap 10 là Leap cuối · Xem lịch 79 tuần'}
-        </Txt>
+        <Txt style={{ flex: 1, color: c.accent, fontSize: 15, fontWeight: '600' }}>Xem lịch 10 Leap của bé</Txt>
         <Ic name="chevron" size={17} color={c.accent} />
       </Pressable>
     </View>
   );
 }
 
+const SKY = {
+  'in-leap': ['#FFD9CB', '#FFF3E3'],
+  'before-first': ['#E9E1FF', '#F1EBFF'],
+  between: ['#DDF2EA', '#E8F6F1'],
+  'after-all': ['#FFEDB7', '#FFE1CA'],
+} as const;
+
 export function WeekHome() {
   const { state: s } = useBaby();
   const c = useWonder();
   const ctx = useApp();
-  const { height, width } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const [sheet, setSheet] = useState<Open>(null);
+  const playing = useMiniPlayerSpace() > 0;
   const { leap: l, status } = s;
   const now = status === 'in-leap',
     finished = status === 'after-all',
-    first = status === 'before-first',
-    between = status === 'between';
+    first = status === 'before-first';
   const ref = s.sunny.refLeap;
-  const size = Math.min(212, width * 0.55, Math.max(154, height - (first ? 632 : 681)));
-  const title = now
-    ? l.n === 8
-      ? 'Bé tìm cách lấy đồ chơi'
-      : l.fullName
-    : finished
-      ? 'Bé đã qua 10 Leap'
+  const { title, sub, pill } = weekHeading(s);
+  /* The three tiles have to be on the first screen. The picture gives way,
+     more so while the sound bar is up. */
+  /* The player bar and a running timer both take their room from the picture,
+     so the page still fits without scrolling. */
+  const running = !!useTimers().timer;
+  const size = Math.min(152, Math.max(72, height - 706 - (playing ? 56 : 0) - (running ? 78 : 0)));
+  const ink = now ? c.accent : first ? c.violet : c.teal;
+  const pillBg = c.dark
+    ? 'rgba(33,28,39,0.35)'
+    : now
+      ? '#FFE3DF'
       : first
-        ? 'Bé bắt đầu nghe giọng mẹ'
-        : 'Bé tập lại điều vừa học';
-  const tag = now
-    ? 'WONDER WEEKS   ·   LEAP ' + l.n
-    : first
-      ? 'WONDER WEEKS   ·   TRƯỚC LEAP 1'
-      : finished
-        ? 'SAU TUẦN 79'
-        : 'GIỮA LEAP ' + ref.n + ' VÀ LEAP ' + l.n;
+        ? '#F3EEFF'
+        : '#E9F7F2';
   return (
     <WonderPage
       tab
       header={<BabyHeader />}
-      gap={8}
-      inset={0}
-      sky={
-        now
-          ? ['#FFD9CB', '#FFECDE']
-          : first
-            ? ['#EEE7FF', '#EEE7FF']
-            : finished
-              ? AFTER_SKY
-              : ['#E4F5EF', '#E4F5EF']
-      }
+      gap={finished ? 10 : 12}
+      inset={finished ? 32 : 0}
+      sky={SKY[status]}
       hero={
-        <View style={{ alignItems: 'center', gap: 3 }}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => ctx.setTab('leap')}
-            style={{
-              borderRadius: 24,
-              minHeight: 42,
-              justifyContent: 'center',
-              backgroundColor: now ? c.pink : undefined,
-              paddingHorizontal: 20,
-            }}
-          >
-            <Eyebrow center color={now ? c.accent : first ? c.violet : c.teal}>
-              {tag}
-            </Eyebrow>
-          </Pressable>
-          <Heading center size={26}>
-            {title}
-          </Heading>
-          {now && (
-            <Copy center>{'Leap ' + l.n + ' dự kiến kết thúc ngày ' + dateAt(s.leapTotal - s.leapDay)}</Copy>
-          )}
-          {between && <Copy center>{'Đây là quãng nghỉ trước khi vào Leap ' + l.n}</Copy>}
-          {finished && (
-            <Copy center>
-              Lịch Leap dừng ở đây. Mẹ vẫn có thể xem lại từng giai đoạn và chọn trò bé thích.
-            </Copy>
-          )}
-          <View style={{ width: '100%', paddingBottom: finished ? 0 : 26 }}>
-            {now && <Decor items={[['gold', '9%', 42, 32], ['mint', '80%', size * 0.55, 26]]} />}
-            <Picture size={size} index={first ? 1 : finished ? 5 : now ? sceneFor(l.n) : 2} />
+        finished ? (
+          <HeroBaby feeling="basket" />
+        ) : (
+          <View style={{ alignItems: 'center', paddingTop: 6 }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => ctx.setTab('leap')}
+              style={({ pressed }) => ({ alignItems: 'center', gap: 5, opacity: pressed ? 0.7 : 1 })}
+            >
+              <Heading center size={26} color={c.brown}>
+                {title}
+              </Heading>
+              <Copy center>{sub}</Copy>
+              {pill && (
+                <View
+                  style={{
+                    minHeight: 32,
+                    minWidth: 280,
+                    justifyContent: 'center',
+                    borderRadius: 16,
+                    marginTop: 2,
+                    paddingHorizontal: 16,
+                    paddingVertical: 5,
+                    backgroundColor: pillBg,
+                  }}
+                >
+                  <Txt style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', textAlign: 'center', color: ink }}>{pill}</Txt>
+                </View>
+              )}
+            </Pressable>
+            <View style={{ width: '100%', paddingTop: 12, paddingBottom: 28 }}>
+              {now && (
+                <Decor
+                  items={
+                    playing
+                      ? [['gold', '13%', 34, 34]]
+                      : [['gold', '12%', 34, 36], ['mint', '77%', size * 0.62, 28]]
+                  }
+                />
+              )}
+              {now ? <Baby feeling={l.n <= 5 ? 'crying' : 'angry'} size={size} /> : <Picture size={size} index={first ? 1 : 2} />}
+            </View>
           </View>
-        </View>
+        )
       }
     >
       {finished ? (
-        <AfterLinks />
+        <>
+          <Heading center size={26} color={c.brown}>
+            {title}
+          </Heading>
+          <View style={{ paddingTop: 4, paddingBottom: 22, paddingHorizontal: 12 }}>
+            <Copy center>{sub}</Copy>
+          </View>
+          <AfterLinks />
+        </>
       ) : (
         <>
-          <ForecastCard />
-          {now ? (
+          <WeekCard onWeek={() => setSheet({ kind: 'week' })} />
+          {first ? (
             <>
-              <GameTip home leap={l} />
-              <Heading size={21}>Mẹ thấy bé thế nào?</Heading>
-              <View style={{ flexDirection: 'row', gap: 9 }}>
-                {signs(l).map((a, i) => (
-                  <WeekTile
-                    key={a.sign}
-                    i={i}
-                    label={a.sign}
-                    art={<BongFace size={43} emotion={(['uncertain', 'crying', 'curious'] as Emotion[])[i]} />}
-                    onPress={() => ctx.go('sign', l.n, i)}
-                  />
-                ))}
-              </View>
-            </>
-          ) : first ? (
-            <>
-              <View style={{ paddingTop: 12, paddingBottom: 10, paddingHorizontal: 8 }}>
+              <View style={{ paddingTop: 6, paddingBottom: 4, paddingHorizontal: 10 }}>
                 <Copy center>
-                  Khi bé thức, mẹ thử gọi khẽ tên con. Dừng một chút để xem bé có hướng về phía mẹ không.
+                  Khi bé nhìn mẹ, mẹ cười rồi nhắc lại âm con vừa ê a. Nếu bé quay đi, mẹ ngừng nói cho con nghỉ.
                 </Copy>
               </View>
               <Action onPress={() => ctx.go('leapdetail', 1)}>Xem Leap 1</Action>
               <Link onPress={() => ctx.setTab('leap', 'guide')}>Đọc về 10 Leap</Link>
             </>
           ) : (
-            /* 03.5: same layout as during a Leap, so nothing seems to go
-               missing; only what the tiles are about changes. The game is
-               the free one here too, never the paywall. */
             <>
-              <GameTip home leap={ref} />
-              <Heading size={21}>Bé vừa học được gì?</Heading>
-              <View style={{ flexDirection: 'row', gap: 9 }}>
-                {ref.learned.map((label, i) => (
-                  <WeekTile
-                    key={label}
-                    i={i}
-                    label={label}
-                    art={<Picture toy index={SKILL_ART[i]} size={43} />}
-                    onPress={() => ctx.go('skills', ref.n)}
-                  />
-                ))}
+              <GameTip home />
+              <View style={{ gap: 9, paddingTop: 2 }}>
+                <Heading size={21} color={c.brown}>{now ? 'Mẹ làm gì khi bé…' : 'Bé vừa học được gì?'}</Heading>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {now
+                    ? l.actions.map((a, i) => (
+                        <WeekTile
+                          key={a.sign}
+                          i={i}
+                          label={a.sign}
+                          art={<BongFace size={43} emotion={FACES[i]} />}
+                          onPress={() => setSheet({ kind: 'sign', leap: l, i })}
+                        />
+                      ))
+                    : ref.learned.map((label, i) => (
+                        <WeekTile
+                          key={label}
+                          i={i}
+                          label={label}
+                          art={<Picture toy index={SKILL_ART[i]} size={43} />}
+                          onPress={() => setSheet({ kind: 'skill', leap: ref, i })}
+                        />
+                      ))}
+                </View>
               </View>
             </>
           )}
         </>
       )}
       <ActiveTimer />
+      <PageSheets open={sheet} onClose={() => setSheet(null)} />
     </WonderPage>
   );
 }
+
+/** Bống for the three lines of a Leap, in order. */
+export const FACES: Emotion[] = ['uncertain', 'crying', 'curious'];
+
 function AfterLinks() {
   const ctx = useApp();
   return (
-    <View style={{ gap: 10, paddingTop: 14 }}>
+    <>
       <Row
         title="Chơi cùng bé"
         art={<Picture toy index={4} size={46} />}
@@ -420,82 +400,15 @@ function AfterLinks() {
         onPress={() => ctx.setTab('leap', 'guide')}
       />
       <Row title="Cài đặt" icon="me" tone="red" sub="Xem và sửa thông tin" onPress={() => ctx.go('me')} />
-    </View>
-  );
-}
-
-const AFTER_SKY = ['#FFEDB7', '#FFE1CA'] as const;
-
-export function AfterLeaps() {
-  return (
-    <WonderPage title="Sau tuần 79" sky={AFTER_SKY} hero={<HeroBong />} inset={34} gap={18}>
-      <Heading center>Bé đã qua 10 Leap</Heading>
-      <Copy center>Lịch Leap dừng ở đây. Mẹ vẫn có thể xem lại từng giai đoạn và chọn trò bé thích.</Copy>
-      <View style={{ paddingTop: 34 }}>
-        <AfterLinks />
-      </View>
-    </WonderPage>
-  );
-}
-
-export function SignScreen() {
-  const ctx = useApp();
-  const { state: s } = useBaby();
-  const l = LEAPS[(ctx.route.leapNo ?? 1) - 1];
-  const i = ctx.route.item ?? 0;
-  const a = signs(l)[i];
-  const c = useWonder();
-  const sound = a.crying || a.hasSound;
-  /* Same rule as the Sunny Play tab: the first game is free only for the
-     baby's current leap (and Leap 8). Any other leap opens the paywall,
-     which carries her straight into the game once she has bought it. */
-  const openGame = () => {
-    const go = () => ctx.go('game', l.n, 0);
-    if (ctx.premium || isSample(l.n, 0, s.sunny.refLeap.n)) go();
-    else ctx.openPaywall('Chơi “' + l.sunnyPlay[0].title + '”', go);
-  };
-  return (
-    <WonderPage
-      title={'Bé ' + a.sign.toLowerCase()}
-      scene={[0, 2, 4][i]}
-      sky={([['#FFE2D9', '#FFF4E8'], ['#EEE5FE', '#FCF5F0'], ['#D5EFE7', '#F7F7EB']] as const)[i]}
-      inset={26}
-      gap={16}
-      footer={
-        <>
-          <Action onPress={() => (sound ? ctx.go('sounds') : openGame())}>
-            {a.hasSound
-              ? 'Xem cách dỗ bé'
-              : sound
-                ? 'Thử âm thanh dỗ bé'
-                : 'Chơi trò ' + l.sunnyPlay[0].title.toLowerCase()}
-          </Action>
-          <Link onPress={() => ctx.go('leapdetail', l.n)}>{'Xem bé đang học gì ở Leap ' + l.n}</Link>
-        </>
-      }
-    >
-      <View style={{ gap: 6 }}>
-        <Eyebrow>LEAP {l.n}  ·  MẸ QUAN SÁT</Eyebrow>
-        <Heading>{a.title}</Heading>
-      </View>
-      <View style={{ paddingVertical: 8 }}>
-        <Copy>{a.why}</Copy>
-      </View>
-      <View style={{ padding: 18, paddingBottom: 30, borderRadius: 21, backgroundColor: c.mint, gap: 12 }}>
-        <View style={{ flexDirection: 'row', gap: 9 }}>
-          <Ic name="heart" size={20} color={c.teal} />
-          <Txt style={{ fontSize: 16, fontWeight: '700', color: c.teal }}>Mẹ thử cách này</Txt>
-        </View>
-        <Copy>{a.what}</Copy>
-      </View>
-    </WonderPage>
+    </>
   );
 }
 
 export function LeapDates() {
-  const { baby, state: s } = useBaby();
+  const { state: s } = useBaby();
   const ctx = useApp();
   const c = useWonder();
+  const [sheet, setSheet] = useState<Open>(null);
   const lp = s.leap;
   const start = (l: Leap) => Math.ceil(l.range[0] * 7) - leapDays(s);
   const end = (l: Leap) => Math.floor(l.range[1] * 7) - leapDays(s);
@@ -522,8 +435,7 @@ export function LeapDates() {
       hero={
         <View style={{ paddingTop: 10, paddingBottom: 14 }}>
           <Copy center small color={c.violet}>
-            {(baby?.dueDate ? 'Tính từ ngày dự sinh ' : 'Tạm tính theo ngày sinh ') +
-              (baby ? formatDobDisplay(baby.dueDate ?? baby.dob) : '')}
+            {'Tuần 1 trên lịch bắt đầu ngày ' + fullDateAt(firstDay(1) - leapDays(s))}
           </Copy>
         </View>
       }
@@ -565,7 +477,7 @@ export function LeapDates() {
         <Heading size={21}>{next.length ? 'Sắp tới' : 'Lịch của bé'}</Heading>
         <Pressable
           accessibilityRole="button"
-          onPress={() => ctx.go('week')}
+          onPress={() => setSheet({ kind: 'week' })}
           style={{
             flexDirection: 'row',
             gap: 7,
@@ -577,7 +489,7 @@ export function LeapDates() {
           }}
         >
           <Ic name="cal" size={17} color={c.violet} />
-          <Txt style={{ fontSize: 14, fontWeight: '600', color: c.violet }}>7 ngày tới</Txt>
+          <Txt style={{ fontSize: 14, fontWeight: '600', color: c.violet }}>Tuần này</Txt>
         </Pressable>
       </View>
       {between && (
@@ -606,6 +518,7 @@ export function LeapDates() {
       <Copy center small color={c.muted}>
         Mốc thời gian chỉ để tham khảo. Bé có thể thay đổi sớm hoặc muộn hơn.
       </Copy>
+      <PageSheets open={sheet} onClose={() => setSheet(null)} />
     </WonderPage>
   );
 }
@@ -647,72 +560,5 @@ function Mark({
         <Txt style={{ fontSize: 14, lineHeight: 20, color: c.muted }}>{sub}</Txt>
       </View>
     </Pressable>
-  );
-}
-
-export function UpcomingWeek() {
-  const { state: s } = useBaby();
-  const ctx = useApp();
-  const c = useWonder();
-  const days = forecast(s, 1);
-  const same = days.every(d => d.label === days[0].label);
-  const first = days[0];
-  return (
-    <WonderPage
-      title="7 ngày tới"
-      sky={['#FFE1C3', '#FFE6E3']}
-      inset={30}
-      gap={14}
-      hero={<HeroBong emotion="excited" />}
-      footer={
-        <>
-          <Action onPress={() => ctx.go('leapdetail', s.leap.n)}>Xem bé đang học gì</Action>
-          <Link onPress={() => ctx.go('weeks')}>Xem đủ 79 tuần</Link>
-        </>
-      }
-    >
-      <Heading center>{spokenRange(1)}</Heading>
-      <View style={{ flexDirection: 'row', gap: 4, marginVertical: 12 }}>
-        {days.map(d => {
-          const color = d.leap || d.before ? c.violet : c.teal;
-          return (
-            <Pressable
-              accessibilityRole="button"
-              key={d.offset}
-              accessibilityLabel={dateAt(d.offset) + ' · ' + d.label}
-              onPress={() => (d.leap ? ctx.go('leapdetail', d.leap.n) : ctx.setTab('leap', 'calendar'))}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                backgroundColor: d.leap ? c.pink : d.before ? c.lilac : c.mint,
-                gap: 9,
-                paddingVertical: 15,
-                borderRadius: 17,
-              }}
-            >
-              <Txt style={{ color, fontSize: 13, fontWeight: '700' }}>{d.weekday}</Txt>
-              <Txt style={{ color: c.text, fontWeight: '700', fontSize: 18 }}>{d.date.getDate()}</Txt>
-              <Ic name={d.leap ? 'leap' : 'sun'} color={color} size={18} />
-            </Pressable>
-          );
-        })}
-      </View>
-      <Txt style={{ fontSize: 19, lineHeight: 26, fontWeight: '700', textAlign: 'center', color: c.text }}>
-        {same
-          ? first.leap
-            ? 'Cả tuần này ' + (s.status === 'in-leap' ? 'vẫn ' : '') + 'trong ' + first.label
-            : first.label
-          : first.label + ' → ' + days[6].label}
-      </Txt>
-      <Copy center>
-        {s.status === 'in-leap'
-          ? 'Leap ' +
-            s.leap.n +
-            ' dự kiến kết thúc ngày ' +
-            dateAt(s.leapTotal - s.leapDay) +
-            '. Bé có thể học mỗi kỹ năng sớm hoặc muộn hơn.'
-          : (nextLabel(s) ?? 'Bé đã qua 10 Leap.')}
-      </Copy>
-    </WonderPage>
   );
 }

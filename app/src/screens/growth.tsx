@@ -22,7 +22,7 @@ import { useBaby } from '../state/BabyContext';
 import { Measurement, useLogs } from '../state/LogContext';
 import { Txt } from '../theme/Txt';
 import { fontFamily } from '../theme/tokens';
-import { DatePage } from './babyFields';
+import { DateSheet } from './babyFields';
 
 const MEASURES: { key: BodyMetric; label: string; toy: number }[] = [
   { key: 'weight', label: 'Cân nặng', toy: 6 },
@@ -241,21 +241,6 @@ export function MeasureScreen() {
   const canSave =
     !!iso && !busy && MEASURES.some(m => parsed(m.key) != null) && !MEASURES.some(m => wrong(m.key));
 
-  if (picking)
-    return (
-      <DatePage
-        kind="measure"
-        value={date}
-        min={baby?.dob ? new Date(baby.dob + 'T00:00:00') : undefined}
-        max={new Date()}
-        onBack={() => setPicking(false)}
-        onPick={v => {
-          setDate(v);
-          setPicking(false);
-        }}
-      />
-    );
-
   async function save() {
     if (!canSave) return;
     setBusy(true);
@@ -364,6 +349,15 @@ export function MeasureScreen() {
           </Pressable>
         );
       })}
+      <DateSheet
+        open={picking}
+        kind="measure"
+        value={date}
+        min={baby?.dob ? new Date(baby.dob + 'T00:00:00') : undefined}
+        max={new Date()}
+        onClose={() => setPicking(false)}
+        onPick={setDate}
+      />
     </WonderPage>
       {/* The number pad has no return key and covers the save button. Up here
           it never sits on the field she is filling in. */}

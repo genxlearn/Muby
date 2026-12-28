@@ -24,6 +24,9 @@ export interface FeedTimer {
   kind: 'feed';
   startedAt: number;
   side: Side | null;
+  /** The side to go on with, while she has pressed pause. Without it a null
+   *  `side` means she is done and checking the length. */
+  held?: Side;
   /** When the current side started counting. */
   sideSince: number;
   /** Time banked on each side before the current run. */
@@ -52,6 +55,8 @@ export interface TimerApi {
   startFeed: (side: Side, at?: number) => Promise<boolean>;
   /** Tap the other side: bank the current one and start the new one. */
   switchSide: (side: Side) => Promise<void>;
+  /** Hold the clock where it is; `switchSide` goes on. */
+  holdFeed: () => Promise<void>;
   /** Stop counting but keep the time, so she can check it before saving. */
   pauseFeed: () => Promise<void>;
   /** Move the start instant (the "sửa" affordance on B10). */
@@ -171,7 +176,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setSide = useCallback(
-    async (side: Side | null) => {
+    async (side: Side | null, hold = false) => {
       setTimer(cur => {
         if (!cur || cur.kind !== 'feed') return cur;
         const now = Date.now();
@@ -181,6 +186,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
           leftMs: cur.leftMs + (cur.side === 'left' ? run : 0),
           rightMs: cur.rightMs + (cur.side === 'right' ? run : 0),
           side,
+          held: hold ? (cur.side ?? cur.held) : undefined,
           sideSince: now,
         };
         AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => {});
@@ -190,7 +196,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const switchSide: TimerApi['switchSide'] = setSide;
+  const switchSide = useCallback<TimerApi['switchSide']>(side => setSide(side), [setSide]);
+  const holdFeed = useCallback(() => setSide(null, true), [setSide]);
   const pauseFeed = useCallback(() => setSide(null), [setSide]);
 
   const setStartedAt = useCallback<TimerApi['setStartedAt']>(
@@ -227,8 +234,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const api = useMemo<TimerApi>(
-    () => ({ ready, timer, startSleep, startFeed, switchSide, pauseFeed, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone }),
-    [ready, timer, startSleep, startFeed, switchSide, pauseFeed, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone],
+    () => ({ ready, timer, startSleep, startFeed, switchSide, holdFeed, pauseFeed, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone }),
+    [ready, timer, startSleep, startFeed, switchSide, holdFeed, pauseFeed, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

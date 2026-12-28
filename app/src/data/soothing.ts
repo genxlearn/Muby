@@ -16,18 +16,20 @@ export function isLocked(sound: Sound, premium: boolean) {
 }
 
 type Audio = Pick<typeof import('expo-audio'), 'createAudioPlayer' | 'setAudioModeAsync'>;
-type Playback = { sound: Sound; seconds: number; loading: boolean };
+/** `seconds` left on the timer. It stands still while paused. */
+export type Playback = { sound: Sound; seconds: number; loading: boolean; paused: boolean };
 export type SoundState = { playback: Playback | null; error?: string };
 const failed = 'Muby chưa phát được âm thanh. Hãy thử lại.';
 
-// One session for the lifetime of the app shell, including when the sheet
-// is closed. Ignore stale native callbacks after switching tracks.
+// One session for the lifetime of the app shell, whatever page she is on. Ignore stale native callbacks after switching tracks.
 export class SoothingPlayer {
   private player?: AudioPlayer;
   private listener?: {remove(): void};
   private interval?: ReturnType<typeof setInterval>;
   private end = 0;
   private session = 0;
+  /** When it last went on again. A status from before that still says paused. */
+  private resumed = 0;
   private playback: Playback | null = null;
   private volume = 30;
   private minutes = 15;
@@ -64,7 +66,8 @@ export class SoothingPlayer {
     this.minutes = value;
     if (this.playback) {
       this.end = Date.now() + value * 60000;
-      this.tick();
+      if (this.playback.paused) this.show({ seconds: value * 60 });
+      else this.tick();
     }
   }
 
@@ -81,25 +84,48 @@ export class SoothingPlayer {
     else this.tick();
   }
 
-  private tick() {
+  private show(change: Partial<Playback>) {
     if (!this.playback) return;
-    const seconds = Math.ceil((this.end - Date.now()) / 1000);
-    if (seconds <= 0) return this.stop();
-    if (seconds !== this.playback.seconds) {
-      this.playback = { ...this.playback, seconds };
-      this.notify({ playback: this.playback });
-    }
+    this.playback = { ...this.playback, ...change };
+    this.notify({ playback: this.playback });
   }
 
+  /** Holds the sound and the time left on it. */
+  pause() {
+    if (!this.playback || this.playback.paused || this.playback.loading) return;
+    this.tick();
+    if (!this.playback) return;
+    this.show({ paused: true });
+    this.player?.pause();
+  }
+
+  resume() {
+    if (!this.playback?.paused) return;
+    this.end = Date.now() + this.playback.seconds * 1000;
+    this.resumed = Date.now();
+    this.show({ paused: false });
+    this.player?.play();
+  }
+
+  private tick() {
+    if (!this.playback || this.playback.paused) return;
+    const seconds = Math.ceil((this.end - Date.now()) / 1000);
+    if (seconds <= 0) return this.stop();
+    if (seconds !== this.playback.seconds) this.show({ seconds });
+  }
+
+  /** Pause or go on with the sound that is up; any other sound takes over. */
   async toggle(sound: Sound) {
-    const same = this.playback?.sound === sound;
+    if (this.playback?.sound === sound) {
+      if (this.playback.loading) return this.stop();
+      return this.playback.paused ? this.resume() : this.pause();
+    }
     this.stop();
-    if (same) return;
     if (!this.audio) return this.stop('Phiên bản Muby này chưa hỗ trợ phát âm thanh.');
     const id = this.session;
     const start = Date.now();
     this.end = start + this.minutes * 60000;
-    this.playback = { sound, seconds: this.minutes * 60, loading: true };
+    this.playback = { sound, seconds: this.minutes * 60, loading: true, paused: false };
     this.notify({ playback: this.playback });
     this.interval = setInterval(() => {
       if (this.playback?.loading && Date.now() - start >= 10000) this.stop(failed);
@@ -116,12 +142,11 @@ export class SoothingPlayer {
         if (id !== this.session || !this.playback) return;
         // iOS can report a failed item while the player itself is still ready.
         if (status.error || status.playbackState === 'failed' || status.playbackState === 'error') return this.stop(failed);
-        if (!this.playback.loading && status.timeControlStatus === 'paused'
-          && !status.playing && !status.isBuffering && !status.didJustFinish) return this.stop();
-        if (status.playing && this.playback.loading) {
-          this.playback = { ...this.playback, loading: false };
-          this.notify({ playback: this.playback });
-        }
+        /* Something outside Muby stopped it, a phone call for one. */
+        if (!this.playback.loading && !this.playback.paused && Date.now() - this.resumed > 1500
+          && status.timeControlStatus === 'paused'
+          && !status.playing && !status.isBuffering && !status.didJustFinish) return this.pause();
+        if (status.playing && this.playback.loading) this.show({ loading: false });
         this.tick();
       });
       player.play();

@@ -1,27 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Ic } from '../components';
-import { Action, Copy, Eyebrow, Heading, HeroBong, Link, WonderPage, useWonder } from '../components/Wonder';
+import { Copy, Heading, useWonder } from '../components/Wonder';
 import {
   calendar,
   dateAt,
-  dateRange,
-  dayAt,
-  firstDay,
-  forecast,
   leapDays,
-  nextLabel,
   phaseAt,
+  plainRange,
+  thisWeek,
   weekCount,
 } from '../data/leapCalendar';
-import { leapGuide } from '../data/leapGuide';
+import { daysTo } from '../data/today';
 import { BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Txt } from '../theme/Txt';
+import { Open, PageSheets } from './sheets';
 
 const labels = ['Ngoài Leap', 'Trong Leap', 'Có thể quấy hơn'];
-const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 function useCalendarColors() {
   const { dark } = useWonder();
   return dark
@@ -54,17 +51,16 @@ function Legend() {
   );
 }
 
-function WeekGrid({ large = false }: { large?: boolean }) {
-  const ctx = useApp();
+function WeekGrid({ onWeek }: { onWeek: (week: number) => void }) {
   const { state: s } = useBaby();
   const { width, fontScale } = useWindowDimensions();
   const c = useWonder();
   const colors = useCalendarColors();
   const current = phaseAt(leapDays(s)).week;
-  const columns = large || width < 365 || fontScale > 1.2 ? 8 : 10;
+  const columns = width < 365 || fontScale > 1.2 ? 8 : 10;
   return (
     <>
-      {!large && <Legend />}
+      <Legend />
       <View style={{ gap: 4 }}>
         {Array.from({ length: Math.ceil(weekCount / columns) }, (_, row) => (
           <View key={row} style={{ flexDirection: 'row', gap: 4 }}>
@@ -86,10 +82,10 @@ function WeekGrid({ large = false }: { large?: boolean }) {
                     (tone === 2 ? ', ' + labels[tone] : '') +
                     (selected ? ', tuần này' : '')
                   }
-                  onPress={() => ctx.go('weekDetail', undefined, week)}
+                  onPress={() => onWeek(week)}
                   style={({ pressed }) => ({
                     flex: 1,
-                    minHeight: large ? 42 : 40,
+                    minHeight: 40,
                     borderRadius: 8,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -116,43 +112,41 @@ function WeekGrid({ large = false }: { large?: boolean }) {
     </>
   );
 }
-function CalendarHint({ large = false }: { large?: boolean }) {
+function CalendarHint() {
   const { state: s } = useBaby();
   const c = useWonder();
   const w = phaseAt(leapDays(s)).week;
   return (
     <Txt
       style={{
-        fontSize: large ? 13 : 12,
-        fontWeight: large ? '600' : '400',
-        color: large ? c.violet : c.muted,
+        fontSize: 12,
+        color: c.muted,
         textAlign: 'center',
       }}
     >
-      {w > 0 && w <= weekCount ? 'Viền tím là tuần này. ' : ''}{large ? 'Chạm một tuần để xem ngày.' : 'Chạm từng ô để xem ngày.'}
+      {w > 0 && w <= weekCount ? 'Viền tím là tuần này. ' : ''}Chạm từng ô để xem ngày.
     </Txt>
   );
 }
 
-function Days() {
+function Days({ onOpen }: { onOpen: (open: Open) => void }) {
   const ctx = useApp();
   const { state: s } = useBaby();
   const c = useWonder();
   const colors = useCalendarColors();
-  const days = forecast(s, 0);
+  const days = thisWeek(s);
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Txt style={{ fontSize: 14, color: c.violet, fontWeight: '600' }}>
-          {dateRange(0, undefined, true)}
-          {days[0].leap && days[6].leap === days[0].leap ? '  ·  ' + days[0].label : ''}
+          {plainRange(days[0].offset, days[6].offset)}
         </Txt>
         <Pressable
           accessibilityRole="button"
-          onPress={() => ctx.go('dates')}
+          onPress={() => onOpen({ kind: 'week' })}
           style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 18 }}
         >
-          <Txt style={{ fontSize: 13, color: c.violet, fontWeight: '600' }}>Các mốc</Txt>
+          <Txt style={{ fontSize: 13, color: c.violet, fontWeight: '600' }}>Chi tiết</Txt>
           <Ic name="chevron" size={16} color={c.violet} />
         </Pressable>
       </View>
@@ -164,7 +158,7 @@ function Days() {
             <Pressable
               key={d.offset}
               accessibilityRole="button"
-              onPress={() => (inGrid ? ctx.go('weekDetail', undefined, week) : ctx.go('dates'))}
+              onPress={() => (inGrid ? onOpen({ kind: 'oneWeek', week }) : ctx.go('dates'))}
               style={{
                 flexDirection: 'row',
                 gap: 8,
@@ -174,7 +168,9 @@ function Days() {
                 paddingRight: 14,
                 paddingVertical: 5,
                 borderRadius: 14,
-                backgroundColor: d.offset ? c.tile : c.lilac,
+                backgroundColor: !d.offset ? c.lilac : d.leap ? 'transparent' : c.mint,
+                borderWidth: d.offset ? 0 : 1.5,
+                borderColor: c.violet,
               }}
             >
               <View
@@ -188,7 +184,7 @@ function Days() {
                 }}
               >
                 <Txt style={{ fontSize: 17, fontWeight: '700', color: colors.fg[tone] }}>
-                  {d.date.getDate()}
+                  {String(d.date.getDate()).padStart(2, '0')}
                 </Txt>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -200,7 +196,7 @@ function Days() {
                     : 'Hôm nay'}
                 </Txt>
                 <Txt style={{ fontSize: 12, color: c.muted }}>
-                  {(inGrid ? 'Tuần ' + week + ' · ' : '') + d.label}
+                  {(inGrid ? 'Tuần ' + week + ' · ' : '') + (d.leap || d.before || !d.next ? d.label : 'Giữa hai Leap')}
                 </Txt>
               </View>
               <Txt
@@ -211,7 +207,7 @@ function Days() {
                   color: [c.teal, c.brown, c.accent][tone],
                 }}
               >
-                {labels[tone]}
+                {d.leap || !d.next || d.before ? labels[tone] : 'Tập lại kỹ năng'}
               </Txt>
               <Ic name="chevron" color={c.violet} size={15} />
             </Pressable>
@@ -225,40 +221,16 @@ function Days() {
   );
 }
 
-export function LeapCalendar({ large = false }: { large?: boolean }) {
-  const { state: s, baby } = useBaby();
+export function LeapCalendar() {
+  const { state: s } = useBaby();
+  const [sheet, setSheet] = useState<Open>(null);
   const ctx = useApp();
   const c = useWonder();
   const daily = ctx.route.leapView === 'days';
   const phase = phaseAt(leapDays(s));
-  const title = (phase.week > 0 && phase.week <= weekCount ? 'Tuần ' + phase.week + ' · ' : '') + phase.label;
-  if (large)
-    return (
-      <WonderPage
-        title="79 tuần đầu"
-        flat
-        sky={['#FFE0CF', '#FFF9EA']}
-        gap={12}
-        inset={4}
-        hero={
-          <View style={{ gap: 4 }}>
-            <Copy center small>
-              {title + '  /  ' + (baby?.dueDate ? 'Theo ngày dự sinh' : 'Tạm tính theo ngày sinh')}
-            </Copy>
-            <Legend />
-          </View>
-        }
-        footer={
-          <>
-            <Action onPress={() => ctx.setTab('leap', 'guide')}>Xem 10 Leap</Action>
-            <Link onPress={() => ctx.go('afterLeaps')}>Sau tuần 79</Link>
-          </>
-        }
-      >
-        <WeekGrid large />
-        <CalendarHint large />
-      </WonderPage>
-    );
+  const title = (phase.week > 0 && phase.week <= weekCount ? 'Tuần thứ ' + phase.week + ' · ' : '') + phase.label;
+  const { next } = phase;
+  const until = next && daysTo(next, s);
   return (
     <>
       <View
@@ -270,7 +242,7 @@ export function LeapCalendar({ large = false }: { large?: boolean }) {
           gap: 5,
         }}
       >
-        <Heading size={19}>{daily ? '7 ngày của bé' : '79 tuần của bé'}</Heading>
+        <Heading size={19}>{daily ? 'Tuần này' : '79 tuần của bé'}</Heading>
         <View
           style={{
             flexDirection: 'row',
@@ -315,10 +287,10 @@ export function LeapCalendar({ large = false }: { large?: boolean }) {
         </View>
       </View>
       {daily ? (
-        <Days />
+        <Days onOpen={setSheet} />
       ) : (
         <>
-          <WeekGrid />
+          <WeekGrid onWeek={week => setSheet({ kind: 'oneWeek', week })} />
           <Pressable
             accessibilityRole="button"
             accessibilityHint="Xem các mốc của bé"
@@ -337,11 +309,12 @@ export function LeapCalendar({ large = false }: { large?: boolean }) {
             <BongFace size={54} emotion="curious" />
             <View style={{ flex: 1, gap: 5 }}>
               <Txt style={{ fontSize: 15, fontWeight: '700', color: c.violet }}>
-                {phase.week > 0 && phase.week <= weekCount ? 'Bé ở t' + title.slice(1) : title}
+                {title}
               </Txt>
               <Txt style={{ fontSize: 12, color: c.text }}>
-                {nextLabel(s, true) ??
-                  (phase.leap
+                {next && until != null
+                  ? 'Leap ' + next.n + ' dự kiến từ ' + dateAt(until) + ' · Còn ' + until + ' ngày'
+                  : (phase.leap
                     ? 'Leap 10 dự kiến kết thúc ngày ' + dateAt(s.leapTotal - s.leapDay)
                     : 'Bé đã qua 10 Leap')}
               </Txt>
@@ -351,75 +324,7 @@ export function LeapCalendar({ large = false }: { large?: boolean }) {
           <CalendarHint />
         </>
       )}
+      <PageSheets open={sheet} onClose={() => setSheet(null)} />
     </>
-  );
-}
-
-export function WeekDetail() {
-  const ctx = useApp();
-  const c = useWonder();
-  const { state: s } = useBaby();
-  const d = calendar[(ctx.route.item ?? 1) - 1];
-  const start = firstDay(d.week) - leapDays(s);
-  const reference = d.leap?.n ?? Math.max(1, (d.next?.n ?? 11) - 1);
-  const status = d.leap
-    ? d.tone === 2
-      ? 'Bé có thể cần mẹ ở gần hơn'
-      : 'Bé đang tập kỹ năng mới'
-    : d.next
-      ? 'Leap ' + d.next.n + ' dự kiến từ ' + dateAt(Math.ceil(d.next.range[0] * 7) - leapDays(s))
-      : 'Bé đã qua 10 Leap';
-  return (
-    <WonderPage
-      title={'Tuần ' + d.week + ' · ' + d.label}
-      sky={['#FFE1C3', '#FFE6E3']}
-      inset={28}
-      gap={14}
-      hero={<HeroBong emotion="excited" />}
-      footer={
-        <>
-          <Copy center small color={c.muted}>
-            Ngày dự kiến có thể sớm hoặc muộn hơn.
-          </Copy>
-          <Action onPress={() => ctx.setTab('leap', 'guide')}>Đọc về 10 Leap</Action>
-          <Link onPress={ctx.back}>Quay lại lịch</Link>
-        </>
-      }
-    >
-      <Heading center size={23}>
-        {dateRange(start, undefined, true, true)}
-      </Heading>
-      <View style={{ flexDirection: 'row', gap: 4, marginVertical: 8 }}>
-        {Array.from({ length: 7 }, (_, i) => {
-          const date = dayAt(start + i);
-          return (
-            <View
-              key={i}
-              style={{
-                flex: 1,
-                minHeight: 74,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 5,
-                backgroundColor: c.lilac,
-                borderRadius: 12,
-              }}
-            >
-              <Txt style={{ fontSize: 12, fontWeight: '600', color: c.violet }}>
-                {weekdays[date.getDay()]}
-              </Txt>
-              <Txt style={{ fontSize: 19, fontWeight: '700', color: c.text }}>{date.getDate()}</Txt>
-            </View>
-          );
-        })}
-      </View>
-      <Txt style={{ fontSize: 19, lineHeight: 26, fontWeight: '700', textAlign: 'center', color: c.text }}>
-        {status}
-      </Txt>
-      <Eyebrow center color={c.teal}>
-        MẸ THỬ TUẦN NÀY
-      </Eyebrow>
-      <Copy center>{leapGuide[reference - 1].weekTip}</Copy>
-    </WonderPage>
   );
 }

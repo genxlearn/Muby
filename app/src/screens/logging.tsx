@@ -1,42 +1,34 @@
 /* ============================================================
    GHI NHANH and everything it leads to.
 
-   Each of these is a page of its own, as in Figma. They used to share one
-   bottom sheet, which had no room for the artwork, no confirmation after
-   saving, and no way to correct an entry.
+   Tã and Tâm trạng are two taps, so they are written in the sheet itself.
+   Cữ ăn and Giấc ngủ have more to them and are pages.
 
-   Every form both creates and edits: opened with `route.logId` it loads that
-   entry and rewrites it in place. After saving it is replaced by "Đã lưu",
-   so going back never returns to a form that has already been sent.
+   Every form both creates and edits: opened with an entry's id it loads that
+   entry and rewrites it in place. Saving puts her back where she was, with
+   "Sửa" on the line that says what was saved.
    ============================================================ */
-import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChipV2 } from '../components';
+import React, { useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { CloseSheet, Dialog, Sheet } from '../components/Sheet';
 import {
   Action,
   BigText,
-  CheckBadge,
-  CircleButton,
   Copy,
-  FlowerPattern,
   Heading,
   HeroArt,
   HeroBong,
   Link,
-  OptionRow,
   Picture,
   PillRow,
   Row,
   SoftButton,
-  Tone,
   useWonder,
   WonderPage,
 } from '../components/Wonder';
 import { DIAPERS, dayText, diaperOf, durationText, minutesFrom, mlOf, MOODS, moodOf } from '../data/logText';
-import { BongFace, Emotion } from '../mascot/Bong';
-import { Stack, useApp } from '../navigation/AppContext';
+import { BongFace } from '../mascot/Bong';
+import { AppCtx, Stack, useApp } from '../navigation/AppContext';
 import { LogEntry, timeOf, useLogs } from '../state/LogContext';
 import { Txt } from '../theme/Txt';
 
@@ -44,190 +36,367 @@ const MIN = 60 * 1000;
 export const FEED_SKY = ['#FFDCBB', '#FFF1DA'] as const;
 export const NURSE_SKY = ['#FFE1CD', '#FFEEC4'] as const;
 export const SLEEP_SKY = ['#DAD4FC', '#F5EBFA'] as const;
-const SAVED_SKY = ['#D4EEE5', '#FBF2CB'] as const;
 
-/** Which form opens a stored entry again. */
-export function editStack(entry: LogEntry): Exclude<Stack, null> {
-  if (entry.type === 'feed') return mlOf(entry.detail) != null ? 'logfeed' : 'feedreview';
-  /* 'soothe' and 'milestone' come only from older builds and have no form;
-     the diary shows them without an arrow, so they never get here. */
-  return entry.type === 'sleep' ? 'logsleep' : entry.type === 'diaper' ? 'logdiaper' : 'logmood';
+/** Opens the form a stored entry was written with. 'soothe' and 'milestone'
+ *  come only from older builds and have none; the diary shows them without an
+ *  arrow, so they never get here. */
+export function openEntry(ctx: AppCtx, e: LogEntry) {
+  if (e.type === 'diaper' || e.type === 'mood') return ctx.openLog(e.type, e.id);
+  const stack: Exclude<Stack, null> =
+    e.type === 'sleep' ? 'logsleep' : mlOf(e.detail) != null ? 'logfeed' : 'feedreview';
+  ctx.go(stack, undefined, undefined, e.id);
 }
 
-/** The entry being edited, if the route names one. */
-function useEditing(): LogEntry | undefined {
+/** The entry being edited, if there is one. */
+function useEditing(id?: string): LogEntry | undefined {
   const { route } = useApp();
   const { logs } = useLogs();
-  return route.logId ? logs.find(l => l.id === route.logId) : undefined;
+  const wanted = id ?? route.logId;
+  return wanted ? logs.find(l => l.id === wanted) : undefined;
 }
 
-/** Writes the entry, then shows "Đã lưu" in place of the form. */
-function useSave() {
+const NAMES: Partial<Record<LogEntry['type'], string>> = {
+  feed: 'cữ ăn',
+  sleep: 'giấc ngủ',
+  diaper: 'thay tã',
+  mood: 'tâm trạng',
+};
+
+/** Writes the entry, runs `done`, and says so with a way to correct it. If it
+ *  cannot be written nothing she typed is lost; `problem` asks what next. */
+function useSave(done: () => void) {
   const ctx = useApp();
   const { addLog, updateLog } = useLogs();
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState<{ name: string; again: () => void } | null>(null);
   /* State alone let two quick taps through before the re-render. */
   const busy = useRef(false);
-  const save = async (
-    entry: Omit<LogEntry, 'id'>,
-    editing?: LogEntry,
-    after?: () => Promise<void>,
-    next: 'logsaved' | 'history' = 'logsaved',
-  ) => {
+  const save = async (entry: Omit<LogEntry, 'id'>, editing?: LogEntry, after?: () => Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
     setSaving(true);
+    const name = NAMES[entry.type] ?? 'lần này';
     try {
       const saved = editing ? await updateLog(editing.id, entry) : await addLog(entry);
-      ctx.replace(next, undefined, undefined, saved.id);
+      done();
+      ctx.toast(`${editing ? 'Đã sửa' : 'Đã ghi'} ${name} lúc ${timeOf(entry.at)}`, {
+        label: 'Sửa',
+        onPress: () => openEntry(ctx, saved),
+      });
       /* Stopping the clock comes last: the entry is already on disk, and
-         clearing it first would flash the idle clock before the next page. */
+         clearing it first would flash the idle clock before she leaves. */
       void after?.().catch(() => {});
     } catch {
+      setFailed({ name, again: () => void save(entry, editing, after) });
+    } finally {
       busy.current = false;
       setSaving(false);
-      ctx.toast('Chưa lưu được. Mẹ thử lại nhé.');
     }
   };
-  return { save, saving };
-}
-
-/* ---------- Ghi nhanh ---------- */
-const TILES: { label: string; toy?: number; stack: Exclude<Stack, null> }[] = [
-  { label: 'Cữ ăn', toy: 0, stack: 'logfeed' },
-  { label: 'Giấc ngủ', toy: 1, stack: 'sleeptimer' },
-  { label: 'Tã', toy: 2, stack: 'logdiaper' },
-  { label: 'Tâm trạng', stack: 'logmood' },
-  { label: 'Số đo', toy: 6, stack: 'measure' },
-  { label: 'Xem nhật ký', toy: 5, stack: 'history' },
-];
-
-export function QuickLogScreen() {
-  const ctx = useApp();
-  const c = useWonder();
-  const insets = useSafeAreaInsets();
-  return (
-    <ScrollView
-      style={{ flex: 1, marginTop: -insets.top, backgroundColor: c.paper }}
-      contentInsetAdjustmentBehavior="never"
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 4, paddingHorizontal: 18, paddingBottom: insets.bottom + 14 }}
-    >
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 250 }}>
-        <LinearGradient colors={c.dark ? ['#442436', '#211C27'] : ['#FFDBD0', '#FFFDF9']} style={{ flex: 1 }}>
-          <FlowerPattern />
-        </LinearGradient>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-        <View style={{ flex: 1 }}>
-          <Heading size={28}>Ghi nhanh</Heading>
-        </View>
-        <CircleButton icon="close" label="Đóng" onPress={ctx.back} />
-      </View>
-      <Txt style={{ fontSize: 18, lineHeight: 26, color: c.muted, marginTop: 24, marginBottom: 22 }}>Mẹ muốn ghi gì?</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-        {TILES.map(t => (
-          <Pressable
-            key={t.label}
-            accessibilityRole="button"
-            accessibilityLabel={t.label}
-            onPress={() => ctx.go(t.stack)}
-            style={({ pressed }) => ({
-              flexBasis: '45%',
-              flexGrow: 1,
-              minHeight: 184,
-              borderRadius: 30,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 12,
-              backgroundColor: c.tile,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            {t.toy != null ? <Picture toy index={t.toy} size={112} /> : <BongFace emotion="blissful" size={112} stillOnly />}
-            <Txt style={{ fontSize: 17, fontWeight: '600', color: c.text }}>{t.label}</Txt>
-          </Pressable>
-        ))}
-      </View>
-    </ScrollView>
+  const problem = (
+    <Dialog
+      open={!!failed}
+      title={'Chưa lưu được ' + (failed?.name ?? '')}
+      text="Thông tin mẹ vừa nhập vẫn ở đây. Mẹ có thể kiểm tra và lưu lại."
+      keep="Sửa tiếp"
+      act="Thử lại"
+      onKeep={() => setFailed(null)}
+      onAct={() => {
+        const again = failed?.again;
+        setFailed(null);
+        again?.();
+      }}
+    />
   );
+  return { save, saving, problem };
 }
 
-/* ---------- One moment, on a page of its own ---------- */
-/** "Giờ bú" and its siblings. Hours and five-minute jumps rather than a
- *  wheel: she is nudging a time by a little, not scrubbing a calendar. */
-export function TimePage({
-  title,
-  question,
-  value,
-  min,
-  max,
-  tone = 'red',
-  sky = FEED_SKY,
-  hero,
-  onUse,
-  onBack,
-}: {
-  title: string;
-  question: string;
-  value: number;
-  min?: number;
-  max?: number;
-  tone?: Tone;
-  sky?: readonly [string, string];
-  hero?: React.ReactNode;
-  onUse: (at: number) => void;
-  onBack: () => void;
-}) {
+/* ---------- One moment ---------- */
+/** Jumps rather than a wheel: she is nudging a time by a little, not
+ *  scrubbing a calendar. Never past now, nor over the other end. */
+function TimeBody({ value, min, max, onUse }: { value: number; min?: number; max?: number; onUse: (at: number) => void }) {
   const c = useWonder();
   const [at, setAt] = useState(value);
   const latest = Math.min(max ?? Infinity, Date.now());
-  const fits = (t: number) => t <= latest && (min == null || t >= min);
-  const color = { red: c.accent, violet: c.violet, teal: c.teal }[tone];
+  const steps = [['−1 giờ', -60], ['−15 phút', -15], ['−5 phút', -5], ['+5 phút', 5], ['+15 phút', 15], ['+1 giờ', 60]] as const;
   return (
-    <WonderPage
-      title={title}
-      sky={sky}
-      hero={hero ?? <HeroBong size={152} />}
-      inset={56}
-      gap={22}
-      onBack={onBack}
-      footer={
-        <Action icon="check" tone={tone} onPress={() => onUse(at)}>
-          Dùng giờ này
-        </Action>
-      }
-    >
-      <Heading center>{question}</Heading>
-      <BigText color={color}>{timeOf(at)}</BigText>
-      <Copy center>{dayText(at)}</Copy>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 6 }}>
-        {([['−1 giờ', -60], ['−5 phút', -5], ['+5 phút', 5], ['+1 giờ', 60]] as const).map(([label, step]) => {
-          const next = at + step * MIN;
-          const off = !fits(next);
-          return (
-            <Pressable
-              key={label}
-              disabled={off}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: off }}
-              onPress={() => setAt(next)}
-              style={{
-                flex: 1,
-                minHeight: 46,
-                borderRadius: 23,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: c.tile,
-                opacity: off ? 0.4 : 1,
-              }}
-            >
-              <Txt style={{ fontSize: 14, fontWeight: '600', color: c.text }}>{label}</Txt>
-            </Pressable>
-          );
-        })}
+    <>
+      <View accessibilityLiveRegion="polite" style={{ gap: 2 }}>
+        <BigText color={c.teal} size={32}>
+          {timeOf(at)}
+        </BigText>
+        <Copy center small color={c.muted}>
+          {dayText(at)}
+        </Copy>
       </View>
-    </WonderPage>
+      <View style={{ gap: 10 }}>
+        {[steps.slice(0, 3), steps.slice(3)].map((row, i) => (
+          <View key={i} style={{ flexDirection: 'row', gap: 7 }}>
+            {row.map(([label, step]) => {
+              const next = at + step * MIN;
+              const off = next > latest || (min != null && next < min);
+              return (
+                <Chip key={label} label={label} height={50} bg={c.mint} color={c.teal} disabled={off} onPress={() => setAt(next)} />
+              );
+            })}
+          </View>
+        ))}
+      </View>
+      <Action onPress={() => onUse(at)}>Dùng giờ này</Action>
+    </>
+  );
+}
+
+export function TimeSheet({
+  open,
+  title = 'Chọn giờ',
+  onClose,
+  onUse,
+  ...time
+}: {
+  open: boolean;
+  title?: string;
+  value: number;
+  min?: number;
+  max?: number;
+  onUse: (at: number) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      {close => <TimeBody {...time} onUse={at => close(() => onUse(at))} />}
+    </Sheet>
+  );
+}
+
+function Chip({
+  label,
+  onPress,
+  bg,
+  color,
+  height,
+  selected,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  bg: string;
+  color: string;
+  height: number;
+  selected?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: height,
+        borderRadius: 20,
+        paddingHorizontal: 4,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: bg,
+        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+      })}
+    >
+      <Txt numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 15.5, fontWeight: '600', color }}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/* ---------- Ghi nhanh ---------- */
+const KINDS = {
+  diaper: {
+    title: 'Tã của bé thế nào?',
+    options: DIAPERS as readonly string[],
+    of: diaperOf as (detail: string) => string,
+    entry: { type: 'diaper', label: 'Tã', icon: '💧' },
+  },
+  mood: {
+    title: 'Bé đang thế nào?',
+    options: MOODS as readonly string[],
+    of: moodOf as (detail: string) => string,
+    entry: { type: 'mood', label: 'Tâm trạng', icon: '💛' },
+  },
+} as const;
+
+/** One sheet for all three, so going from the choice to a form changes what
+ *  is in it instead of closing one sheet and opening another. */
+export function LogSheets() {
+  const ctx = useApp();
+  const { logSheet } = ctx;
+  const [picking, setPicking] = useState(false);
+  const [at, setAt] = useState<number | null>(null);
+  const [seen, setSeen] = useState(logSheet);
+  const editing = useEditing(logSheet?.logId ?? '-');
+  if (seen !== logSheet) {
+    setSeen(logSheet);
+    setPicking(false);
+    setAt(editing?.at ?? null);
+  }
+  const kind = logSheet && logSheet.kind !== 'quick' ? KINDS[logSheet.kind] : null;
+  return (
+    <Sheet
+      open={!!logSheet}
+      onClose={ctx.closeLog}
+      title={picking ? 'Chọn giờ' : kind ? kind.title : 'Mẹ muốn ghi gì?'}
+      onBack={picking ? () => setPicking(false) : undefined}
+    >
+      {close =>
+        picking ? (
+          <TimeBody
+            value={at ?? Date.now()}
+            onUse={t => {
+              setAt(t);
+              setPicking(false);
+            }}
+          />
+        ) : kind ? (
+          <ShortEntry
+            key={logSheet!.kind + (logSheet!.logId ?? '')}
+            kind={kind}
+            editing={editing}
+            at={at}
+            setAt={setAt}
+            pick={() => setPicking(true)}
+            close={close}
+          />
+        ) : (
+          <QuickTiles close={close} />
+        )
+      }
+    </Sheet>
+  );
+}
+
+function QuickTiles({ close }: { close: CloseSheet }) {
+  const ctx = useApp();
+  const c = useWonder();
+  const peach = c.dark ? c.peach : '#FFF0E6';
+  const tiles = [
+    ['Cữ ăn', 0, peach, () => close(() => ctx.go('logfeed'))],
+    ['Giấc ngủ', 1, c.lilac, () => close(() => ctx.go('sleeptimer'))],
+    ['Tã', 2, c.mint, () => ctx.openLog('diaper')],
+    ['Tâm trạng', null, c.dark ? '#5A3440' : c.pink, () => ctx.openLog('mood')],
+    ['Số đo', 6, peach, () => close(() => ctx.go('measure'))],
+  ] as const;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 11 }}>
+      {tiles.map(([label, toy, bg, press]) => (
+        <Pressable
+          key={label}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={press}
+          style={({ pressed }) => ({
+            flexBasis: '45%',
+            flexGrow: 1,
+            minHeight: 99,
+            borderRadius: 24,
+            paddingVertical: 9,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 3,
+            backgroundColor: bg,
+            opacity: pressed ? 0.75 : 1,
+          })}
+        >
+          {toy != null ? <Picture toy index={toy} size={54} /> : <BongFace emotion="blissful" size={54} stillOnly />}
+          <Txt style={{ fontSize: 16.5, fontWeight: '600', color: c.text }}>{label}</Txt>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function ShortEntry({
+  kind,
+  editing,
+  at,
+  setAt,
+  pick,
+  close,
+}: {
+  kind: (typeof KINDS)[keyof typeof KINDS];
+  editing?: LogEntry;
+  /** null is "just now", and stays just now for as long as the sheet is up. */
+  at: number | null;
+  setAt: (at: number | null) => void;
+  pick: () => void;
+  close: CloseSheet;
+}) {
+  const c = useWonder();
+  const [choice, setChoice] = useState(() => (editing ? kind.of(editing.detail) : kind.options[0]));
+  const { save, saving, problem } = useSave(() => close());
+  const [now] = useState(() => Date.now());
+  const time = at ?? now;
+  return (
+    <>
+      <View style={{ gap: 12 }}>
+        <Txt accessibilityLiveRegion="polite" style={{ fontSize: 17, fontWeight: '700', textAlign: 'center', color: c.teal }}>
+          {choice}
+        </Txt>
+        <View style={{ flexDirection: 'row', gap: 7 }}>
+          {kind.options.map(o => (
+            <Chip
+              key={o}
+              label={o}
+              height={55}
+              selected={o === choice}
+              bg={o === choice ? c.mint : c.lilac}
+              color={o === choice ? c.teal : c.violet}
+              onPress={() => setChoice(o)}
+            />
+          ))}
+        </View>
+      </View>
+      <View style={{ gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'Giờ ghi ' + timeOf(time) + ', sửa giờ'}
+          onPress={pick}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <Txt style={{ fontSize: 16, fontWeight: '500', color: c.brown }}>Giờ ghi</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            {new Date(time).toDateString() !== new Date(now).toDateString() && (
+              <Txt style={{ fontSize: 14, color: c.muted }}>{dayText(time)}</Txt>
+            )}
+            <Txt style={{ fontSize: 22, fontWeight: '700', color: c.brown }}>{timeOf(time)}</Txt>
+          </View>
+        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 7 }}>
+          {[30, 15, 0].map(m => {
+            const t = m ? now - m * MIN : null;
+            const on = at === t;
+            return (
+              <Chip
+                key={m}
+                label={t == null ? 'Vừa xong' : timeOf(t)}
+                height={48}
+                selected={on}
+                bg={on ? (c.dark ? '#7A3440' : '#FFD8CC') : c.dark ? c.tile : '#FFF0E6'}
+                color={on ? c.accent : c.brown}
+                onPress={() => setAt(t)}
+              />
+            );
+          })}
+        </View>
+      </View>
+      <Action
+        disabled={saving}
+        onPress={() => void save({ ...kind.entry, detail: choice, at: at ?? Date.now() }, editing)}
+      >
+        Lưu vào nhật ký
+      </Action>
+      {problem}
+    </>
   );
 }
 
@@ -285,25 +454,11 @@ const QUICK_ML = ['60 ml', '80 ml', '100 ml', '120 ml'] as const;
 export function LogFeedScreen() {
   const ctx = useApp();
   const editing = useEditing();
-  const { save, saving } = useSave();
+  const { save, saving, problem } = useSave(ctx.leaveForm);
   const [ml, setMl] = useState(() => (editing && mlOf(editing.detail)) || 120);
   /** null is "just now", and stays just now for as long as the page is open. */
   const [at, setAt] = useState<number | null>(editing?.at ?? null);
   const [picking, setPicking] = useState(false);
-  if (picking)
-    return (
-      <TimePage
-        title="Giờ bú"
-        question="Bé bú lúc nào?"
-        sky={['#FFE9D1', '#FFF3E2']}
-        value={at ?? Date.now()}
-        onBack={() => setPicking(false)}
-        onUse={t => {
-          setAt(t);
-          setPicking(false);
-        }}
-      />
-    );
   const amount = ml + ' ml';
   return (
     <WonderPage
@@ -313,163 +468,32 @@ export function LogFeedScreen() {
       inset={32}
       gap={18}
       footer={
-        <>
-          {!editing && <Link onPress={() => ctx.go('feedtimer')}>Đếm giờ bú mẹ</Link>}
-          <Action
-            icon="check"
-            disabled={saving}
-            onPress={() => void save({ type: 'feed', label: 'Cữ ăn', detail: amount, icon: '🍼', at: at ?? Date.now() }, editing)}
-          >
-            Lưu cữ bú
-          </Action>
-        </>
+        <Action
+          icon="check"
+          disabled={saving}
+          onPress={() => void save({ type: 'feed', label: 'Cữ ăn', detail: amount, icon: '🍼', at: at ?? Date.now() }, editing)}
+        >
+          Lưu cữ bú
+        </Action>
       }
     >
       <Heading center>Bé vừa bú bao nhiêu?</Heading>
       <Stepper less="Giảm 10 ml" more="Tăng 10 ml" canLess={ml > 10} onStep={s => setMl(v => Math.max(10, v + s * 10))}>
         {amount}
       </Stepper>
-      <Row
-        icon="cal"
-        tone="red"
-        title="Giờ bú"
-        sub={at == null ? 'Vừa xong · ' + timeOf(Date.now()) : dayText(at) + ' · ' + timeOf(at)}
-        onPress={() => setPicking(true)}
-      />
+      <Row icon="cal" tone="red" title="Giờ bú" sub={whenText(at ?? Date.now())} onPress={() => setPicking(true)} />
       <Copy small>Hoặc chọn nhanh</Copy>
       <PillRow options={QUICK_ML} value={QUICK_ML.find(o => o === amount) ?? null} onPick={o => setMl(parseInt(o, 10))} />
+      {!editing && <Link onPress={() => ctx.go('feedtimer')}>Đếm giờ bú mẹ</Link>}
+      <TimeSheet open={picking} value={at ?? Date.now()} onClose={() => setPicking(false)} onUse={setAt} />
+      {problem}
     </WonderPage>
   );
 }
 
-/* ---------- Thay tã ---------- */
-const AGO = [0, 15, 30] as const;
-
-export function LogDiaperScreen() {
-  const editing = useEditing();
-  const { save, saving } = useSave();
-  const c = useWonder();
-  const [kind, setKind] = useState<(typeof DIAPERS)[number]>(editing ? diaperOf(editing.detail) : 'Tã ướt');
-  const [ago, setAgo] = useState<number>(0);
-  const [at, setAt] = useState<number | null>(editing?.at ?? null);
-  const [picking, setPicking] = useState(false);
-  const moment = () => at ?? Date.now() - ago * MIN;
-  if (picking)
-    return (
-      <TimePage
-        title="Giờ thay tã"
-        question="Mẹ thay tã lúc nào?"
-        tone="teal"
-        sky={['#C5EFE5', '#EDF8E0']}
-        value={moment()}
-        onBack={() => setPicking(false)}
-        onUse={t => {
-          setAt(t);
-          setPicking(false);
-        }}
-      />
-    );
-  return (
-    <WonderPage
-      title="Thay tã"
-      sky={['#C5EFE5', '#EDF8E0']}
-      hero={<HeroArt toy={2} />}
-      inset={32}
-      gap={12}
-      footer={
-        <Action
-          icon="check"
-          tone="teal"
-          disabled={saving}
-          onPress={() => void save({ type: 'diaper', label: 'Tã', detail: kind, icon: '💧', at: moment() }, editing)}
-        >
-          Lưu vào nhật ký
-        </Action>
-      }
-    >
-      <View style={{ marginBottom: 12 }}>
-        <Heading center>Tã của bé thế nào?</Heading>
-      </View>
-      {DIAPERS.map(d => (
-        <OptionRow
-          key={d}
-          title={d}
-          selected={kind === d}
-          onPress={() => setKind(d)}
-          art={<Picture toy index={2} size={48} />}
-        />
-      ))}
-      {/* Not in the frame. Kept until Đức decides (BUG-48): without it a
-          nappy changed at night could only be logged as "now". */}
-      <Txt style={{ marginTop: 6, fontSize: 14, fontWeight: '600', color: c.text }}>Lúc nào?</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {AGO.map(m => (
-          <ChipV2
-            key={m}
-            label={m ? m + ' phút trước' : 'Vừa xong'}
-            selected={at == null && ago === m}
-            onPress={() => {
-              setAt(null);
-              setAgo(m);
-            }}
-          />
-        ))}
-        <ChipV2 label={at == null ? 'Chọn giờ…' : timeOf(at)} selected={at != null} onPress={() => setPicking(true)} />
-      </View>
-    </WonderPage>
-  );
-}
-
-/* ---------- Tâm trạng ---------- */
-const MOOD_FACE: Record<(typeof MOODS)[number], Emotion> = {
-  'Vui vẻ': 'blissful',
-  'Bình thường': 'curious',
-  'Khó chịu': 'uncertain',
-};
-
-export function LogMoodScreen() {
-  const editing = useEditing();
-  const { save, saving } = useSave();
-  const [mood, setMood] = useState<(typeof MOODS)[number]>(editing ? moodOf(editing.detail) : 'Vui vẻ');
-  return (
-    <WonderPage
-      title="Tâm trạng"
-      sky={['#FFDBD1', '#FFF2DA']}
-      hero={
-        <View style={{ height: 186, alignItems: 'center', justifyContent: 'center' }}>
-          <BongFace emotion={MOOD_FACE[mood]} size={170} stillOnly />
-        </View>
-      }
-      inset={36}
-      gap={12}
-      footer={
-        <Action
-          icon="check"
-          tone="teal"
-          disabled={saving}
-          onPress={() =>
-            void save({ type: 'mood', label: 'Tâm trạng', detail: mood, icon: '💛', at: editing?.at ?? Date.now() }, editing)
-          }
-        >
-          Lưu vào nhật ký
-        </Action>
-      }
-    >
-      <View style={{ marginBottom: 16 }}>
-        <Heading center>Bé đang thế nào?</Heading>
-      </View>
-      {MOODS.map(m => (
-        <OptionRow
-          key={m}
-          title={m}
-          selected={mood === m}
-          onPress={() => setMood(m)}
-          art={<BongFace emotion={MOOD_FACE[m]} size={50} stillOnly />}
-        />
-      ))}
-    </WonderPage>
-  );
-}
+/** "9:41", with the day in front when it is not today. */
+const whenText = (at: number) =>
+  new Date(at).toDateString() === new Date().toDateString() ? timeOf(at) : dayText(at) + ' · ' + timeOf(at);
 
 /* ---------- Giấc ngủ: check the two times, then save ---------- */
 export function SleepReview({
@@ -486,31 +510,11 @@ export function SleepReview({
   afterSave?: () => Promise<void>;
 }) {
   const c = useWonder();
-  const { save, saving } = useSave();
+  const { save, saving, problem } = useSave(useApp().leaveForm);
   const [start, setStart] = useState(start0);
   const [end, setEnd] = useState(end0);
   const [picking, setPicking] = useState<'start' | 'end' | null>(null);
-  if (picking) {
-    const first = picking === 'start';
-    return (
-      <TimePage
-        key={picking}
-        title={first ? 'Giờ bắt đầu' : 'Giờ kết thúc'}
-        question={first ? 'Bé bắt đầu ngủ lúc nào?' : 'Bé dậy lúc nào?'}
-        tone="violet"
-        sky={SLEEP_SKY}
-        hero={<HeroArt toy={1} />}
-        value={first ? start : end}
-        min={first ? undefined : start + MIN}
-        max={first ? end - MIN : undefined}
-        onBack={() => setPicking(null)}
-        onUse={t => {
-          (first ? setStart : setEnd)(t);
-          setPicking(null);
-        }}
-      />
-    );
-  }
+  const first = picking === 'start';
   const minutes = Math.max(1, Math.round((end - start) / MIN));
   return (
     <WonderPage
@@ -542,8 +546,19 @@ export function SleepReview({
           {durationText(minutes)}
         </BigText>
       </View>
-      <Row icon="moon" title="Bắt đầu" sub={timeOf(start)} onPress={() => setPicking('start')} />
-      <Row icon="sun" title="Kết thúc" sub={timeOf(end)} onPress={() => setPicking('end')} />
+      <Row icon="moon" title="Bắt đầu" sub={whenText(start)} onPress={() => setPicking('start')} />
+      <Row icon="sun" title="Kết thúc" sub={whenText(end)} onPress={() => setPicking('end')} />
+      <TimeSheet
+        key={picking}
+        open={!!picking}
+        title={first ? 'Bé ngủ lúc nào?' : 'Bé dậy lúc nào?'}
+        value={first ? start : end}
+        min={first ? undefined : start + MIN}
+        max={first ? end - MIN : undefined}
+        onClose={() => setPicking(null)}
+        onUse={first ? setStart : setEnd}
+      />
+      {problem}
     </WonderPage>
   );
 }
@@ -577,24 +592,10 @@ export function FeedReview({
   onBack?: () => void;
   afterSave?: () => Promise<void>;
 }) {
-  const { save, saving } = useSave();
+  const { save, saving, problem } = useSave(useApp().leaveForm);
   const [minutes, setMinutes] = useState(minutes0);
   const [at, setAt] = useState(at0);
   const [picking, setPicking] = useState(false);
-  if (picking)
-    return (
-      <TimePage
-        title="Giờ bú"
-        question="Bé bú lúc nào?"
-        sky={['#FFE9D1', '#FFF3E2']}
-        value={at}
-        onBack={() => setPicking(false)}
-        onUse={t => {
-          setAt(t);
-          setPicking(false);
-        }}
-      />
-    );
   /* Older entries could also be "Bú bình · 20 phút" or "Ăn dặm · 15 phút".
      Correcting one must not turn it into a breastfeed. */
   const kind = editing?.detail.match(/^(.+?) · \d/)?.[1] ?? 'Bú mẹ';
@@ -618,7 +619,6 @@ export function FeedReview({
               { type: 'feed', label: 'Cữ ăn', detail: `${kind} · ${durationText(minutes)}${split}`, icon: '🍼', at, minutes },
               editing,
               afterSave,
-              'history',
             )
           }
         >
@@ -642,6 +642,8 @@ export function FeedReview({
           <Copy center>{start}</Copy>
         </>
       )}
+      <TimeSheet open={picking} value={at} onClose={() => setPicking(false)} onUse={setAt} />
+      {problem}
     </WonderPage>
   );
 }
@@ -652,78 +654,4 @@ export function FeedReviewScreen() {
   const [now] = useState(() => Date.now());
   const minutes = editing ? (editing.minutes ?? minutesFrom(editing.detail) ?? 10) : 10;
   return <FeedReview editable editing={editing} minutes={minutes} at={editing?.at ?? now - 10 * MIN} />;
-}
-
-/* ---------- Đã lưu ---------- */
-export function LogSavedScreen() {
-  const ctx = useApp();
-  const entry = useEditing();
-  /* Reached only through a save, so the entry is there. If it is not, the
-     data was erased under this page and there is nothing to confirm. */
-  useEffect(() => {
-    if (!entry) ctx.back();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!entry]);
-  if (!entry) return null;
-  const edit = () => ctx.replace(editStack(entry), undefined, undefined, entry.id);
-  /* Leave the finished form behind: back from there should reach the tab. */
-  const leave = (stack: 'me' | 'history') => {
-    ctx.setTab(ctx.route.tab);
-    ctx.go(stack);
-  };
-  const time = timeOf(entry.at);
-  if (entry.type === 'feed')
-    return (
-      <WonderPage
-        title="Đã lưu"
-        sky={FEED_SKY}
-        hero={<HeroArt toy={0} />}
-        inset={88}
-        gap={48}
-        footer={
-          <>
-            <Action icon="book" onPress={() => leave('history')}>
-              Xem nhật ký
-            </Action>
-            <View style={{ minHeight: 66 }}>
-              <Link onPress={edit}>Sửa</Link>
-            </View>
-          </>
-        }
-      >
-        <Heading center size={25}>{`Đã ghi ${entry.detail} · ${time}`}</Heading>
-        <Copy center>Mẹ có thể xem lại cữ bú trong nhật ký.</Copy>
-      </WonderPage>
-    );
-  const sleep = entry.type === 'sleep';
-  const minutes = entry.minutes ?? minutesFrom(entry.detail) ?? 0;
-  return (
-    <WonderPage
-      title="Nhật ký"
-      sky={sleep ? SLEEP_SKY : SAVED_SKY}
-      hero={<HeroArt toy={sleep ? 1 : entry.type === 'diaper' ? 2 : 8} />}
-      inset={44}
-      gap={26}
-      footer={
-        <>
-          <Action icon="home" onPress={() => leave('me')}>
-            Về Cài đặt
-          </Action>
-          <View style={{ paddingTop: 8 }}>
-            <SoftButton onPress={edit}>Sửa</SoftButton>
-          </View>
-        </>
-      }
-    >
-      <CheckBadge />
-      <Heading center size={26}>
-        {sleep ? 'Đã lưu giấc ngủ' : entry.type === 'diaper' ? 'Đã ghi lần thay tã' : 'Đã ghi tâm trạng'}
-      </Heading>
-      <Copy center>
-        {sleep
-          ? `${time} – ${timeOf(entry.at + minutes * MIN)}  ·  ${entry.detail}`
-          : `${entry.detail}  ·  ${time}`}
-      </Copy>
-    </WonderPage>
-  );
 }

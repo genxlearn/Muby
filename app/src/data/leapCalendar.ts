@@ -85,6 +85,26 @@ export function forecast(s: BabyState, start: 0 | 1, today = new Date()) {
   });
 }
 
+/** Monday to Sunday around today, by the phone's own date. `offset` counts
+ *  from today, so the days already gone are negative. */
+export function thisWeek(s: BabyState, today = new Date()) {
+  const monday = -((today.getDay() + 6) % 7);
+  return Array.from({ length: 7 }, (_, i) => {
+    const offset = monday + i;
+    return {
+      ...phaseAt(leapDays(s) + offset),
+      offset,
+      date: dayAt(offset, today),
+      weekday: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i],
+    };
+  });
+}
+export type WeekDay = ReturnType<typeof thisWeek>[number];
+
+/** "14 – 20/12", or "28/12 – 03/01" across two months. */
+export const plainRange = (from: number, to: number, today?: Date) =>
+  shortRange(from, to, today).replace('–', ' – ');
+
 export function nextLabel(s: BabyState, short = false) {
   const { nextLeap, daysToNext, nextDate } = s.sunny;
   if (!nextLeap || daysToNext == null) return null;

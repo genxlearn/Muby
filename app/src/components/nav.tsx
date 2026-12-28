@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { Ic, IconName } from './Icon';
+import { useMiniPlayerSpace } from './MiniPlayer';
 import type { Tab } from '../navigation/AppContext';
 
 const NAV_TABS: { id: Tab; icon: IconName; label: string }[] = [
@@ -14,7 +15,7 @@ const NAV_TABS: { id: Tab; icon: IconName; label: string }[] = [
 ];
 
 export function useNavClearance() {
-  return 78 + Math.max(useSafeAreaInsets().bottom, 10);
+  return 78 + Math.max(useSafeAreaInsets().bottom, 10) + useMiniPlayerSpace();
 }
 
 export function BottomNav({ active, onNav }: { active: Tab; onNav: (tab: Tab) => void }) {

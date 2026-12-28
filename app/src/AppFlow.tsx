@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { BackHandler, View } from 'react-native';
-import { WeekHome, AfterLeaps, SignScreen, UpcomingWeek, LeapDates } from './screens/WonderWeek';
+import { WeekHome, LeapDates } from './screens/WonderWeek';
 import { BottomNav } from './components';
+import { MiniPlayer } from './components/MiniPlayer';
 import { Route, RouteScope, Tab, useApp } from './navigation/AppContext';
 import { Layer, SwipeStack } from './navigation/SwipeBack';
 import { OnboardFlow } from './screens/onboarding';
@@ -13,10 +14,8 @@ import {
 import { HistoryScreen } from './screens/diary';
 import { LibraryScreen, ReaderScreen } from './screens/library';
 import { LeapDetailScreen, LeapScreen, LeapArticle, SkillsScreen } from './screens/leap';
-import { LeapCalendar, WeekDetail } from './screens/LeapCalendar';
 import {
   AboutScreen,
-  AppearanceScreen,
   DeleteDataScreen,
   FaceIdScreen,
   MeScreen,
@@ -30,12 +29,9 @@ import {
 import { BenefitsScreen } from './screens/premium';
 import {
   FeedReviewScreen,
-  LogDiaperScreen,
   LogFeedScreen,
-  LogMoodScreen,
-  LogSavedScreen,
+  LogSheets,
   LogSleepScreen,
-  QuickLogScreen,
 } from './screens/logging';
 import { SoundListScreen, SoundPlayerScreen } from './screens/soothing';
 import { EasyScreen } from './screens/easy';
@@ -63,13 +59,14 @@ export function AppFlow() {
 
   const previous: Route = route.previous ?? { flow: 'app', tab: route.tab, stack: null };
   return (
-    <SwipeStack
-      current={layerFor(route)}
-      /* A saved entry leaves by itself when it has been deleted, which it
-         can only do as the screen on top. */
-      previous={route.stack && previous.stack !== 'logsaved' ? layerFor(previous) : null}
-      onBack={route.stack ? ctx.back : null}
-    />
+    <>
+      <SwipeStack
+        current={layerFor(route)}
+        previous={route.stack ? layerFor(previous) : null}
+        onBack={route.stack ? ctx.back : null}
+      />
+      <LogSheets />
+    </>
   );
 }
 
@@ -105,33 +102,24 @@ function Screen() {
       profile: <ProfileScreen />,
       faceid: <FaceIdScreen />,
       reminder: <ReminderScreen />,
-      appearance: <AppearanceScreen />,
       terms: <TermsScreen />,
       about: <AboutScreen />,
       deletedata: <DeleteDataScreen />,
-      quicklog: <QuickLogScreen />,
       logfeed: <LogFeedScreen />,
-      logdiaper: <LogDiaperScreen />,
-      logmood: <LogMoodScreen />,
       logsleep: <LogSleepScreen />,
       feedreview: <FeedReviewScreen />,
-      logsaved: <LogSavedScreen />,
       sounds: <SoundListScreen />,
       sound: <SoundPlayerScreen />,
       reader: <ReaderScreen />,
       article: <LeapArticle />,
-      weekDetail: <WeekDetail />,
       benefits: <BenefitsScreen />,
       growth: <MeasuresOverview />,
       chart: <GrowthScreen />,
-      sign: <SignScreen />,
       skills: <SkillsScreen />,
-      week: <UpcomingWeek />,
-      weeks: <LeapCalendar large />,
-      afterLeaps: <AfterLeaps />,
       dates: (
         <>
           <LeapDates />
+          <MiniPlayer nav />
           <BottomNav active="leap" onNav={t => ctx.setTab(t)} />
         </>
       ),
@@ -143,7 +131,12 @@ function Screen() {
       feedtimer: <FeedTimerScreen />,
       sleeptimer: <SleepTimerScreen />,
     };
-    return <View style={{ flex: 1 }}>{stacks[route.stack] ?? <WeekHome />}</View>;
+    return (
+      <View style={{ flex: 1 }}>
+        {stacks[route.stack] ?? <WeekHome />}
+        {route.stack !== 'dates' && <MiniPlayer nav={false} />}
+      </View>
+    );
   }
 
   const tabs: Record<Tab, React.ReactNode> = {
@@ -155,6 +148,7 @@ function Screen() {
   return (
     <View style={{ flex: 1 }}>
       {tabs[route.tab] ?? <WeekHome />}
+      <MiniPlayer nav />
       <BottomNav active={route.tab} onNav={t => ctx.setTab(t)} />
     </View>
   );
