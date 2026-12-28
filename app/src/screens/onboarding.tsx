@@ -13,11 +13,12 @@ import { ButtonText, Ic } from '../components';
 import { BrandTitle } from '../components/Brand';
 import {
   Action,
+  Art,
   Copy,
   Decor,
   FlowerPattern,
   Heading,
-  HeroBong,
+  HeroScene,
   Link,
   Picture,
   SoftButton,
@@ -25,7 +26,6 @@ import {
   WonderPage,
 } from '../components/Wonder';
 import { computeBabyState, parseDobInput, parseDueDateInput } from '../data/leapEngine';
-import { Bong, BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { useSwipeBack } from '../navigation/SwipeBack';
@@ -136,7 +136,7 @@ function Intro({
         <View style={{ height: hero - 52, alignItems: 'center', justifyContent: 'center' }}>
           {index === 0 ? (
             <>
-              <Bong emotion="excited" onesie="orange" size={Math.min(194, (hero - 139) / 1.2)} />
+              <Art name="calendar" size={Math.min(220, hero - 139)} />
               <View
                 style={{
                   backgroundColor: c.paper,
@@ -184,9 +184,11 @@ function Intro({
             <>
               <Picture index={index === 1 ? 0 : 5} size={size} />
               {index === 1 && (
-                <View style={{ position: 'absolute', right: 26, top: 4 }}>
-                  <BongFace emotion="crying" size={58} />
-                  <BongFace emotion="sleeping" size={46} style={{ marginLeft: 42 }} />
+                <View style={{ position: 'absolute', right: 14, top: 4 }}>
+                  <Art name="cry" size={65} />
+                  <View style={{ marginLeft: 48 }}>
+                    <Art name="yawn" size={51} />
+                  </View>
                 </View>
               )}
             </>
@@ -297,7 +299,7 @@ function BabyForm({
       <WonderPage
         title="Thêm thông tin"
         sky={FORM_SKY}
-        hero={<HeroBong emotion="excited" onesie="orange" />}
+        hero={<HeroScene name={draft.name ? 'name' : 'profile'} />}
         inset={38}
         gap={28}
         onBack={close}
@@ -347,7 +349,7 @@ function BabyForm({
           <View style={{ flex: 1 }}>
             <Heading>{'Tạo lịch Leap\ncho bé'}</Heading>
           </View>
-          <Bong emotion="curious" onesie="sage" size={92} />
+          <Art name="calendar" size={106} disc />
         </View>
       }
       inset={26}
@@ -408,7 +410,7 @@ function BabyForm({
             alignItems: 'center',
           }}
         >
-          <BongFace size={48} />
+          <Art name="smile" size={48} />
           <View style={{ flex: 1 }}>
             <Txt style={{ color: c.teal, fontSize: 16, fontWeight: '700' }}>
               {draft.name || 'Bé'} được {age.ageWeeks ? age.ageWeeks + ' tuần tuổi' : age.ageLabel}

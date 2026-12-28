@@ -4,10 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { Platform, UIManager, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppFlow } from './src/AppFlow';
-import { Action, Copy, Heading, HeroBong, Link, WonderPage } from './src/components/Wonder';
+import { Action, Art, Copy, Heading, HeroScene, Link, WonderPage } from './src/components/Wonder';
 import { ButtonPrimary, Toast } from './src/components';
 import { Txt } from './src/theme/Txt';
-import { Bong } from './src/mascot/Bong';
 import { AppProvider, Route, useApp } from './src/navigation/AppContext';
 import { Paywall } from './src/screens/premium';
 import { SoundProvider } from './src/state/SoundContext';
@@ -79,7 +78,7 @@ function Shell() {
 function Splash() {
   return (
     <View style={{ flex: 1, backgroundColor: '#FFF9F4', alignItems: 'center', justifyContent: 'center' }}>
-      <Bong emotion="happy" onesie="orange" size={140} staticOnly />
+      <Art name="smile" size={140} />
     </View>
   );
 }
@@ -102,9 +101,10 @@ function LockScreen() {
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <WonderPage
         noBack
+        brand
         title="Muby"
         sky={['#E2DBFA', '#FDEFE1']}
-        hero={<HeroBong emotion="snug" onesie="lavender" size={146} />}
+        hero={<HeroScene name="face-unlock" />}
         inset={42}
         gap={42}
         footer={
@@ -128,7 +128,7 @@ function ProfileReadError({ retry }: { retry: () => void }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgCanvas, padding: 24 }}>
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 18 }}>
-        <Bong emotion="curious" onesie="sage" size={140} />
+        <Art name="frown" size={140} />
         <Txt serif style={{ fontSize: 26, color: colors.textPrimary }}>Chưa mở được hồ sơ</Txt>
         <Txt style={{ fontSize: 16, lineHeight: 24, textAlign: 'center', color: colors.textSecondary }}>
           Mẹ thử tải lại để xem lịch của bé. Không cần nhập lại thông tin.

@@ -5,13 +5,15 @@ import { FlowerKind } from '../components/Flower';
 import { Dialog, Ic, Sheet } from '../components';
 import { GameArt } from '../components/GameArt';
 import type { IconName } from '../components/Icon';
+import { AppTile } from '../components/Brand';
 import {
   Action,
+  Art,
   Copy,
   Decor,
   Heading,
   HeroBaby,
-  HeroBong,
+  HeroScene,
   Link,
   Row,
   SoftButton,
@@ -24,7 +26,6 @@ import { suggestedGame } from '../data/today';
 import { formatDobDisplay, parseDobInput, parseDueDateInput } from '../data/leapEngine';
 import { remindersEnabled, setRemindersEnabled } from '../data/notifications';
 import { formatVnd, PREMIUM_PRICE, SELLING } from '../data/pricing';
-import { Bong, BongFace } from '../mascot/Bong';
 import { Route, useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { useLock } from '../state/LockContext';
@@ -240,7 +241,7 @@ export function ToolsScreen() {
       hero={
         <View style={{ alignItems: 'center' }}>
           <Decor items={TOOL_FLOWERS} />
-          <Bong size={126} emotion="happy" onesie="orange" />
+          <Art name="care-basket" size={140} disc />
         </View>
       }
     >
@@ -265,7 +266,7 @@ export function MeScreen() {
       sky={['#FFE1DB', '#FFF2E7']}
       hero={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12, marginBottom: 14 }}>
-          <BongFace size={74} />
+          <Art name="smile" size={80} />
           <View style={{ flex: 1, gap: 2 }}>
             <Heading size={22}>{displayName}</Heading>
             <Copy small color={c.text}>
@@ -440,7 +441,7 @@ export function FaceIdScreen() {
     <WonderPage
       title="Bảo mật"
       sky={['#E2DBFA', '#FDEFE1']}
-      hero={<HeroBong emotion="snug" onesie="lavender" />}
+      hero={<HeroScene name="shield" />}
       inset={34}
       gap={34}
       footer={
@@ -589,7 +590,7 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
     <WonderPage
       title="Điều khoản và dữ liệu"
       sky={['#E6F4EA', '#FDF4DC']}
-      hero={<HeroBong emotion="happy" />}
+      hero={<HeroScene name="terms" />}
       inset={28}
       gap={26}
       onBack={onDone}
@@ -618,11 +619,14 @@ export function AboutScreen() {
     <WonderPage
       title="Về Muby"
       sky={['#FFE9CC', '#FFDED7']}
-      hero={<HeroBong emotion="excited" />}
-      inset={46}
-      gap={46}
+      hero={<HeroScene name="cuddle" />}
+      inset={32}
+      gap={16}
       footer={<Action onPress={() => goBackTo('settings')}>Về cài đặt</Action>}
     >
+      <View style={{ alignItems: 'center' }}>
+        <AppTile size={72} />
+      </View>
       <Heading center size={32}>
         Muby
       </Heading>
@@ -669,7 +673,7 @@ export function DeleteDataScreen() {
     <WonderPage
       title="Dữ liệu trên máy"
       sky={['#FFE1DB', '#FFF0DA']}
-      hero={<HeroBong emotion="curious" onesie="sage" />}
+      hero={<HeroScene name="delete" />}
       inset={38}
       gap={34}
       footer={
@@ -735,7 +739,7 @@ export function ProfileScreen() {
           <View style={{ flex: 1 }}>
             <Heading>Bé sinh ngày nào?</Heading>
           </View>
-          <BongFace size={76} />
+          <Art name="smile" size={76} />
         </View>
       }
       inset={24}

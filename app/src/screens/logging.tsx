@@ -13,11 +13,12 @@ import { Pressable, View } from 'react-native';
 import { CloseSheet, Dialog, Sheet } from '../components/Sheet';
 import {
   Action,
+  Art,
   BigText,
   Copy,
   Heading,
   HeroArt,
-  HeroBong,
+  HeroScene,
   Link,
   Picture,
   PillRow,
@@ -27,7 +28,6 @@ import {
   WonderPage,
 } from '../components/Wonder';
 import { DIAPERS, dayText, diaperOf, durationText, minutesFrom, mlOf, MOODS, moodOf } from '../data/logText';
-import { BongFace } from '../mascot/Bong';
 import { AppCtx, Stack, useApp } from '../navigation/AppContext';
 import { LogEntry, timeOf, useLogs } from '../state/LogContext';
 import { Txt } from '../theme/Txt';
@@ -307,7 +307,7 @@ function QuickTiles({ close }: { close: CloseSheet }) {
             opacity: pressed ? 0.75 : 1,
           })}
         >
-          {toy != null ? <Picture toy index={toy} size={54} /> : <BongFace emotion="blissful" size={54} stillOnly />}
+          {toy != null ? <Picture toy index={toy} size={54} /> : <Art name="smile" size={57} />}
           <Txt style={{ fontSize: 16.5, fontWeight: '600', color: c.text }}>{label}</Txt>
         </Pressable>
       ))}
@@ -606,7 +606,7 @@ export function FeedReview({
     <WonderPage
       title="Cữ bú mẹ"
       sky={['#FFE9D1', '#FFF3E2']}
-      hero={<HeroBong size={152} />}
+      hero={<HeroScene name="nursing" />}
       inset={56}
       gap={24}
       onBack={onBack}

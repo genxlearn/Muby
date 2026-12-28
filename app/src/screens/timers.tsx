@@ -93,7 +93,7 @@ export function FeedTimerScreen() {
       <WonderPage
         title="Bú mẹ"
         sky={NURSE_SKY}
-        hero={<HeroArt toy={0} />}
+        hero={<HeroArt art="nursing" />}
         inset={44}
         gap={36}
         footer={
@@ -147,7 +147,7 @@ export function FeedTimerScreen() {
     <WonderPage
       title="Đếm giờ bú mẹ"
       sky={NURSE_SKY}
-      hero={<HeroArt toy={0} />}
+      hero={<HeroArt art="nursing" />}
       inset={32}
       gap={18}
       footer={

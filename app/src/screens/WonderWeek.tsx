@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import {
   Action,
+  Art,
   Baby,
   CircleButton,
   Copy,
@@ -11,7 +12,7 @@ import {
   Link,
   Picture,
   Row,
-  SKILL_ART,
+  SkillArt,
   useWonder,
   WonderPage,
 } from '../components/Wonder';
@@ -24,7 +25,7 @@ import { useBaby } from '../state/BabyContext';
 import { clockOf, elapsedMs, useTick, useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
 import { useTheme } from '../theme/ThemeContext';
-import { BongFace, Emotion } from '../mascot/Bong';
+import { leapArt } from '../data/leapArt';
 import { Leap, LEAPS, isSample, weekRange } from '../data/sampleData';
 import { dateAt, firstDay, fullDateAt, leapDays, thisWeek, WeekDay } from '../data/leapCalendar';
 import { suggestedGame, todayLabel, weekHeading } from '../data/today';
@@ -79,7 +80,7 @@ function BabyHeader() {
         onPress={() => ctx.go('me')}
         style={{ flexDirection: 'row', gap: 7, alignItems: 'center', flex: 1, flexBasis: 0 }}
       >
-        <BongFace size={43} />
+        <Art name="smile" size={43} />
         <View style={{ flexShrink: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Txt numberOfLines={1} style={{ fontSize: 17, fontWeight: '700', color: c.brown, flexShrink: 1 }}>
@@ -313,7 +314,7 @@ export function WeekHome() {
                   }
                 />
               )}
-              {now ? <Baby feeling={l.n <= 5 ? 'crying' : 'angry'} size={size} /> : <Picture size={size} index={first ? 1 : 2} />}
+              {now ? <Baby feeling={l.n <= 5 ? 'crying' : 'angry'} size={size} /> : first ? <Art name="listen" size={size} disc /> : <Picture size={size} index={2} />}
             </View>
           </View>
         )
@@ -354,7 +355,7 @@ export function WeekHome() {
                           key={a.sign}
                           i={i}
                           label={a.sign}
-                          art={<BongFace size={43} emotion={FACES[i]} />}
+                          art={<Art name={leapArt[l.n].signs[i]} size={43} />}
                           onPress={() => setSheet({ kind: 'sign', leap: l, i })}
                         />
                       ))
@@ -363,7 +364,7 @@ export function WeekHome() {
                           key={label}
                           i={i}
                           label={label}
-                          art={<Picture toy index={SKILL_ART[i]} size={43} />}
+                          art={<SkillArt name={leapArt[ref.n].skills[i]} size={43} />}
                           onPress={() => setSheet({ kind: 'skill', leap: ref, i })}
                         />
                       ))}
@@ -378,9 +379,6 @@ export function WeekHome() {
     </WonderPage>
   );
 }
-
-/** Bống for the three lines of a Leap, in order. */
-export const FACES: Emotion[] = ['uncertain', 'crying', 'curious'];
 
 function AfterLinks() {
   const ctx = useApp();
@@ -455,7 +453,7 @@ export function LeapDates() {
           opacity: pressed ? 0.75 : 1,
         })}
       >
-        <BongFace size={72} emotion="curious" />
+        <Art name="calendar" size={82} />
         <View style={{ flex: 1, gap: 5 }}>
           <Txt style={{ fontSize: 17, fontWeight: '700', color: c.violet }}>
             {'Leap ' + lp.n + '  ·  ' + weekRange(lp.range)}

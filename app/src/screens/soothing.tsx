@@ -6,7 +6,7 @@ import React from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ic } from '../components';
-import { CircleButton, Copy, Heading, Link, Picture, PillRow, Row, useWonder, WonderPage } from '../components/Wonder';
+import { Art, CircleButton, Copy, Heading, Link, Picture, PillRow, Row, useWonder, WonderPage } from '../components/Wonder';
 import { SELLING } from '../data/pricing';
 import { durations, isLocked, sounds } from '../data/soothing';
 import { useApp } from '../navigation/AppContext';
@@ -111,12 +111,9 @@ export function SoundPlayerScreen() {
               </Txt>
             </View>
           </View>
-          <Image
-            accessible={false}
-            source={require('../../assets/wonder/sleeping.png')}
-            resizeMode="contain"
-            style={{ alignSelf: 'center', width: 182, height: 218, marginTop: 32 }}
-          />
+          <View style={{ marginTop: 40 }}>
+            <Art name="moon" size={190} />
+          </View>
         </View>
         <View
           style={{

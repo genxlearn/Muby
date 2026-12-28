@@ -4,6 +4,7 @@ import { Keyboard, Platform, Pressable, TextInput, View } from 'react-native';
 import { Ic } from '../components';
 import {
   Action,
+  Art,
   BigText,
   Copy,
   Heading,
@@ -16,7 +17,6 @@ import {
 import { library } from '../data/library';
 import { parseDobInput } from '../data/leapEngine';
 import { BodyMetric, measureUnits } from '../data/measureUnits';
-import { Bong } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Measurement, useLogs } from '../state/LogContext';
@@ -68,8 +68,8 @@ export function MeasuresOverview() {
               {latest ? 'Lần đo ngày ' + dateOf(latest.at) : 'Chưa có lần đo nào'}
             </Copy>
           </View>
-          <View style={{ paddingRight: 22 }}>
-            <Bong size={122} emotion="happy" onesie="orange" />
+          <View style={{ paddingRight: 10 }}>
+            <Art name="measuring" size={140} disc />
           </View>
         </View>
       }

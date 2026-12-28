@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Ic } from '../components';
-import { Copy, Heading, useWonder } from '../components/Wonder';
+import { Art, Copy, Heading, useWonder } from '../components/Wonder';
 import {
   calendar,
   dateAt,
@@ -12,7 +12,6 @@ import {
   weekCount,
 } from '../data/leapCalendar';
 import { daysTo } from '../data/today';
-import { BongFace } from '../mascot/Bong';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Txt } from '../theme/Txt';
@@ -306,7 +305,7 @@ export function LeapCalendar() {
               marginTop: 4,
             }}
           >
-            <BongFace size={54} emotion="curious" />
+            <Art name="calendar" size={57} />
             <View style={{ flex: 1, gap: 5 }}>
               <Txt style={{ fontSize: 15, fontWeight: '700', color: c.violet }}>
                 {title}

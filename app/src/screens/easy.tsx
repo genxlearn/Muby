@@ -1,8 +1,7 @@
 /* Ăn, chơi và ngủ: one round of EASY, reached from Tiện ích. */
 import React from 'react';
 import { View } from 'react-native';
-import { Action, Copy, Heading, Picture, useWonder, WonderPage } from '../components/Wonder';
-import { Bong } from '../mascot/Bong';
+import { Action, Art, Copy, Heading, Picture, useWonder, WonderPage } from '../components/Wonder';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Txt } from '../theme/Txt';
@@ -24,9 +23,7 @@ export function EasyScreen() {
       title="Ăn, chơi và ngủ"
       sky={['#D5ECE4', '#F4F0D2']}
       hero={
-        <View style={{ alignItems: 'center' }}>
-          <Bong emotion="curious" onesie="sage" size={118} />
-        </View>
+        <Art name="routine" size={144} disc />
       }
       inset={36}
       gap={10}

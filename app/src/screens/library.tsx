@@ -3,19 +3,20 @@ import React from 'react';
 import { View } from 'react-native';
 import {
   Action,
+  Art,
   Copy,
   Eyebrow,
   Heading,
   HeroArt,
-  HeroBong,
+  HeroScene,
   Link,
-  Picture,
   Row,
   SoftButton,
   useWonder,
   WonderPage,
 } from '../components/Wonder';
-import { featured, library, readArticle, topicArt } from '../data/library';
+import { featured, library, readArticle } from '../data/library';
+import { leapArt } from '../data/leapArt';
 import { leapGuide } from '../data/leapGuide';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -49,7 +50,7 @@ export function LibraryScreen() {
       {library.map((a, i) => (
         <Row
           key={a.title}
-          art={<Picture {...topicArt[a.topic]} size={46} />}
+          art={<Art name={a.art} size={54} />}
           title={a.title}
           sub={[a.topic, a.minutes && `Đọc trong ${a.minutes} phút`, a.premium && !ctx.premium && 'Premium'].filter(Boolean).join('  ·  ')}
           onPress={() => ctx.go('reader', undefined, i)}
@@ -67,7 +68,7 @@ export function ReaderScreen() {
   const { route } = ctx;
   const article = route.leapNo ? featured[route.leapNo] : library[route.item ?? 0];
   const { locked, parts } = readArticle(article, ctx.premium);
-  const art = topicArt[article.topic];
+  const art = article.art ?? leapArt[route.leapNo ?? 1].article;
   const toLibrary = () => (route.previous?.stack === 'library' ? ctx.back() : ctx.replace('library'));
   const sections = !!parts[0].heading;
   const measures = article.topic === 'Lớn khôn';
@@ -79,7 +80,7 @@ export function ReaderScreen() {
       <WonderPage
         title="Thư viện"
         sky={['#E5DFFA', '#F3EAFF']}
-        hero={<HeroArt toy={art.index} />}
+        hero={<HeroArt art={art} />}
         inset={36}
         gap={34}
         footer={
@@ -115,7 +116,7 @@ export function ReaderScreen() {
       sky={article.premium ? ['#DDF4EA', '#FDE6D7'] : ['#EAE3FF', '#FFFAF6']}
       hero={
         article.premium ? (
-          <HeroBong emotion="excited" />
+          <HeroScene name={art} />
         ) : (
           <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: 6 }}>
             <View
@@ -129,7 +130,7 @@ export function ReaderScreen() {
                 backgroundColor: c.dark ? '#FFF1DE' : '#F5F2F6',
               }}
             >
-              <Picture {...art} size={90} plain />
+              <Art name={art} size={100} />
             </View>
           </View>
         )

@@ -11,7 +11,8 @@ import { useOptionalApp } from '../navigation/AppContext';
 import { useKeep } from '../navigation/kept';
 import { useSwipeBack } from '../navigation/SwipeBack';
 import { Flower, FlowerKind } from './Flower';
-import { Bong, Emotion, Onesie } from '../mascot/Bong';
+import { ART, ArtName } from '../data/art';
+import type { SkillArt as SkillArtName } from '../data/leapArt';
 import { BrandTitle } from './Brand';
 
 /** The dark frames use this plum header, whatever the light sky is. */
@@ -189,9 +190,35 @@ export function HeroBaby({ feeling }: { feeling: Feeling }) {
   );
 }
 
-/** Toys beside the three skills of a Leap, in milestone order. */
-export const SKILL_ART = [4, 8, 5];
-export const sceneFor = (n: number) => [0, 1, 1, 5, 3, 2, 2, 4, 5, 5][n - 1] ?? 1;
+/** One drawing of mother and baby. In the dark frames the large ones sit on a
+ *  cream disc, a little smaller so its edge does not cut into them. */
+export function Art({ name, size, disc }: { name: ArtName; size: number; disc?: boolean }) {
+  const { dark } = useWonder();
+  const on = disc && dark;
+  const art = on ? size * 0.84 : size;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        width: size,
+        height: size,
+        alignSelf: 'center',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: on ? 'hidden' : undefined,
+        borderRadius: on ? size / 2 : undefined,
+        backgroundColor: on ? '#FFF1DE' : undefined,
+      }}
+    >
+      <Image accessible={false} source={ART[name]} resizeMode="contain" fadeDuration={0} style={{ width: art, height: art }} />
+    </View>
+  );
+}
+
+/** The drawing beside one skill of a Leap. */
+export function SkillArt({ name, size }: { name: SkillArtName; size: number }) {
+  return name === 'box' ? <Picture toy index={4} size={size} /> : <Art name={name} size={size} />;
+}
 export function Heading({
   children,
   size = 24,
@@ -542,9 +569,9 @@ export function Row({
   );
 }
 
-/** Figma's header artwork: one of the nine objects on a white disc, with
+/** Figma's header artwork: an object or a drawing on a white disc, with
  *  three 3D flowers around it. */
-export function HeroArt({ toy, children }: { toy?: number; children?: React.ReactNode }) {
+export function HeroArt({ toy, art, children }: { toy?: number; art?: ArtName; children?: React.ReactNode }) {
   const c = useWonder();
   return (
     <View style={{ height: 192, alignItems: 'center', paddingTop: 14 }}>
@@ -575,7 +602,7 @@ export function HeroArt({ toy, children }: { toy?: number; children?: React.Reac
             backgroundColor: c.dark ? '#FFF1DE' : '#F5F5F5',
           }}
         >
-          {children ?? (toy != null && <Picture toy index={toy} size={118} plain />)}
+          {children ?? (art ? <Art name={art} size={130} /> : toy != null && <Picture toy index={toy} size={118} plain />)}
         </View>
       </View>
     </View>
@@ -659,25 +686,21 @@ export function CheckBadge() {
   );
 }
 
-/** Bống standing between a gold and a mint flower, as in most frames. */
-export function HeroBong({
-  emotion = 'happy',
-  onesie = 'orange',
-  size = 146,
-}: {
-  emotion?: Emotion;
-  onesie?: Onesie;
-  size?: number;
-}) {
+/** One drawing between a gold and a mint flower, as in most frames. The two
+ *  smaller sizes belong to the pages of a Leap. */
+export function HeroScene({ name, size = 183 }: { name: ArtName; size?: 183 | 156 | 108 }) {
   return (
-    <View style={{ alignItems: 'center', height: size * 1.2 + 2 }}>
+    <View style={{ alignItems: 'center', height: size - 4 }}>
       <Decor
-        items={[
-          ['gold', '16%', size * 0.24, 36],
-          ['mint', '74%', size * 0.76, 34],
-        ]}
+        items={
+          size === 183
+            ? [['gold', '12%', 37, 37], ['mint', '76%', 117, 35]]
+            : size === 156
+              ? [['gold', '18%', 36, 33], ['mint', '73%', 101, 24]]
+              : [['gold', '17%', 26, 33], ['mint', '72%', 62, 24]]
+        }
       />
-      <Bong size={size} emotion={emotion} onesie={onesie} />
+      <Art name={name} size={size} disc />
     </View>
   );
 }

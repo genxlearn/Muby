@@ -98,7 +98,8 @@ async function testAudio() {
 testAudio().catch(e=>{console.error(e);process.exitCode=1;});
 function testContent() {
   const {LEAPS} = load('sampleData');
-  const {library,featured,readArticle,topics,topicArt} = load('library');
+  const {library,featured,readArticle,topics} = load('library');
+  const {leapArt,restArt} = load('leapArt');
   const {computeBabyState} = load('leapEngine');
   assert.equal(LEAPS.length,10);
   const games=LEAPS.flatMap(l=>l.sunnyPlay);
@@ -124,12 +125,20 @@ function testContent() {
   assert.equal(library.filter(a=>a.premium).length,2);
   for(const t of topics) assert(library.some(a=>a.topic===t));
   for(const a of all) {
-    assert(topicArt[a.topic]);
     const texts=premium=>readArticle(a,premium).parts.map(p=>p.text);
     assert.deepEqual(texts(true),a.headings?a.paragraphs.slice(1):a.paragraphs);
     if(a.headings) assert.deepEqual(readArticle(a,true).parts.map(p=>p.heading),a.headings);
     assert.equal(readArticle(a,false).locked,a.premium);
     assert.deepEqual(texts(false),a.premium?[a.paragraphs[0]]:texts(true));
+  }
+  /* Every drawing a page asks for is on file. */
+  const drawn=name=>assert(fs.existsSync(path.join(__dirname,'../assets/wonder/art',name+'.png')),name);
+  library.forEach(a=>drawn(a.art));
+  Object.values(restArt).forEach(drawn);
+  for(const leap of LEAPS){
+    const {signs,sheets=signs,skills,today,skillsTop=today,detail,read,article}=leapArt[leap.n];
+    assert(signs.length===3 && sheets.length===3 && skills.length===3);
+    [...signs,...sheets,...skills.filter(n=>n!=='box'),today,skillsTop,detail,read,article].forEach(drawn);
   }
   console.log('PASS: 10 leaps, 30 games, 90 steps, due date, between leaps, 15 distinct articles, previews');
 }

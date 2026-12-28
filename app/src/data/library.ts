@@ -1,3 +1,5 @@
+import type { ArtName } from './art';
+
 export const topics = ['Giấc ngủ', 'Ăn uống', 'Leap', 'Gắn kết', 'Lớn khôn'] as const;
 type Topic = (typeof topics)[number];
 export interface Article {
@@ -15,16 +17,9 @@ export interface Article {
   source?: readonly [string, string];
   /** Said in the list when it takes longer than a minute. */
   minutes?: number;
+  /** The drawing beside it. An article written for a Leap has its own in `leapArt`. */
+  art?: ArtName;
 }
-
-/** Artwork beside an article: one of the nine objects, or one of the scenes. */
-export const topicArt: Record<Topic, { index: number; toy: boolean }> = {
-  'Giấc ngủ': { index: 1, toy: true },
-  'Ăn uống': { index: 0, toy: true },
-  'Gắn kết': { index: 0, toy: false },
-  'Leap': { index: 4, toy: true },
-  'Lớn khôn': { index: 6, toy: true },
-};
 
 function feature(title: string, ...paragraphs: Article['paragraphs']): Article {
   return { title, paragraphs, topic: 'Leap', premium: false };
@@ -74,9 +69,9 @@ export const featured: Record<number, Article> = {
     'Nếu bé đưa mẹ bóng, mẹ có thể nói “Hôm nay mẹ thích đọc sách”. Bé dần nhận ra hai người có thể thích hai thứ khác nhau.'),
 };
 
-export const library: Article[] = [
+export const library: (Article & { art: ArtName })[] = [
   {
-    topic: 'Giấc ngủ', title: 'Khi bé ngáp lúc đang chơi', premium: false,
+    topic: 'Giấc ngủ', title: 'Khi bé ngáp lúc đang chơi', premium: false, art: 'yawn',
     source: ['CDC · Chỗ ngủ an toàn cho bé', 'https://www.cdc.gov/sudden-infant-death/sleep-safely/'],
     paragraphs: [
       'Khi bé ngáp, dụi mắt và quay mặt đi, mẹ cất đồ chơi, tắt tivi rồi hạ ánh sáng trong phòng.',
@@ -85,7 +80,7 @@ export const library: Article[] = [
     ],
   },
   {
-    topic: 'Ăn uống', title: 'Khi bé muốn bú thêm', premium: false,
+    topic: 'Ăn uống', title: 'Khi bé muốn bú thêm', premium: false, art: 'hungry',
     source: ['CDC · Dấu hiệu bé đói và no', 'https://www.cdc.gov/infant-toddler-nutrition/mealtime/signs-your-child-is-hungry-or-full.html'],
     paragraphs: [
       'Bé vừa bú xong lại đưa tay lên miệng? Mẹ xem con có chép môi hoặc quay đầu tìm ti không.',
@@ -96,7 +91,7 @@ export const library: Article[] = [
   {
     /* "Xem cột mới nhất", not "Chạm vào chấm mới nhất" as the frame has it:
        the measure pages draw columns, and there is nothing to tap. */
-    topic: 'Lớn khôn', title: 'Cách đọc biểu đồ cân nặng', premium: true, minutes: 2,
+    topic: 'Lớn khôn', title: 'Cách đọc biểu đồ cân nặng', premium: true, minutes: 2, art: 'weight-chart',
     source: ['CDC · Biểu đồ tăng trưởng', 'https://www.cdc.gov/growthcharts/'],
     headings: ['Xem từng lần cân', 'Nhìn lại theo thời gian'],
     paragraphs: [
@@ -106,7 +101,7 @@ export const library: Article[] = [
     ],
   },
   {
-    topic: 'Gắn kết', title: 'Ôm con khi bé khóc', premium: false,
+    topic: 'Gắn kết', title: 'Ôm con khi bé khóc', premium: false, art: 'cuddle',
     paragraphs: [
       'Bé đã bú, tã vẫn khô mà bé còn khóc. Mẹ thử tắt tivi, ngồi xuống ôm bé và gọi tên con.',
       'Khi ôm con, giữ mặt bé luôn thoáng và nhìn xem con có dịu lại không. Nếu con muốn đổi tư thế, mẹ thử ngồi gần, đặt tay nhẹ lên tay con.',
@@ -114,7 +109,7 @@ export const library: Article[] = [
     ],
   },
   {
-    topic: 'Leap', title: 'Hát rồi vỗ tay ở Leap 4', premium: true,
+    topic: 'Leap', title: 'Hát rồi vỗ tay ở Leap 4', premium: true, art: 'sing',
     paragraphs: [
       'Con nhìn bàn tay mẹ trước cả khi mẹ vỗ tay. Có thể con đã đoán ra đoạn tiếp theo của bài hát quen.',
       'Mẹ thử hát một câu ngắn, rồi vỗ tay hai lần. Lặp lại với cùng nhịp điệu. Khi con bắt đầu chăm chú, dừng ngay trước hai tiếng vỗ tay và chờ.',

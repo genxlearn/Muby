@@ -2,38 +2,36 @@ import React from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import {
   Action,
+  Art,
   Heading,
   Copy,
-  Decor,
   Eyebrow,
-  HeroBong,
+  HeroScene,
   Row,
   Link,
-  Picture,
   WonderPage,
-  sceneFor,
-  SKILL_ART,
+  SkillArt,
   useWonder,
 } from '../components/Wonder';
 import { Ic } from '../components';
-import { FACES, GameTip } from './WonderWeek';
+import { GameTip } from './WonderWeek';
 import { Sources } from './sheets';
 import { LeapCalendar } from './LeapCalendar';
+import { leapArt, restArt } from '../data/leapArt';
 import { leapGuide } from '../data/leapGuide';
 import { leapToday, skillsIntro } from '../data/today';
 import * as D from '../data/sampleData';
-import { Bong, BongFace } from '../mascot/Bong';
 import { LeapView, useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
 import { usePopIn, usePressScale } from '../theme/motion';
 
-/** Peach, violet, mint, in turn, with Bống to match. */
-const LOOKS = [
-  { sky: ['#FFDCCF', '#FFEAD3'], emotion: 'happy', onesie: 'orange' },
-  { sky: ['#DED8FC', '#F4E5FE'], emotion: 'curious', onesie: 'sage' },
-  { sky: ['#CFECE1', '#EDF0D7'], emotion: 'excited', onesie: 'orange' },
+/** Peach, violet, mint, in turn. */
+const SKIES = [
+  ['#FFDCCF', '#FFEAD3'],
+  ['#DED8FC', '#F4E5FE'],
+  ['#CFECE1', '#EDF0D7'],
 ] as const;
 
 const tabs: [LeapView, string][] = [
@@ -104,11 +102,11 @@ function Today() {
   const ctx = useApp();
   const c = useWonder();
   const w = leapToday(s);
-  const scene = s.status === 'in-leap' ? sceneFor(s.leap.n) : s.status === 'before-first' ? 1 : 2;
+  const scene = s.status === 'in-leap' ? leapArt[s.leap.n].today : restArt[s.status];
   return (
     <>
-      <View style={{ paddingTop: 4, paddingBottom: 6 }}>
-        <Picture size={148} index={scene} />
+      <View style={{ paddingBottom: 2 }}>
+        <Art name={scene} size={160} disc />
       </View>
       <View style={{ gap: 8, borderRadius: 24, backgroundColor: c.card, padding: 16 }}>
         <Eyebrow>{w.eyebrow}</Eyebrow>
@@ -196,19 +194,13 @@ export function LeapArticle() {
   const n = ctx.route.leapNo ?? 1;
   const l = D.LEAPS[n - 1];
   const article = leapGuide[n - 1];
-  const look = LOOKS[(n - 1) % 3];
   return (
     <WonderPage
       title={'Leap ' + n}
-      sky={look.sky}
+      sky={SKIES[(n - 1) % 3]}
       gap={12}
       inset={18}
-      hero={
-        <View style={{ alignItems: 'center' }}>
-          <Decor items={[['gold', '16%', 30, 30], ['mint', '74%', 66, 24]]} />
-          <Bong size={98} emotion={look.emotion} onesie={look.onesie} />
-        </View>
-      }
+      hero={<HeroScene name={leapArt[n].read} size={108} />}
     >
       <Eyebrow>{D.weekRange(l.range).toUpperCase()}  ·  MỐC THAM KHẢO</Eyebrow>
       <Heading>{article.title}</Heading>
@@ -238,14 +230,13 @@ export function LeapDetailScreen() {
   const leap = ctx.route.leapNo ? D.LEAPS[ctx.route.leapNo - 1] : state.leap;
   const n = leap.n;
   const i = (n - 1) % 3;
-  const look = LOOKS[i];
   const ink = [c.dark ? c.brown : '#7A4419', c.violet, c.teal][i];
   const current = n === 8 || (state.status === 'in-leap' && state.leap.n === n);
   return (
     <WonderPage
       title={'Leap ' + n}
-      sky={look.sky}
-      hero={<HeroBong size={118} emotion={look.emotion} onesie={look.onesie} />}
+      sky={SKIES[i]}
+      hero={<HeroScene name={leapArt[n].detail} size={156} />}
       inset={24}
       gap={14}
       footer={
@@ -308,11 +299,12 @@ export function SkillsScreen() {
   const leap = ctx.route.leapNo ? D.LEAPS[ctx.route.leapNo - 1] : state.leap;
   const n = leap.n;
   const open = ctx.premium || D.isSample(n, 0, state.sunny.refLeap.n);
+  const art = leapArt[n];
   return (
     <WonderPage
       title={'Kỹ năng ở Leap ' + n}
       sky={['#CEE9DE', '#FBF0D3']}
-      hero={<HeroBong emotion="excited" />}
+      hero={<HeroScene name={art.skillsTop ?? art.today} />}
       inset={32}
       gap={10}
       footer={
@@ -333,8 +325,7 @@ export function SkillsScreen() {
           <SkillRow
             key={key}
             text={text}
-            /* Leap 2 is about faces, not things. */
-            art={n === 2 ? <BongFace size={48} emotion={FACES[i]} /> : <Picture toy index={SKILL_ART[i]} size={48} />}
+            art={<SkillArt name={art.skills[i]} size={52} />}
             tint={i === 1 ? c.mint : c.dark ? c.tile : '#FFF2E5'}
             at={milestones[key] ?? null}
             onToggle={() => void toggleMilestone(key)}

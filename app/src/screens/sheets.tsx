@@ -5,7 +5,8 @@ import { Linking, Pressable, View } from 'react-native';
 import { Ic } from '../components';
 import { CloseSheet, Sheet } from '../components/Sheet';
 import { GameArt } from '../components/GameArt';
-import { Action, Eyebrow, Heading, Link, Picture, SKILL_ART, useWonder } from '../components/Wonder';
+import { Action, Art, Eyebrow, Heading, Link, SkillArt, useWonder } from '../components/Wonder';
+import { leapArt } from '../data/leapArt';
 import { calendar, dateAt, dateRange, firstDay, leapDays } from '../data/leapCalendar';
 import { SELLING } from '../data/pricing';
 import { Leap, isSample } from '../data/sampleData';
@@ -104,16 +105,15 @@ export function PageSheets({ open, onClose }: { open: Open; onClose: () => void 
   );
 }
 
-const SIGN_ART = [0, 2, 4];
-
 /** "Mẹ làm gì khi bé…": what it may mean, and one thing to try. */
 function Sign({ leap, i, close }: { leap: Leap; i: number; close: CloseSheet }) {
   const ctx = useApp();
   const c = useWonder();
   const a = leap.actions[i];
+  const { signs, sheets = signs } = leapArt[leap.n];
   return (
     <>
-      <SheetHead art={<Picture index={SIGN_ART[i]} size={78} />} eyebrow={a.sign} color={c.accent} title={a.title} />
+      <SheetHead art={<Art name={sheets[i]} size={80} />} eyebrow={a.sign} color={c.accent} title={a.title} />
       <Intro>{a.why}</Intro>
       <Tip title={a.tip ?? 'Mẹ thử cách này'} text={a.what} bg={c.mint} color={c.teal} />
       {a.medical && <Txt style={{ fontSize: 15, lineHeight: 21, color: c.brown }}>{a.medical}</Txt>}
@@ -133,7 +133,7 @@ function Skill({ leap, i, close }: { leap: Leap; i: number; close: CloseSheet })
   return (
     <>
       <SheetHead
-        art={<Picture toy index={SKILL_ART[i]} size={78} />}
+        art={<SkillArt name={leapArt[leap.n].skills[i]} size={80} />}
         eyebrow={'Kỹ năng ở Leap ' + leap.n}
         color={c.teal}
         title={leap.learned[i]}

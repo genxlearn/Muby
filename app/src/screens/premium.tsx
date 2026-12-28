@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ic } from '../components';
-import { Action, Copy, Heading, HeroBong, Link, Picture, Row, useWonder, WonderPage } from '../components/Wonder';
+import { Action, Copy, Heading, HeroScene, Link, Picture, Row, useWonder, WonderPage } from '../components/Wonder';
 import { formatVnd, PREMIUM_PRICE } from '../data/pricing';
 import { useApp } from '../navigation/AppContext';
 
@@ -15,7 +15,7 @@ export function BenefitsScreen() {
       title="Muby Premium"
       brand
       sky={['#E7D8FE', '#FDE1D6']}
-      hero={<HeroBong emotion="excited" onesie="orange" size={146} />}
+      hero={<HeroScene name="cuddle" />}
       inset={34}
     >
       <Heading center>Premium đã mở khóa</Heading>
