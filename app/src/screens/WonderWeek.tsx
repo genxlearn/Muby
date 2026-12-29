@@ -26,7 +26,7 @@ import { clockOf, elapsedMs, useTick, useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
 import { useTheme } from '../theme/ThemeContext';
 import { leapArt } from '../data/leapArt';
-import { Leap, LEAPS, isSample, weekRange } from '../data/sampleData';
+import { isSample, Leap, LEAPS, skillGame, weekRange } from '../data/sampleData';
 import { dateAt, firstDay, fullDateAt, leapDays, thisWeek, WeekDay } from '../data/leapCalendar';
 import { suggestedGame, todayLabel, weekHeading } from '../data/today';
 import { Open, PageSheets } from './sheets';
@@ -63,6 +63,11 @@ function WeekTile({
       <Txt style={{ fontSize: 14, textAlign: 'center', fontWeight: '600', color: c.brown }}>{label}</Txt>
     </Pressable>
   );
+}
+
+function SkillTileArt({ leap, i }: { leap: number; i: number }) {
+  const drawn = leapArt[leap].skills;
+  return drawn ? <SkillArt name={drawn[i]} size={43} /> : <GameArt leap={leap} index={skillGame(leap, i)} width={64} height={43} />;
 }
 
 function BabyHeader() {
@@ -144,7 +149,7 @@ export function GameTip({ home = false }: { home?: boolean }) {
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <GameArt leap={leap.n} index={index} width={66} height={44} radius={12} />
+      <GameArt leap={leap.n} index={index} width={66} height={44} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt style={{ color: c.dark ? c.brown : '#874F23', fontSize: 13.5, fontWeight: '600' }}>Mẹ thử hôm nay</Txt>
         <Txt style={{ fontSize: 16.5, lineHeight: 22, fontWeight: '700', color: c.text }}>
@@ -157,7 +162,7 @@ export function GameTip({ home = false }: { home?: boolean }) {
 }
 
 /** Monday to Sunday, today filled in. The days open what this week is about,
- *  the line under them opens the calendar. */
+ *  the line under them opens today in the Leap tab. */
 function WeekCard({ onWeek }: { onWeek: () => void }) {
   const { state: s } = useBaby();
   const ctx = useApp();
@@ -214,7 +219,7 @@ function WeekCard({ onWeek }: { onWeek: () => void }) {
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        onPress={() => ctx.setTab('leap', 'calendar')}
+        onPress={() => ctx.setTab('leap', 'today')}
         style={({ pressed }) => ({
           backgroundColor: c.paper,
           minHeight: 46,
@@ -225,7 +230,7 @@ function WeekCard({ onWeek }: { onWeek: () => void }) {
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <Txt style={{ flex: 1, color: c.accent, fontSize: 15, fontWeight: '600' }}>Xem lịch 10 Leap của bé</Txt>
+        <Txt style={{ flex: 1, color: c.accent, fontSize: 15, fontWeight: '600' }}>Xem chi tiết ngày đó</Txt>
         <Ic name="chevron" size={17} color={c.accent} />
       </Pressable>
     </View>
@@ -364,7 +369,7 @@ export function WeekHome() {
                           key={label}
                           i={i}
                           label={label}
-                          art={<SkillArt name={leapArt[ref.n].skills[i]} size={43} />}
+                          art={<SkillTileArt leap={ref.n} i={i} />}
                           onPress={() => setSheet({ kind: 'skill', leap: ref, i })}
                         />
                       ))}

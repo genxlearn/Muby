@@ -8,6 +8,7 @@
 import type { BabyState } from './leapEngine';
 import { dateAt, leapDays, phaseAt, plainRange, thisWeek } from './leapCalendar';
 import { leapGuide } from './leapGuide';
+import type { EasyStage } from './easy';
 import { LEAPS, Leap } from './sampleData';
 import { tipFor, weekTips } from './weekTips';
 
@@ -190,49 +191,6 @@ export function weekCards(s: BabyState, today = new Date()) {
   };
 }
 
-/** The week tip that practises each skill, by Leap and milestone order.
- *  Leap 8 has its own words below. */
-const PRACTICE: Record<number, [number, number, number]> = {
-  1: [1, 2, 3],
-  2: [13, 11, 8],
-  3: [20, 21, 14],
-  4: [27, 15, 14],
-  5: [24, 30, 16],
-  6: [37, 42, 50],
-  7: [71, 50, 78],
-  9: [60, 63, 66],
-  10: [74, 73, 71],
-};
-const LEAP8_SKILLS = [
-  [
-    'Bé nhấc nắp hoặc lật hộp để lấy quả bóng vừa được mẹ cất đi.',
-    'Để con tự mở nắp',
-    'Đặt bóng lớn vào hộp nhẹ, để nắp lệch một chút. Nếu bé đưa hộp cho mẹ, mẹ giữ đáy hộp. Đợi bé tự nhấc nắp rồi mới giúp thêm.',
-  ],
-  [
-    'Bé chỉ vào quả bóng rồi nhìn mẹ. Có thể con đang nhờ mẹ lấy bóng.',
-    'Đáp lại cái chỉ tay của con',
-    'Đưa bóng và sách ra trước mặt bé. Nếu bé chỉ quả bóng, mẹ nói “Bóng đây” rồi đưa con. Nếu con quay đi, mẹ cất cả hai và thử lại sau.',
-  ],
-  [
-    'Thấy mẹ bỏ đồ chơi vào giỏ, bé cũng nhặt một món bỏ vào theo.',
-    'Cất từng món sau khi chơi',
-    'Để giỏ thấp sát chân bé. Mẹ thả một khối lớn vào giỏ, đưa con khối thứ hai rồi chỉ vào giỏ. Nếu bé lấy ra chơi tiếp, mẹ cất mẫu lại một lần.',
-  ],
-];
-export function skillSheet(leap: Leap, i: number) {
-  if (leap.n === 8) {
-    const [intro, title, text] = LEAP8_SKILLS[i];
-    return { intro, title, text };
-  }
-  const [title, text] = weekTips[PRACTICE[leap.n][i] - 1];
-  return { intro: 'Bé có thể ' + lower(leap.milestones[i]) + '.', title, text };
-}
-
-/** The line under "Bé đã thử cách nào?". */
-export const skillsIntro = (n: number) =>
-  n === 8
-    ? 'Khi cất đồ, mẹ thả một món vào giỏ. Con có nhặt món thứ hai bỏ vào theo không?'
-    : n === 2
-      ? 'Lúc thay áo, mẹ cười với bé rồi chờ. Đánh dấu nếu con cười đáp, dù chỉ một lần.'
-      : 'Mẹ để ý lúc hai mẹ con chơi cùng nhau. Đánh dấu khi thấy con thử, dù chỉ một lần.';
+/** The EASY example that fits her baby today. */
+export const easyStage = (s: BabyState): EasyStage =>
+  s.status === 'in-leap' ? s.leap.n : ({ 'before-first': 'before', between: 'between', 'after-all': 'after' } as const)[s.status];

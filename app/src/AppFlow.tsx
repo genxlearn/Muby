@@ -34,7 +34,7 @@ import {
   LogSleepScreen,
 } from './screens/logging';
 import { SoundListScreen, SoundPlayerScreen } from './screens/soothing';
-import { EasyScreen } from './screens/easy';
+import { EasyScreen, EasyStagesScreen } from './screens/easy';
 import { DesignSystemScreen } from './screens/DesignSystem';
 import { SunnyPlayScreen } from './screens/SunnyPlay';
 import { FeedTimerScreen, SleepTimerScreen } from './screens/timers';
@@ -96,6 +96,7 @@ function Screen() {
       library: <LibraryScreen />,
       notifications: <NotificationsScreen />,
       easy: <EasyScreen />,
+      easystages: <EasyStagesScreen />,
       sunnyplay: <SunnyPlayScreen />,
       me: <MeScreen />,
       settings: <OptionsScreen />,

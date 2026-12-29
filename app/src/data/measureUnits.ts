@@ -17,3 +17,22 @@ export function measureUnits(imperial: boolean) {
   };
   return { label, display, format, parse };
 }
+
+/** What a child of the ages in this app can measure, in kg and cm. */
+const USUAL: Record<BodyMetric, readonly [number, number]> = { weight: [1, 25], height: [35, 110], head: [25, 60] };
+const usual = (key: BodyMetric, metric: number) => metric >= USUAL[key][0] && metric <= USUAL[key][1];
+
+/** null when the figure looks right. Otherwise the figure ten times smaller,
+ *  if that one would: 96 kg is most likely 9,6 with its comma forgotten. */
+export function oddMeasure(key: BodyMetric, metric: number): { meant: number | null } | null {
+  if (usual(key, metric)) return null;
+  return { meant: usual(key, metric / 10) ? metric / 10 : null };
+}
+
+/** The figure after one key of the pad. "del" takes the last character. */
+export function pressKey(value: string, key: string): string {
+  if (key === 'del') return value.slice(0, -1);
+  if (key === ',') return value.includes(',') ? value : (value || '0') + ',';
+  const next = value === '0' ? key : value + key;
+  return /^\d{1,3}(,\d{0,2})?$/.test(next) ? next : value;
+}

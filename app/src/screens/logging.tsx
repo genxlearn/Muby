@@ -11,6 +11,7 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { CloseSheet, Dialog, Sheet } from '../components/Sheet';
+import { TimeBody, TimeSheet } from '../components/TimeWheel';
 import {
   Action,
   Art,
@@ -27,7 +28,26 @@ import {
   useWonder,
   WonderPage,
 } from '../components/Wonder';
-import { DIAPERS, dayText, diaperOf, durationText, minutesFrom, mlOf, MOODS, moodOf } from '../data/logText';
+import {
+  BreastSide,
+  dayText,
+  diaperOf,
+  DIAPERS,
+  durationText,
+  feedKind,
+  feedText,
+  LONG_SLEEP,
+  minutesFrom,
+  mlOf,
+  moodOf,
+  MOODS,
+  shortDay,
+  sideKey,
+  sideName,
+  sideOf,
+  SIDES,
+  timeAndDay,
+} from '../data/logText';
 import { AppCtx, Stack, useApp } from '../navigation/AppContext';
 import { LogEntry, timeOf, useLogs } from '../state/LogContext';
 import { Txt } from '../theme/Txt';
@@ -111,63 +131,33 @@ function useSave(done: () => void) {
   return { save, saving, problem };
 }
 
-/* ---------- One moment ---------- */
-/** Jumps rather than a wheel: she is nudging a time by a little, not
- *  scrubbing a calendar. Never past now, nor over the other end. */
-function TimeBody({ value, min, max, onUse }: { value: number; min?: number; max?: number; onUse: (at: number) => void }) {
-  const c = useWonder();
-  const [at, setAt] = useState(value);
-  const latest = Math.min(max ?? Infinity, Date.now());
-  const steps = [['−1 giờ', -60], ['−15 phút', -15], ['−5 phút', -5], ['+5 phút', 5], ['+15 phút', 15], ['+1 giờ', 60]] as const;
-  return (
-    <>
-      <View accessibilityLiveRegion="polite" style={{ gap: 2 }}>
-        <BigText color={c.teal} size={32}>
-          {timeOf(at)}
-        </BigText>
-        <Copy center small color={c.muted}>
-          {dayText(at)}
-        </Copy>
-      </View>
-      <View style={{ gap: 10 }}>
-        {[steps.slice(0, 3), steps.slice(3)].map((row, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 7 }}>
-            {row.map(([label, step]) => {
-              const next = at + step * MIN;
-              const off = next > latest || (min != null && next < min);
-              return (
-                <Chip key={label} label={label} height={50} bg={c.mint} color={c.teal} disabled={off} onPress={() => setAt(next)} />
-              );
-            })}
-          </View>
-        ))}
-      </View>
-      <Action onPress={() => onUse(at)}>Dùng giờ này</Action>
-    </>
-  );
+/** Takes the entry out at once and offers it back, instead of asking first. */
+function useRemove(done: () => void) {
+  const ctx = useApp();
+  const { removeLog, restoreLog } = useLogs();
+  const busy = useRef(false);
+  return async (entry: LogEntry) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const gone = await removeLog(entry.id);
+      done();
+      ctx.toast(REMOVED[entry.type] ?? 'Đã xóa lần ghi này', {
+        label: 'Hoàn tác',
+        onPress: () => void restoreLog(gone).catch(() => ctx.toast('Chưa hoàn tác được. Mẹ thử ghi lại nhé.')),
+      });
+    } catch {
+      done();
+      ctx.toast('Chưa xóa được. Mẹ thử lại nhé.');
+    }
+  };
 }
-
-export function TimeSheet({
-  open,
-  title = 'Chọn giờ',
-  onClose,
-  onUse,
-  ...time
-}: {
-  open: boolean;
-  title?: string;
-  value: number;
-  min?: number;
-  max?: number;
-  onUse: (at: number) => void;
-  onClose: () => void;
-}) {
-  return (
-    <Sheet open={open} onClose={onClose} title={title}>
-      {close => <TimeBody {...time} onUse={at => close(() => onUse(at))} />}
-    </Sheet>
-  );
-}
+const REMOVED: Partial<Record<LogEntry['type'], string>> = {
+  feed: 'Đã xóa cữ ăn',
+  sleep: 'Đã xóa giấc ngủ',
+  diaper: 'Đã xóa lần thay tã',
+  mood: 'Đã xóa lần ghi tâm trạng',
+};
 
 function Chip({
   label,
@@ -334,6 +324,7 @@ function ShortEntry({
   const c = useWonder();
   const [choice, setChoice] = useState(() => (editing ? kind.of(editing.detail) : kind.options[0]));
   const { save, saving, problem } = useSave(() => close());
+  const remove = useRemove(() => close());
   const [now] = useState(() => Date.now());
   const time = at ?? now;
   return (
@@ -395,6 +386,7 @@ function ShortEntry({
       >
         Lưu vào nhật ký
       </Action>
+      {editing && <Link onPress={() => void remove(editing)}>Xóa lần ghi này</Link>}
       {problem}
     </>
   );
@@ -407,15 +399,18 @@ function Stepper({
   less,
   more,
   canLess,
+  red,
 }: {
   children: React.ReactNode;
   onStep: (sign: 1 | -1) => void;
   less: string;
   more: string;
   canLess: boolean;
+  /** The colours of a breastfeed instead of those of a bottle. */
+  red?: boolean;
 }) {
   const c = useWonder();
-  const rust = c.dark ? '#FFB98F' : '#9A4320';
+  const rust = red ? c.accent : c.dark ? '#FFB98F' : '#973F25';
   const button = (sign: 1 | -1) => (
     <Pressable
       accessibilityRole="button"
@@ -428,7 +423,7 @@ function Stepper({
         borderRadius: 27,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: c.dark ? '#5A3A30' : '#FFE8D3',
+        backgroundColor: red ? (c.dark ? '#66404A' : c.pink) : c.dark ? '#5A3A30' : '#FFE9D5',
         opacity: sign < 0 && !canLess ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
@@ -455,6 +450,7 @@ export function LogFeedScreen() {
   const ctx = useApp();
   const editing = useEditing();
   const { save, saving, problem } = useSave(ctx.leaveForm);
+  const remove = useRemove(ctx.leaveForm);
   const { logs } = useLogs();
   /* A new feed starts from the last bottle: most are close to it. */
   const [ml, setMl] = useState(() => {
@@ -467,19 +463,22 @@ export function LogFeedScreen() {
   const amount = ml + ' ml';
   return (
     <WonderPage
-      title="Cữ ăn"
+      title={editing ? 'Sửa cữ ăn' : 'Cữ ăn'}
       sky={FEED_SKY}
       hero={<HeroArt toy={0} />}
       inset={32}
       gap={18}
       footer={
-        <Action
-          icon="check"
-          disabled={saving}
-          onPress={() => void save({ type: 'feed', label: 'Cữ ăn', detail: amount, icon: '🍼', at: at ?? Date.now() }, editing)}
-        >
-          Lưu cữ bú
-        </Action>
+        <>
+          {editing && <Link onPress={() => void remove(editing)}>Xóa lần ghi này</Link>}
+          <Action
+            icon="check"
+            disabled={saving}
+            onPress={() => void save({ type: 'feed', label: 'Cữ ăn', detail: amount, icon: '🍼', at: at ?? Date.now() }, editing)}
+          >
+            Lưu cữ bú
+          </Action>
+        </>
       }
     >
       <Heading center>Bé vừa bú bao nhiêu?</Heading>
@@ -512,38 +511,47 @@ export function SleepReview({
   end: number;
   editing?: LogEntry;
   onBack?: () => void;
+  /** Stops the clock, when this sleep was counted by it. */
   afterSave?: () => Promise<void>;
 }) {
   const c = useWonder();
-  const { save, saving, problem } = useSave(useApp().leaveForm);
+  const ctx = useApp();
+  const { save, saving, problem } = useSave(ctx.leaveForm);
+  const remove = useRemove(ctx.leaveForm);
   const [start, setStart] = useState(start0);
   const [end, setEnd] = useState(end0);
-  const [picking, setPicking] = useState<'start' | 'end' | null>(null);
-  const first = picking === 'start';
-  const minutes = Math.max(1, Math.round((end - start) / MIN));
+  /** What the sheet over the page shows: one of the two times, or the
+   *  question about a very long sleep. */
+  const [sheet, setSheet] = useState<'start' | 'end' | 'long' | null>(null);
+  /* Between the two times as she reads them: loose seconds must not add a minute. */
+  const minutes = Math.max(1, Math.floor(end / MIN) - Math.floor(start / MIN));
+  const write = () =>
+    void save(
+      { type: 'sleep', label: 'Giấc ngủ', detail: durationText(minutes), icon: '🌙', at: start, minutes },
+      editing,
+      afterSave,
+    );
+  const day = (at: number) => <Txt style={{ fontSize: 14, fontWeight: '600', color: c.muted }}>{shortDay(at)}</Txt>;
   return (
     <WonderPage
-      title="Giấc ngủ"
+      title={editing ? 'Sửa giấc ngủ' : 'Giấc ngủ'}
       sky={SLEEP_SKY}
       hero={<HeroArt toy={1} />}
       inset={44}
       gap={18}
       onBack={onBack}
       footer={
-        <Action
-          icon="check"
-          tone="violet"
-          disabled={saving}
-          onPress={() =>
-            void save(
-              { type: 'sleep', label: 'Giấc ngủ', detail: durationText(minutes), icon: '🌙', at: start, minutes },
-              editing,
-              afterSave,
-            )
-          }
-        >
-          Lưu giấc ngủ
-        </Action>
+        <>
+          {editing && <Link onPress={() => void remove(editing)}>Xóa lần ghi này</Link>}
+          <Action
+            icon="check"
+            tone="violet"
+            disabled={saving}
+            onPress={() => (minutes > LONG_SLEEP ? setSheet('long') : write())}
+          >
+            Lưu giấc ngủ
+          </Action>
+        </>
       }
     >
       <View style={{ marginBottom: 22 }}>
@@ -551,18 +559,39 @@ export function SleepReview({
           {durationText(minutes)}
         </BigText>
       </View>
-      <Row icon="moon" title="Bắt đầu" sub={whenText(start)} onPress={() => setPicking('start')} />
-      <Row icon="sun" title="Kết thúc" sub={whenText(end)} onPress={() => setPicking('end')} />
-      <TimeSheet
-        key={picking}
-        open={!!picking}
-        title={first ? 'Bé ngủ lúc nào?' : 'Bé dậy lúc nào?'}
-        value={first ? start : end}
-        min={first ? undefined : start + MIN}
-        max={first ? end - MIN : undefined}
-        onClose={() => setPicking(null)}
-        onUse={first ? setStart : setEnd}
-      />
+      <Row icon="moon" title="Bắt đầu" sub={timeOf(start)} right={day(start)} onPress={() => setSheet('start')} />
+      <Row icon="sun" title="Kết thúc" sub={timeOf(end)} right={day(end)} onPress={() => setSheet('end')} />
+      <Sheet
+        open={!!sheet}
+        onClose={() => setSheet(null)}
+        title={sheet !== 'long' ? 'Chọn giờ' : afterSave ? 'Mẹ quên bấm dừng?' : 'Giấc này dài hơn 14 giờ'}
+      >
+        {close =>
+          sheet === 'long' ? (
+            <>
+              <Copy color={c.text}>
+                {(afterSave ? 'Đồng hồ đã chạy hơn 14 giờ. Nếu bé đã dậy' : 'Nếu bé đã dậy sớm hơn') +
+                  ', mẹ chọn lại giờ bé thức nhé.'}
+              </Copy>
+              <Action tone="violet" onPress={() => setSheet('end')}>
+                Chọn giờ bé dậy
+              </Action>
+              <View style={{ gap: 8 }}>
+                <SoftButton wide tone="violet" onPress={() => close(write)}>
+                  Giờ này đúng, tiếp tục
+                </SoftButton>
+                <Link color={c.muted} onPress={() => close()}>
+                  Quay lại
+                </Link>
+              </View>
+            </>
+          ) : sheet === 'start' ? (
+            <TimeBody key="start" value={start} max={end - MIN} onUse={at => close(() => setStart(at))} />
+          ) : (
+            <TimeBody key="end" value={end} from={start} min={start + MIN} onUse={at => close(() => setEnd(at))} />
+          )
+        }
+      </Sheet>
       {problem}
     </WonderPage>
   );
@@ -577,75 +606,101 @@ export function LogSleepScreen() {
   return <SleepReview editing={editing} start={start} end={start + minutes * MIN} />;
 }
 
-/* ---------- Cữ bú mẹ: check the length, then save ---------- */
+/* ---------- Cữ bú mẹ: check the length and the side, then save ---------- */
 export function FeedReview({
   minutes: minutes0,
   at: at0,
-  sides,
+  side: side0 = null,
+  lastSide,
+  split,
   editing,
-  editable,
   onBack,
   afterSave,
 }: {
   minutes: number;
   at: number;
-  /** "bên trái 4p · bên phải 2p", when the clock ran. */
-  sides?: string;
+  side?: BreastSide | null;
+  /** Where the baby finished, when the clock counted both sides. */
+  lastSide?: 'left' | 'right';
+  /** "bên trái 4p · bên phải 2p", when the clock counted both sides. */
+  split?: string;
   editing?: LogEntry;
-  /** Typed in by hand or being corrected, so the figures can be changed. */
-  editable?: boolean;
   onBack?: () => void;
   afterSave?: () => Promise<void>;
 }) {
-  const { save, saving, problem } = useSave(useApp().leaveForm);
+  const c = useWonder();
+  const ctx = useApp();
+  const { save, saving, problem } = useSave(ctx.leaveForm);
+  const remove = useRemove(ctx.leaveForm);
   const [minutes, setMinutes] = useState(minutes0);
   const [at, setAt] = useState(at0);
+  const [side, setSide] = useState(side0);
   const [picking, setPicking] = useState(false);
-  /* Older entries could also be "Bú bình · 20 phút" or "Ăn dặm · 15 phút".
-     Correcting one must not turn it into a breastfeed. */
-  const kind = editing?.detail.match(/^(.+?) · \d/)?.[1] ?? 'Bú mẹ';
-  const kept = sides ?? editing?.detail.match(/\((.+)\)$/)?.[1];
-  const split = kept && minutes === minutes0 ? ` (${kept})` : '';
-  const start = 'Bắt đầu lúc ' + timeOf(at);
+  /* Correcting an old "Bú bình" or "Ăn dặm" must not turn it into a
+     breastfeed, nor ask which breast. */
+  const kind = editing ? feedKind(editing.detail) : 'Bú mẹ';
+  const nursing = kind === 'Bú mẹ';
+  const start = 'Bắt đầu lúc ' + timeAndDay(at);
+  const entry = {
+    type: 'feed',
+    label: 'Cữ ăn',
+    /* The split only holds for the figures the clock gave. */
+    detail: feedText(kind, minutes, side, minutes === minutes0 && side === side0 ? split : undefined),
+    icon: '🍼',
+    at,
+    minutes,
+    side: side ?? undefined,
+    lastSide: side === 'both' ? (side0 === 'both' ? lastSide : undefined) : (side ?? undefined),
+  } as const;
   return (
     <WonderPage
-      title="Cữ bú mẹ"
+      title={!editing ? 'Cữ bú mẹ' : nursing ? 'Sửa cữ bú mẹ' : 'Sửa cữ ăn'}
       sky={['#FFE9D1', '#FFF3E2']}
       hero={<HeroScene name="nursing" />}
-      inset={56}
-      gap={24}
+      inset={36}
+      gap={18}
       onBack={onBack}
       footer={
-        <Action
-          icon="check"
-          disabled={saving}
-          onPress={() =>
-            void save(
-              { type: 'feed', label: 'Cữ ăn', detail: `${kind} · ${durationText(minutes)}${split}`, icon: '🍼', at, minutes },
-              editing,
-              afterSave,
-            )
-          }
-        >
-          Lưu vào nhật ký
-        </Action>
+        <>
+          {editing && <Link onPress={() => void remove(editing)}>Xóa lần ghi này</Link>}
+          <Action icon="check" disabled={saving} onPress={() => void save(entry, editing, afterSave)}>
+            Lưu vào nhật ký
+          </Action>
+        </>
       }
     >
       <Heading center>Bé bú bao lâu?</Heading>
-      {editable ? (
-        <>
-          <Stepper less="Bớt 1 phút" more="Thêm 1 phút" canLess={minutes > 1} onStep={s => setMinutes(m => Math.max(1, m + s))}>
-            {durationText(minutes)}
-          </Stepper>
-          <SoftButton icon="cal" onPress={() => setPicking(true)}>
-            {start}
-          </SoftButton>
-        </>
-      ) : (
-        <>
-          <BigText>{durationText(minutes)}</BigText>
-          <Copy center>{start}</Copy>
-        </>
+      <Stepper red less="Bớt 1 phút" more="Thêm 1 phút" canLess={minutes > 1} onStep={s => setMinutes(m => Math.max(1, m + s))}>
+        {durationText(minutes)}
+      </Stepper>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={start + ', sửa giờ'}
+        onPress={() => setPicking(true)}
+        style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', marginTop: -10, opacity: pressed ? 0.6 : 1 })}
+      >
+        <Copy center>{start}</Copy>
+      </Pressable>
+      {nursing && (
+        <View style={{ gap: 12 }}>
+          <Txt style={{ fontSize: 16, fontWeight: '600', color: c.text }}>Bên bú</Txt>
+          <View style={{ flexDirection: 'row', gap: 7 }}>
+            {SIDES.map(name => {
+              const on = side != null && sideName(side) === name;
+              return (
+                <Chip
+                  key={name}
+                  label={name}
+                  height={52}
+                  selected={on}
+                  bg={on ? '#B63746' : c.tile}
+                  color={on ? '#FFFFFF' : c.muted}
+                  onPress={() => setSide(sideKey(name))}
+                />
+              );
+            })}
+          </View>
+        </View>
       )}
       <TimeSheet open={picking} value={at} onClose={() => setPicking(false)} onUse={setAt} />
       {problem}
@@ -657,6 +712,14 @@ export function FeedReview({
 export function FeedReviewScreen() {
   const editing = useEditing();
   const [now] = useState(() => Date.now());
-  const minutes = editing ? (editing.minutes ?? minutesFrom(editing.detail) ?? 10) : 10;
-  return <FeedReview editable editing={editing} minutes={minutes} at={editing?.at ?? now - 10 * MIN} />;
+  return (
+    <FeedReview
+      editing={editing}
+      minutes={editing ? (editing.minutes ?? minutesFrom(editing.detail) ?? 10) : 10}
+      at={editing?.at ?? now - 10 * MIN}
+      side={editing && sideOf(editing)}
+      lastSide={editing?.lastSide}
+      split={editing?.detail.match(/\((.+ · .+)\)$/)?.[1]}
+    />
+  );
 }

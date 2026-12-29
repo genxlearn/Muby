@@ -1,7 +1,9 @@
-/* Số đo của bé: the overview, one measure over time, and adding a new one. */
-import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform, Pressable, TextInput, View } from 'react-native';
+/* Số đo của bé: the overview, one measure over time, and adding or correcting
+   a measurement. */
+import React, { useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { Ic } from '../components';
+import { Sheet } from '../components/Sheet';
 import {
   Action,
   Art,
@@ -9,6 +11,7 @@ import {
   Copy,
   Heading,
   HeroArt,
+  Link,
   Picture,
   Row,
   useWonder,
@@ -16,12 +19,11 @@ import {
 } from '../components/Wonder';
 import { library } from '../data/library';
 import { parseDobInput } from '../data/leapEngine';
-import { BodyMetric, measureUnits } from '../data/measureUnits';
+import { BodyMetric, measureUnits, oddMeasure, pressKey } from '../data/measureUnits';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Measurement, useLogs } from '../state/LogContext';
 import { Txt } from '../theme/Txt';
-import { fontFamily } from '../theme/tokens';
 import { DateSheet } from './babyFields';
 
 const MEASURES: { key: BodyMetric; label: string; toy: number }[] = [
@@ -134,6 +136,7 @@ export function GrowthScreen() {
   const values = bars.map(m => m[key]);
   const low = Math.min(...values);
   const spread = Math.max(...values) - low;
+  const edit = (m: Measurement) => ctx.go('measure', undefined, undefined, m.id);
   return (
     <WonderPage
       title={label}
@@ -167,7 +170,7 @@ export function GrowthScreen() {
             Lần đo gần nhất · {dateOf(all[0].at)}
           </Copy>
           <View style={{ marginTop: 22, padding: 20, borderRadius: 24, backgroundColor: c.mint, gap: 18 }}>
-            <Txt style={{ fontSize: 16, fontWeight: '700', color: c.teal }}>{bars.length} lần đo gần nhất</Txt>
+            <Txt style={{ fontSize: 16, fontWeight: '700', color: c.teal }}>Các lần đo</Txt>
             <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end' }}>
               {bars.map((m, i) => {
                 const last = i === bars.length - 1;
@@ -176,11 +179,12 @@ export function GrowthScreen() {
                 const height = spread ? BAR * (0.5 + 0.5 * ((m[key] - low) / spread)) : BAR;
                 const value = units.format(key, m[key]);
                 return (
-                  <View
+                  <Pressable
                     key={m.id}
-                    accessible
-                    accessibilityLabel={`${dateOf(m.at)}: ${value}`}
-                    style={{ alignItems: 'center', gap: 8, minWidth: 58 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${dateOf(m.at)}: ${value}, sửa lần đo`}
+                    onPress={() => edit(m)}
+                    style={({ pressed }) => ({ alignItems: 'center', gap: 8, minWidth: 58, opacity: pressed ? 0.6 : 1 })}
                   >
                     <Txt style={{ fontSize: 15, fontWeight: '600', color: c.teal }}>{value.split(' ')[0]}</Txt>
                     <View
@@ -192,19 +196,35 @@ export function GrowthScreen() {
                       }}
                     />
                     <Txt style={{ fontSize: 13, color: c.teal }}>{dateOf(m.at)}</Txt>
-                  </View>
+                  </Pressable>
                 );
               })}
             </View>
           </View>
+          <Copy center small color={c.muted}>
+            Chạm vào một cột để sửa hoặc xóa lần đo.
+          </Copy>
           {older.length > 0 && (
             <View style={{ gap: 4, paddingHorizontal: 6, paddingTop: 12 }}>
               <Heading size={20}>Các lần đo trước</Heading>
               {older.map(m => (
-                <View key={m.id} style={{ flexDirection: 'row', minHeight: 40, alignItems: 'center' }}>
+                <Pressable
+                  key={m.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${fullDate(new Date(m.at))}: ${units.format(key, m[key])}, sửa lần đo`}
+                  onPress={() => edit(m)}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    gap: 10,
+                    minHeight: 44,
+                    alignItems: 'center',
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
                   <Txt style={{ flex: 1, fontSize: 15, color: c.muted }}>{fullDate(new Date(m.at))}</Txt>
                   <Txt style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{units.format(key, m[key])}</Txt>
-                </View>
+                  <Ic name="chevron" size={16} color={c.muted} />
+                </Pressable>
               ))}
             </View>
           )}
@@ -214,66 +234,178 @@ export function GrowthScreen() {
   );
 }
 
+const PAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'del'] as const;
+
+/** A number pad of our own: the comma is always on it, and it never covers
+ *  the button. */
+function NumberPad({
+  value: value0,
+  unit,
+  valid,
+  onUse,
+}: {
+  value: string;
+  unit: string;
+  valid: (value: string) => boolean;
+  onUse: (value: string) => void;
+}) {
+  const c = useWonder();
+  const [value, setValue] = useState(value0);
+  /* Typing over an old figure starts a new one instead of adding to it. */
+  const fresh = useRef(!!value0);
+  const press = (key: string) => {
+    const from = fresh.current && key !== 'del' ? '' : value;
+    fresh.current = false;
+    setValue(pressKey(from, key));
+  };
+  const done = value.replace(/,$/, '');
+  /* Emptied on purpose: this measure was not taken that day. */
+  const ok = done ? valid(done) : !!value0;
+  return (
+    <>
+      <View
+        accessible
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={value ? value + ' ' + unit : 'Chưa nhập'}
+        style={{
+          minHeight: 76,
+          borderRadius: 22,
+          flexDirection: 'row',
+          alignItems: 'baseline',
+          justifyContent: 'center',
+          paddingVertical: 14,
+          gap: 14,
+          backgroundColor: c.mint,
+        }}
+      >
+        <Txt style={{ fontSize: 36, lineHeight: 46, fontWeight: '700', color: c.teal, opacity: value ? 1 : 0.35 }}>
+          {value || '0'}
+        </Txt>
+        <Txt style={{ fontSize: 20, fontWeight: '600', color: c.teal }}>{unit}</Txt>
+      </View>
+      <Copy center small color={c.muted}>
+        Dùng dấu phẩy để nhập phần lẻ.
+      </Copy>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 }}>
+        {PAD.map(key => (
+          <Pressable
+            key={key}
+            accessibilityRole="button"
+            accessibilityLabel={key === 'del' ? 'Xóa một số' : key === ',' ? 'Dấu phẩy' : key}
+            onPress={() => press(key)}
+            onLongPress={key === 'del' ? () => setValue('') : undefined}
+            style={({ pressed }) => ({
+              width: '32%',
+              minHeight: 56,
+              borderRadius: 18,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: c.tile,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Txt
+              style={{
+                fontSize: key === 'del' ? 17 : 22,
+                fontWeight: '600',
+                color: key === 'del' ? c.accent : c.text,
+              }}
+            >
+              {key === 'del' ? 'Xóa' : key}
+            </Txt>
+          </Pressable>
+        ))}
+      </View>
+      <Action tone="teal" disabled={!ok} onPress={() => onUse(done)}>
+        Dùng số này
+      </Action>
+    </>
+  );
+}
+
+/** "Thêm số đo", and "Sửa lần đo" when opened with the id of one. */
 export function MeasureScreen() {
   const ctx = useApp();
   const c = useWonder();
   const { baby } = useBaby();
   const logs = useLogs();
   const units = measureUnits(ctx.imperial);
-  const inputs = useRef<Partial<Record<BodyMetric, TextInput | null>>>({});
-  const [values, setValues] = useState<Record<BodyMetric, string>>({ weight: '', height: '', head: '' });
+  /* Kept from the first render: deleting it must not turn this page into
+     "Thêm số đo" on its way out. */
+  const [editing] = useState(() => logs.measurements.find(m => m.id === ctx.route.logId));
+  const [before] = useState(() => {
+    const text = (key: BodyMetric) =>
+      editing?.[key] == null ? '' : units.format(key, editing[key]).split(' ')[0];
+    return { weight: text('weight'), height: text('height'), head: text('head') };
+  });
+  const [values, setValues] = useState<Record<BodyMetric, string>>(before);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [typing, setTyping] = useState(false);
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
-    const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  const [date, setDate] = useState(() => fullDate(new Date()));
+  /** Over the page: the pad for one measure, the check, or the question. */
+  const [sheet, setSheet] = useState<BodyMetric | 'check' | 'remove' | null>(null);
+  const [firstDate] = useState(() => fullDate(new Date(editing?.at ?? Date.now())));
+  const [date, setDate] = useState(firstDate);
   const iso = parseDobInput(date);
-  const parsed = (key: BodyMetric) => units.parse(key, values[key]);
-  const wrong = (key: BodyMetric) => !!values[key] && parsed(key) == null;
-  const canSave =
-    !!iso && !busy && MEASURES.some(m => parsed(m.key) != null) && !MEASURES.some(m => wrong(m.key));
+  /* An untouched figure keeps what is stored: in pounds and inches the text
+     on screen is rounded. */
+  const metric = (key: BodyMetric) =>
+    editing && values[key] === before[key] ? editing[key] : units.parse(key, values[key]);
+  const given = MEASURES.filter(m => metric(m.key) != null);
+  const canSave = !!iso && !busy && given.length > 0;
+  /* What she has already confirmed once is not asked again. */
+  const odd = given
+    .filter(m => values[m.key] !== before[m.key])
+    .map(m => ({ key: m.key, value: metric(m.key)!, odd: oddMeasure(m.key, metric(m.key)!) }))
+    .find(m => m.odd);
+  const pad = MEASURES.find(m => m.key === sheet);
 
   async function save() {
     if (!canSave) return;
     setBusy(true);
     try {
-      const now = new Date();
+      const clock = new Date(editing?.at ?? Date.now());
       const at = new Date(iso + 'T00:00:00');
-      at.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-      await logs.addMeasurement({
-        weight: parsed('weight'),
-        height: parsed('height'),
-        head: parsed('head'),
-        at: at.getTime(),
-      });
+      at.setHours(clock.getHours(), clock.getMinutes(), clock.getSeconds());
+      const next = { weight: metric('weight'), height: metric('height'), head: metric('head'), at: at.getTime() };
+      if (editing) await logs.updateMeasurement(editing.id, date === firstDate ? { ...next, at: editing.at } : next);
+      else await logs.addMeasurement(next);
       ctx.back();
-      ctx.toast('Đã lưu số đo mới.');
+      ctx.toast(editing ? 'Đã sửa số đo.' : 'Đã lưu số đo mới.');
     } catch {
       setBusy(false);
       ctx.toast('Chưa lưu được số đo. Mẹ thử lại nhé.');
     }
   }
 
+  async function remove() {
+    if (!editing || busy) return;
+    setBusy(true);
+    try {
+      await logs.removeMeasurement(editing.id);
+      ctx.back();
+      ctx.toast('Đã xóa lần đo ngày ' + firstDate + '.');
+    } catch {
+      setBusy(false);
+      ctx.toast('Chưa xóa được. Mẹ thử lại nhé.');
+    }
+  }
+
+  const stored = MEASURES.filter(m => editing?.[m.key] != null).length;
+  const rust = c.dark ? '#FFB98F' : '#973F25';
   return (
-    <View style={{ flex: 1 }}>
     <WonderPage
-      title="Thêm số đo"
+      title={editing ? 'Sửa lần đo' : 'Thêm số đo'}
       sky={['#D7F1E8', '#FCF1CD']}
       hero={<HeroArt toy={6} />}
       inset={20}
       gap={16}
       footer={
-        <Action tone="teal" icon="check" disabled={!canSave} onPress={() => void save()}>
-          {busy ? 'Đang lưu…' : 'Lưu số đo'}
-        </Action>
+        <>
+          {editing && <Link onPress={() => setSheet('remove')}>Xóa lần đo này</Link>}
+          <Action tone="teal" icon="check" disabled={!canSave} onPress={() => (odd ? setSheet('check') : void save())}>
+            {busy ? 'Đang lưu…' : 'Lưu số đo'}
+          </Action>
+        </>
       }
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 14 }}>
@@ -298,54 +430,33 @@ export function MeasureScreen() {
         </Pressable>
       </View>
       {MEASURES.map(({ key, label, toy }) => {
-        const previous = logs.latestEntryOf(key);
+        const value = values[key];
         return (
           <Pressable
             key={key}
-            accessible={false}
-            onPress={() => inputs.current[key]?.focus()}
-            style={{
+            accessibilityRole="button"
+            accessibilityLabel={`${label}, ${value ? value + ' ' + units.label(key) : 'chưa nhập'}`}
+            onPress={() => setSheet(key)}
+            style={({ pressed }) => ({
               minHeight: 82,
-              borderRadius: 22,
+              borderRadius: 24,
               backgroundColor: c.tile,
               paddingHorizontal: 14,
               paddingVertical: 8,
-              justifyContent: 'center',
-            }}
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              opacity: pressed ? 0.75 : 1,
+            })}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Picture toy index={toy} size={50} />
-              <Txt style={{ flex: 1, fontSize: 16, fontWeight: '600', color: c.text }}>{label}</Txt>
-              <TextInput
-                ref={r => {
-                  inputs.current[key] = r;
-                }}
-                accessibilityLabel={label + ', ' + units.label(key)}
-                keyboardType="decimal-pad"
-                value={values[key]}
-                onChangeText={v => setValues(old => ({ ...old, [key]: v }))}
-                /* Last time's figure as a grey hint, never as a value: saved
-                   untouched it would log an old weight under today's date. */
-                placeholder={previous ? units.format(key, previous.value).split(' ')[0] : 'Nhập'}
-                placeholderTextColor={c.dark ? '#8F7F87' : '#A89A9A'}
-                maxLength={6}
-                style={{
-                  minWidth: 76,
-                  minHeight: 48,
-                  textAlign: 'right',
-                  fontSize: 19,
-                  color: c.teal,
-                  fontFamily: fontFamily(700),
-                }}
-              />
-              <Txt style={{ fontSize: 17, fontWeight: '700', color: c.teal }}>{units.label(key)}</Txt>
-              <Ic name="chevron" size={16} color={c.teal} />
-            </View>
-            {wrong(key) && (
-              <Txt accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 19, color: c.accent }}>
-                Nhập số lớn hơn 0, tối đa 2 chữ số sau dấu phẩy.
-              </Txt>
-            )}
+            <Picture toy index={toy} size={56} />
+            <Txt style={{ flex: 1, fontSize: 16, fontWeight: '600', color: c.text }}>{label}</Txt>
+            {/* Never last time's figure: saved untouched it would log an old
+                weight under today's date. */}
+            <Txt style={{ fontSize: value ? 19 : 16, fontWeight: value ? '700' : '500', color: value ? c.teal : c.muted }}>
+              {value ? value + ' ' + units.label(key) : 'Nhập'}
+            </Txt>
+            <Ic name="chevron" size={16} color={value ? c.teal : c.muted} />
           </Pressable>
         );
       })}
@@ -358,28 +469,61 @@ export function MeasureScreen() {
         onClose={() => setPicking(false)}
         onPick={setDate}
       />
+      <Sheet
+        open={!!sheet}
+        onClose={() => setSheet(null)}
+        title={pad ? pad.label : sheet === 'remove' ? 'Xóa lần đo này?' : 'Mẹ kiểm tra lại số đo nhé'}
+      >
+        {close =>
+          pad ? (
+            <NumberPad
+              key={pad.key}
+              value={values[pad.key]}
+              unit={units.label(pad.key)}
+              valid={v => units.parse(pad.key, v) != null}
+              onUse={v => close(() => setValues(old => ({ ...old, [pad.key]: v })))}
+            />
+          ) : sheet === 'remove' ? (
+            <>
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Txt style={{ fontSize: 16, fontWeight: '600', color: c.text }}>Ngày đo</Txt>
+                  <Txt style={{ fontSize: 16, fontWeight: '700', color: c.text }}>{firstDate}</Txt>
+                </View>
+                <Copy small color={c.muted}>
+                  {['', 'Số đo', 'Cả hai số đo', 'Cả ba số đo'][stored]} của ngày này sẽ bị xóa.
+                </Copy>
+              </View>
+              <Action tone="teal" onPress={() => close()}>
+                Giữ lại
+              </Action>
+              <Link onPress={() => close(() => void remove())}>Xóa lần đo</Link>
+            </>
+          ) : (
+            <>
+              <Copy color={c.text}>
+                {odd?.odd?.meant != null
+                  ? `Mẹ muốn nhập ${units.format(odd.key, odd.odd.meant)} hay ${units.format(odd.key, odd.value)}? Kiểm tra dấu phẩy trước khi lưu nhé.`
+                  : 'Số này khác thường. Mẹ kiểm tra lại trước khi lưu nhé.'}
+              </Copy>
+              <View style={{ borderRadius: 20, paddingHorizontal: 16, paddingVertical: 14, gap: 14, backgroundColor: c.dark ? c.pink : '#FFE9E0' }}>
+                {given.map(({ key, label }) => (
+                  <View key={key} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Txt style={{ fontSize: 16, fontWeight: '600', color: rust }}>{label}</Txt>
+                    <Txt style={{ fontSize: 17, fontWeight: '700', color: rust }}>{units.format(key, metric(key)!)}</Txt>
+                  </View>
+                ))}
+              </View>
+              <Action tone="teal" onPress={() => setSheet(odd?.key ?? null)}>
+                Sửa lại
+              </Action>
+              <Link color={c.teal} onPress={() => close(() => void save())}>
+                Số đo đúng, lưu
+              </Link>
+            </>
+          )
+        }
+      </Sheet>
     </WonderPage>
-      {/* The number pad has no return key and covers the save button. Up here
-          it never sits on the field she is filling in. */}
-      {typing && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Xong, đóng bàn phím"
-          onPress={() => Keyboard.dismiss()}
-          style={{
-            position: 'absolute',
-            right: 18,
-            top: 4,
-            minHeight: 48,
-            borderRadius: 24,
-            paddingHorizontal: 26,
-            justifyContent: 'center',
-            backgroundColor: '#216257',
-          }}
-        >
-          <Txt style={{ fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}>Xong</Txt>
-        </Pressable>
-      )}
-    </View>
   );
 }

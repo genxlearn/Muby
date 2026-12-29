@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ic } from '../components';
 import { Action, Copy, Heading, HeroArt, Picture, Row, useWonder, WonderPage } from '../components/Wonder';
-import { WEEKDAYS } from '../data/logText';
+import { dayTotals, WEEKDAYS } from '../data/logText';
 import { useApp } from '../navigation/AppContext';
 import { LogEntry, LogType, timeOf, useLogs } from '../state/LogContext';
 import { Txt } from '../theme/Txt';
@@ -19,6 +19,45 @@ const SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 /** Only what a form can open again leads anywhere. Older builds also filed
  *  sounds and milestones here. */
 const canEdit = (e: LogEntry) => e.type !== 'soothe' && e.type !== 'milestone';
+
+/** What the day adds up to. Only what happened that day is shown. */
+function Totals({ items }: { items: LogEntry[] }) {
+  const c = useWonder();
+  const { feeds, sleep, diapers } = dayTotals(items);
+  const tiles = [
+    feeds && [feeds.count + ' cữ', feeds.amount, c.dark ? c.pink : '#FFE9E0', c.dark ? '#FFB98F' : '#973F25'],
+    sleep && ['Ngủ', sleep, c.lilac, c.violet],
+    diapers && ['Thay tã', diapers + ' lần', c.mint, c.teal],
+  ].filter(t => !!t) as [string, string, string, string][];
+  if (!tiles.length) return null;
+  return (
+    <View style={{ flexDirection: 'row', gap: 7 }}>
+      {tiles.map(([label, value, bg, ink]) => (
+        <View
+          key={label}
+          accessible
+          style={{
+            flex: 1,
+            minHeight: 60,
+            borderRadius: 18,
+            paddingHorizontal: 4,
+            gap: 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: bg,
+          }}
+        >
+          <Txt style={{ fontSize: 13, fontWeight: '600', color: ink }}>{label}</Txt>
+          {!!value && (
+            <Txt numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 16, fontWeight: '700', color: ink }}>
+              {value}
+            </Txt>
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export function HistoryScreen() {
   const ctx = useApp();
@@ -100,6 +139,7 @@ export function HistoryScreen() {
                 <Heading size={21}>
                   {`${WEEKDAYS[d.getDay()]}, ${d.getDate()}/${String(d.getMonth() + 1).padStart(2, '0')}`}
                 </Heading>
+                <Totals items={g.items} />
                 {g.items.map(e => (
                   <Row
                     key={e.id}

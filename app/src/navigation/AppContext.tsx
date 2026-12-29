@@ -32,6 +32,7 @@ export type Stack =
   | 'library'
   | 'notifications'
   | 'easy'
+  | 'easystages'
   | 'me'
   | 'designsystem'
   /* MVP v2.1: the two running-timer screens, opened from Ghi nhanh. */

@@ -1,31 +1,32 @@
-import React from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import {
   Action,
   Art,
   Heading,
   Copy,
+  Decor,
   Eyebrow,
   HeroScene,
   Row,
   Link,
+  SoftButton,
   WonderPage,
-  SkillArt,
   useWonder,
 } from '../components/Wonder';
 import { Ic } from '../components';
+import { GameArt } from '../components/GameArt';
 import { GameTip } from './WonderWeek';
-import { Sources } from './sheets';
+import { Open, PageSheets, Sources } from './sheets';
 import { LeapCalendar } from './LeapCalendar';
 import { leapArt, restArt } from '../data/leapArt';
 import { leapGuide } from '../data/leapGuide';
-import { leapToday, skillsIntro } from '../data/today';
+import { SKILLS } from '../data/skills';
+import { leapToday } from '../data/today';
 import * as D from '../data/sampleData';
 import { LeapView, useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
-import { useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
-import { usePopIn, usePressScale } from '../theme/motion';
 
 /** Peach, violet, mint, in turn. */
 const SKIES = [
@@ -45,12 +46,34 @@ export function LeapScreen() {
   const c = useWonder();
   const selected = ctx.route.leapView ?? 'today';
   const section = selected === 'days' ? 'calendar' : selected;
+  const [sheet, setSheet] = useState<Open>(null);
   return (
     <WonderPage
       key={section}
       title="Leap"
       tab
       flat
+      header={
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}>
+          <View style={{ paddingHorizontal: 6 }}>
+            <Heading size={27}>Leap</Heading>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setSheet({ kind: 'about' })}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              borderRadius: 22,
+              paddingHorizontal: 23,
+              justifyContent: 'center',
+              backgroundColor: c.lilac,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Txt style={{ fontSize: 15, fontWeight: '600', color: c.violet }}>Leap là gì?</Txt>
+          </Pressable>
+        </View>
+      }
       sky={section === 'guide' ? ['#EBE0FE', '#FFFDF9'] : ['#DBD4FD', '#F0E5F9']}
       inset={section === 'today' ? 0 : 9}
       gap={section === 'guide' ? 4 : 8}
@@ -93,6 +116,7 @@ export function LeapScreen() {
       }
     >
       {section === 'today' ? <Today /> : section === 'guide' ? <Guide /> : <LeapCalendar />}
+      <PageSheets open={sheet} onClose={() => setSheet(null)} />
     </WonderPage>
   );
 }
@@ -194,6 +218,7 @@ export function LeapArticle() {
   const n = ctx.route.leapNo ?? 1;
   const l = D.LEAPS[n - 1];
   const article = leapGuide[n - 1];
+  const [sheet, setSheet] = useState<Open>(null);
   return (
     <WonderPage
       title={'Leap ' + n}
@@ -205,7 +230,20 @@ export function LeapArticle() {
       <Eyebrow>{D.weekRange(l.range).toUpperCase()}  ·  MỐC THAM KHẢO</Eyebrow>
       <Heading>{article.title}</Heading>
       <Copy>{article.story}</Copy>
-      <Txt style={{ fontSize: 18, fontWeight: '700', color: c.brown }}>Bé đang học gì?</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginVertical: -8 }}>
+        <Txt accessibilityRole="header" style={{ fontSize: 18, fontWeight: '700', color: c.brown }}>
+          Bé đang học gì?
+        </Txt>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'Xem 3 kỹ năng ở Leap ' + n}
+          onPress={() => ctx.go('skills', n)}
+          style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, opacity: pressed ? 0.6 : 1 })}
+        >
+          <Txt style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>Xem 3 kỹ năng</Txt>
+          <Ic name="chevron" size={16} color={c.accent} />
+        </Pressable>
+      </View>
       <Copy>{article.learning}</Copy>
       <View style={{ padding: 15, gap: 8, backgroundColor: c.mint, borderRadius: 19 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
@@ -215,8 +253,12 @@ export function LeapArticle() {
         <Txt style={{ fontSize: 15, lineHeight: 21.5, color: c.brown }}>{article.action}</Txt>
       </View>
       <Action onPress={() => ctx.go('games', n)}>Chọn trò ở Leap {n}</Action>
+      <SoftButton wide tone="violet" onPress={() => setSheet({ kind: 'easy', stage: n })}>
+        {'Áp dụng EASY ở Leap ' + n}
+      </SoftButton>
       <Link onPress={() => ctx.go('leapdetail', n)}>{'Xem thêm ví dụ ở Leap ' + n}</Link>
       <Sources links={[['Nguồn về Leap ' + n, 'https://thewonderweeks.com/leaps/leap-' + n + '/'], article.cdc]} />
+      <PageSheets open={sheet} onClose={() => setSheet(null)} />
     </WonderPage>
   );
 }
@@ -270,6 +312,11 @@ export function LeapDetailScreen() {
           </>
         ) : (
           <>
+            <View style={{ paddingBottom: 4 }}>
+              <SoftButton wide tone="teal" onPress={() => ctx.go('skills', n)}>
+                {'Xem 3 kỹ năng ở Leap ' + n}
+              </SoftButton>
+            </View>
             <Action tone="violet" icon="cal" onPress={() => ctx.setTab('leap', 'guide')}>
               Xem cả 10 Leap
             </Action>
@@ -283,124 +330,63 @@ export function LeapDetailScreen() {
   );
 }
 
-const dayMonth = (at: number) => {
-  const d = new Date(at);
-  return [d.getDate(), d.getMonth() + 1].map(v => String(v).padStart(2, '0')).join('/');
-};
-
+/** The three things a baby is learning in a Leap. Each opens what it looks
+ *  like, why, and what to try. */
 export function SkillsScreen() {
   const ctx = useApp();
   const c = useWonder();
   const { state } = useBaby();
-  const { milestones, toggleMilestone } = useTimers();
   const leap = ctx.route.leapNo ? D.LEAPS[ctx.route.leapNo - 1] : state.leap;
   const n = leap.n;
-  const open = ctx.premium || D.isSample(n, 0, state.sunny.refLeap.n);
-  const art = leapArt[n];
+  const { intro, list } = SKILLS[n - 1];
+  const [sheet, setSheet] = useState<Open>(null);
   return (
     <WonderPage
-      title={'Kỹ năng ở Leap ' + n}
+      title="Kỹ năng của bé"
       sky={['#CEE9DE', '#FBF0D3']}
-      hero={<HeroScene name={art.skillsTop ?? art.today} />}
-      inset={32}
-      gap={10}
+      hero={
+        <View style={{ alignItems: 'center', height: 208, paddingTop: 6 }}>
+          <Decor items={[['gold', '5%', 38, 37], ['mint', '85%', 118, 35]]} />
+          <GameArt leap={n} index={leapArt[n].skillsTop} width={264} height={176} />
+        </View>
+      }
+      inset={24}
+      gap={12}
       footer={
-        <Action icon="play" onPress={() => (open ? ctx.go('game', n, 0) : ctx.go('games', n))}>
-          {open ? 'Chơi trò ' + (n === 2 ? 'nhìn gương' : leap.sunnyPlay[0].title.toLowerCase()) : 'Xem trò chơi ở Leap ' + n}
+        <Action icon="play" onPress={() => ctx.go('games', n)}>
+          Chọn trò ở Leap {n}
         </Action>
       }
     >
-      <Heading center>Bé đã thử cách nào?</Heading>
-      <View style={{ paddingTop: 8, paddingBottom: 22, paddingHorizontal: 12 }}>
+      <Heading center>{'Bé đang học gì ở Leap ' + n + '?'}</Heading>
+      <View style={{ paddingBottom: 6 }}>
         <Copy center color={c.muted}>
-          {skillsIntro(n)}
+          {intro}
         </Copy>
       </View>
-      {leap.milestones.map((text, i) => {
-        const key = 'leap' + n + '-' + i;
-        return (
-          <SkillRow
-            key={key}
-            text={text}
-            art={<SkillArt name={art.skills[i]} size={52} />}
-            tint={i === 1 ? c.mint : c.dark ? c.tile : '#FFF2E5'}
-            at={milestones[key] ?? null}
-            onToggle={() => void toggleMilestone(key)}
-          />
-        );
-      })}
-    </WonderPage>
-  );
-}
-
-/** One skill: a tick on the right, and under the name the day she ticked it. */
-function SkillRow({
-  text,
-  art,
-  tint,
-  at,
-  onToggle,
-}: {
-  text: string;
-  art: React.ReactNode;
-  tint: string;
-  at: number | null;
-  onToggle: () => void;
-}) {
-  const c = useWonder();
-  const done = at != null;
-  const pop = usePopIn(done);
-  const press = usePressScale();
-  const day = done ? dayMonth(at) : '';
-  return (
-    <Pressable
-      onPress={onToggle}
-      onPressIn={press.onPressIn}
-      onPressOut={press.onPressOut}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: done }}
-      accessibilityLabel={text + (done ? ', đã thử ngày ' + day : '')}
-    >
-      <Animated.View
-        style={[
-          {
+      {list.map((skill, i) => (
+        <Pressable
+          key={skill.name}
+          accessibilityRole="button"
+          onPress={() => setSheet({ kind: 'skill', leap, i })}
+          style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 14,
-            minHeight: 68,
+            gap: 10,
+            minHeight: 80,
             borderRadius: 22,
-            paddingLeft: 14,
-            paddingRight: 20,
-            paddingVertical: 8,
-            backgroundColor: tint,
-          },
-          press.style,
-        ]}
-      >
-        {art}
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: c.text }}>{text}</Txt>
-          {done && <Txt style={{ fontSize: 13, color: c.muted }}>Đã thử · {day}</Txt>}
-        </View>
-        <View
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: 8,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: done ? '#B63746' : 'transparent',
-            borderWidth: 2,
-            borderColor: done ? '#B63746' : c.accent,
-          }}
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+            backgroundColor: [c.dark ? c.pink : '#FFE9E0', c.mint, c.lilac][i],
+            opacity: pressed ? 0.75 : 1,
+          })}
         >
-          {done && (
-            <Animated.View style={pop}>
-              <Ic name="check" size={16} sw={2.6} color="#FFFFFF" />
-            </Animated.View>
-          )}
-        </View>
-      </Animated.View>
-    </Pressable>
+          <GameArt leap={n} index={D.skillGame(n, i)} width={84} height={56} />
+          <Txt style={{ flex: 1, fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.text }}>{skill.name}</Txt>
+          <Ic name="chevron" size={18} color={c.teal} />
+        </Pressable>
+      ))}
+      <PageSheets open={sheet} onClose={() => setSheet(null)} />
+    </WonderPage>
   );
 }

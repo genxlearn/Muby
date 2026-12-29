@@ -1,18 +1,12 @@
 /* ============================================================
-   RUNNING TIMERS + MILESTONES: MVP v2.1
+   RUNNING TIMERS
 
-   Two things the v1 app had nowhere to put:
+   A timer that is *running* (Đếm giờ bú mẹ, Đếm giờ ngủ) has to survive
+   the app being backgrounded or killed, so only the start instants are
+   stored and elapsed time is derived from the clock. Storing a ticking
+   number would drift and would be wrong after a cold start.
 
-   · A timer that is *running* (B9 Đếm giờ bú mẹ, B10 Đếm giờ ngủ).
-     It has to survive the app being backgrounded or killed, so only
-     the start instants are stored and elapsed time is derived from the
-     clock. Storing a ticking number would drift and would be wrong
-     after a cold start.
-
-   · Which "Bé đang học" milestones the baby has reached, and on what
-     day; C4 shows the date next to each one.
-
-   Both are kept on this phone, matching LogContext's pattern.
+   Kept on this phone, matching LogContext's pattern.
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,6 +21,8 @@ export interface FeedTimer {
   /** The side to go on with, while she has pressed pause. Without it a null
    *  `side` means she is done and checking the length. */
   held?: Side;
+  /** The side that ran last, once `side` is null. */
+  last?: Side;
   /** When the current side started counting. */
   sideSince: number;
   /** Time banked on each side before the current run. */
@@ -40,9 +36,6 @@ export interface SleepTimer {
 }
 
 export type RunningTimer = FeedTimer | SleepTimer | null;
-
-/** key → epoch ms the milestone was marked done. */
-export type MilestoneMap = Record<string, number>;
 
 export interface TimerApi {
   ready: boolean;
@@ -64,12 +57,11 @@ export interface TimerApi {
   /** Drop the timer without logging anything. */
   cancel: () => Promise<void>;
   clearBabyData: () => Promise<void>;
-
-  milestones: MilestoneMap;
-  toggleMilestone: (key: string) => Promise<void>;
 }
 
 const TIMER_KEY = 'bww.timer.v1.local';
+/* The skills she ticked before 1.1. Nothing shows them now, but they are hers:
+   they stay on the phone until she erases everything. */
 const STONE_KEY = 'bww.milestones.v1.local';
 
 const Ctx = createContext<TimerApi | null>(null);
@@ -117,22 +109,16 @@ export function useTick(active: boolean): number {
 export function TimerProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [timer, setTimer] = useState<RunningTimer>(null);
-  const [milestones, setMilestones] = useState<MilestoneMap>({});
 
   useEffect(() => {
     let alive = true;
     setReady(false);
-    Promise.all([AsyncStorage.getItem(TIMER_KEY), AsyncStorage.getItem(STONE_KEY)])
-      .then(([rawTimer, rawStones]) => {
-        if (!alive) return;
-        setTimer(rawTimer ? (JSON.parse(rawTimer) as RunningTimer) : null);
-        setMilestones(rawStones ? (JSON.parse(rawStones) as MilestoneMap) : {});
+    AsyncStorage.getItem(TIMER_KEY)
+      .then(raw => {
+        if (alive) setTimer(raw ? (JSON.parse(raw) as RunningTimer) : null);
       })
       .catch(() => {
-        if (alive) {
-          setTimer(null);
-          setMilestones({});
-        }
+        if (alive) setTimer(null);
       })
       .finally(() => alive && setReady(true));
     return () => {
@@ -187,6 +173,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
           rightMs: cur.rightMs + (cur.side === 'right' ? run : 0),
           side,
           held: hold ? (cur.side ?? cur.held) : undefined,
+          last: side ?? cur.side ?? cur.held ?? cur.last,
           sideSince: now,
         };
         AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => {});
@@ -214,28 +201,14 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const cancel = useCallback<TimerApi['cancel']>(async () => save(null), [save]);
 
-  const toggleMilestone = useCallback<TimerApi['toggleMilestone']>(
-    async key => {
-      setMilestones(cur => {
-        const next = { ...cur };
-        if (next[key]) delete next[key];
-        else next[key] = Date.now();
-        AsyncStorage.setItem(STONE_KEY, JSON.stringify(next)).catch(() => {});
-        return next;
-      });
-    },
-    [],
-  );
-
   const clearBabyData = useCallback(async () => {
     await AsyncStorage.multiRemove([TIMER_KEY, STONE_KEY]);
     setTimer(null);
-    setMilestones({});
   }, []);
 
   const api = useMemo<TimerApi>(
-    () => ({ ready, timer, startSleep, startFeed, switchSide, holdFeed, pauseFeed, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone }),
-    [ready, timer, startSleep, startFeed, switchSide, holdFeed, pauseFeed, setStartedAt, cancel, clearBabyData, milestones, toggleMilestone],
+    () => ({ ready, timer, startSleep, startFeed, switchSide, holdFeed, pauseFeed, setStartedAt, cancel, clearBabyData }),
+    [ready, timer, startSleep, startFeed, switchSide, holdFeed, pauseFeed, setStartedAt, cancel, clearBabyData],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

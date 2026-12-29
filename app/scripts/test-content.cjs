@@ -56,7 +56,6 @@ for (const lp of LEAPS) {
   assert.equal(at(last).leapDay, at(last).leapTotal);
   assert.equal(at(first).leap.n, lp.n);
   assert.equal(at(last).leap.n, lp.n);
-  assert.equal(lp.milestones.length, 3);
   assert.equal(lp.learned.length, 3);
   for (const t of lp.learned) assert(t.length <= 16, t + ' is too long for a tile');
   assert.equal(new Set(lp.actions.map(a => a.sign)).size, 3);
@@ -66,7 +65,7 @@ assert.equal(leapReminders(profile, date(600)).length, 0);
 assert.equal(growthVerdict('weight', 'unknown', 3, 6).tone, 'unknown');
 assert.doesNotMatch(JSON.stringify({ LEAPS, featured, library, reminders }),
   /Sắp đến phần vui|làm bạn bất ngờ|Thế giới kế hoạch|đó là leap|quấn chặt|nằm nghiêng khi dỗ|mama/i);
-console.log('PASS 10 leap windows, 30 tips, 30 milestones, 20 local reminders, early birth and growth copy');
+console.log('PASS 10 leap windows, 30 tips, 30 skill tiles, 20 local reminders, early birth and growth copy');
 
 const { measureUnits } = load('./measureUnits');
 const metric = measureUnits(false),
@@ -193,7 +192,10 @@ assert.equal(dayAt(1, new Date(2026, 10, 1)).getDate(), 2);
 
 // 3.4: what Tuần này, Leap → Hôm nay and their sheets say on every single day.
 const { weekTips, tipFor } = load('./weekTips');
-const { leapToday, skillSheet, skillsIntro, suggestedGame, weekCards, weekHeading } = load('./today');
+const { easyStage, leapToday, suggestedGame, weekCards, weekHeading } = load('./today');
+const { SKILLS } = load('./skills');
+const { EASY } = load('./easy');
+const { gameAt, skillGame } = load('./sampleData');
 const { thisWeek } = load('./leapCalendar');
 assert.equal(weekTips.length, 79);
 assert.equal(new Set(weekTips.map(t => t[0])).size, 79);
@@ -230,10 +232,93 @@ for (let day = -22; day < 600; day++) {
     assert.equal(d.leap?.n ?? null, there.status === 'in-leap' ? there.leap.n : null);
   }
 }
-for (const leap of LEAPS) {
-  said(skillsIntro(leap.n));
-  for (let i = 0; i < 3; i++) said(skillSheet(leap, i));
+// 1.1: three skills for each Leap, each with its own words and its own game.
+said(SKILLS);
+said(EASY);
+assert.equal(SKILLS.length, 10);
+const skills = SKILLS.flatMap(s => s.list);
+for (const k of ['name', 'see', 'why', 'try']) assert.equal(new Set(skills.map(s => s[k])).size, 30, k);
+assert.equal(new Set(SKILLS.map(s => s.intro)).size, 10);
+const practised = LEAPS.map(l => [0, 1, 2].map(i => gameAt(l, skillGame(l.n, i)).title));
+assert.equal(new Set(practised.flat()).size, 30);
+assert.deepEqual(practised[7], ['Mở hộp lấy bóng', 'Hai lựa chọn', 'Cất đồ cùng mẹ']);
+assert.ok(!LEAPS.some(l => l.sunnyPlay.length !== 3 || l.sunnyPlay.some(g => g.title === 'Cất đồ cùng mẹ')));
+// EASY: ten Leaps and the three times around them, and every day has one.
+assert.deepEqual(EASY.map(e => e.stage), ['before', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 'between', 'after']);
+for (const e of EASY) assert.equal(!!e.sub, typeof e.stage === 'number');
+for (let day = -22; day < 600; day++) {
+  const s = at(day);
+  const stage = easyStage(s);
+  assert.ok(EASY.some(e => e.stage === stage));
+  if (s.status === 'in-leap') assert.equal(stage, s.leap.n);
 }
+// No solid food before about six months.
+assert.deepEqual(EASY.filter(e => e.milk).map(e => e.stage), ['before', 1, 2, 3, 4]);
+
+// 1.1: the diary.
+{
+  const L = load('./logText');
+  const t = (d, h, m = 0) => new Date(2026, 11, d, h, m).getTime();
+  const now = t(29, 15, 24);
+  // Which side, from new entries and from the sentence of old ones.
+  assert.equal(L.feedText('Bú mẹ', 6, 'left'), 'Bú mẹ · Trái · 6 phút');
+  assert.equal(L.feedText('Bú mẹ', 6, 'both', 'bên trái 4p · bên phải 2p'), 'Bú mẹ · 6 phút (bên trái 4p · bên phải 2p)');
+  assert.equal(L.feedText('Ăn dặm', 15, null), 'Ăn dặm · 15 phút');
+  for (const [detail, kind, side] of [
+    ['Bú mẹ · Trái · 6 phút', 'Bú mẹ', null],
+    ['Bú mẹ · 6 phút (bên trái 4p · bên phải 2p)', 'Bú mẹ', 'both'],
+    ['Bú mẹ · 4 phút (bên phải 4p)', 'Bú mẹ', 'right'],
+    ['Bú bình · 20 phút', 'Bú bình', null],
+  ]) {
+    assert.equal(L.feedKind(detail), kind);
+    assert.equal(L.sideOf({ detail }), side);
+    assert.ok(L.minutesFrom(detail) > 0);
+    assert.equal(L.mlOf(detail), null);
+  }
+  const feed = (detail, more) => ({ type: 'feed', detail, ...more });
+  const nursed = feed('Bú mẹ · Trái · 6 phút', { side: 'left', lastSide: 'left', minutes: 6 });
+  assert.equal(L.lastSide([feed('120 ml'), { type: 'sleep', detail: '1 giờ' }, nursed]), 'left');
+  assert.equal(L.lastSide([feed('Bú mẹ · 6 phút (bên trái 4p · bên phải 2p)', { side: 'both', lastSide: 'right' }), nursed]), 'right');
+  // Both sides by hand: nobody knows the order, so an older feed must not answer for it.
+  assert.equal(L.lastSide([feed('Bú mẹ · Cả hai · 6 phút', { side: 'both' }), nursed]), null);
+  assert.equal(L.lastSide([]), null);
+  // The figures over a day.
+  assert.deepEqual(
+    L.dayTotals([feed('100 ml'), nursed, { type: 'sleep', detail: '1 giờ 30 phút' }, { type: 'diaper', detail: 'Tã ướt' }]),
+    { feeds: { count: 2, amount: '100 ml' }, sleep: '1 giờ 30', diapers: 1 },
+  );
+  assert.deepEqual(L.dayTotals([nursed]), { feeds: { count: 1, amount: '6 phút' }, sleep: undefined, diapers: undefined });
+  assert.deepEqual(L.dayTotals([{ type: 'mood', detail: 'Vui vẻ' }]), { feeds: undefined, sleep: undefined, diapers: undefined });
+  // The two days of the time sheet.
+  const days = (a, b) => L.dayPair(a, b).map(x => new Date(x).getDate());
+  assert.deepEqual(days(now, now), [28, 29]);
+  assert.deepEqual(days(t(28, 23), now), [28, 29]);
+  assert.deepEqual(days(t(17, 23), now), [17, 18]);
+  assert.deepEqual(days(t(17, 9), t(17, 9, 53)), [16, 17]);
+  // Never past now, never over the other end; midnight stays on its day.
+  assert.equal(L.timeOn(t(29, 0), 23, 0, -Infinity, now), now);
+  assert.equal(L.timeOn(t(28, 0), 23, 0, -Infinity, now), t(28, 23));
+  assert.equal(L.timeOn(t(29, 0), 5, 0, t(29, 6, 1) + 30000, now), t(29, 6, 1));
+  assert.equal(L.shortDay(t(28, 23), now), 'Hôm qua');
+  assert.equal(L.timeAndDay(now, now), '15:24');
+  assert.equal(L.timeAndDay(t(28, 18, 30), now), '18:30 hôm qua');
+  assert.equal(L.timeAndDay(t(17, 8, 5), now), '8:05 ngày 17/12');
+
+  // Measurements: the pad and the forgotten comma.
+  const M = load('./measureUnits');
+  const type = keys => [...keys].reduce((v, k) => M.pressKey(v, k === '<' ? 'del' : k), '');
+  assert.equal(type('9,6'), '9,6');
+  assert.equal(type(',5'), '0,5');
+  assert.equal(type('9,,655'), '9,65');
+  assert.equal(type('12345'), '123');
+  assert.equal(type('05'), '5');
+  assert.equal(type('96<<<'), '');
+  assert.deepEqual(M.oddMeasure('weight', 96), { meant: 9.6 });
+  assert.deepEqual(M.oddMeasure('height', 755), { meant: 75.5 });
+  assert.deepEqual(M.oddMeasure('head', 12), { meant: null });
+  for (const [k, v] of [['weight', 9.6], ['weight', 2.4], ['height', 48], ['head', 45.2]]) assert.equal(M.oddMeasure(k, v), null);
+}
+console.log('PASS 1.1: 30 skills, 13 EASY stages, sides, day totals, time sheet, number pad');
 // The two weeks the design draws.
 const drawn = computeBabyState('2025-11-01', null, new Date(2025, 11, 30));
 assert.equal(drawn.status, 'in-leap');

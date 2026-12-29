@@ -136,9 +136,11 @@ function testContent() {
   library.forEach(a=>drawn(a.art));
   Object.values(restArt).forEach(drawn);
   for(const leap of LEAPS){
-    const {signs,sheets=signs,skills,today,skillsTop=today,detail,read,article}=leapArt[leap.n];
-    assert(signs.length===3 && sheets.length===3 && skills.length===3);
-    [...signs,...sheets,...skills.filter(n=>n!=='box'),today,skillsTop,detail,read,article].forEach(drawn);
+    const {signs,sheets=signs,skills=[],today,skillsTop,easyTop,detail,read,article}=leapArt[leap.n];
+    assert(signs.length===3 && sheets.length===3);
+    [...signs,...sheets,...skills.filter(n=>n!=='box'),today,detail,read,article].forEach(drawn);
+    assert(leap.sunnyPlay[skillsTop] && leap.sunnyPlay[easyTop]);
+    for(const i of [1,2,3]) assert(fs.existsSync(path.join(__dirname,`../assets/wonder/games/${leap.n}-${i}.png`)));
   }
   console.log('PASS: 10 leaps, 30 games, 90 steps, due date, between leaps, 15 distinct articles, previews');
 }

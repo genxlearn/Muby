@@ -31,7 +31,7 @@ import { useBaby } from '../state/BabyContext';
 import { useLock } from '../state/LockContext';
 import { useLogs } from '../state/LogContext';
 import { purgeAllBabyData } from '../state/migrateToLocal';
-import { useTimers } from '../state/TimerContext';
+import { clockOf, elapsedMs, FeedTimer, sideMs, useTick, useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
 import { DateSheet, dueProblem, DUE_WINDOW, FieldBox, GENDERS, NameSheet, PinkPills } from './babyFields';
 import { ActiveTimer } from './WonderWeek';
@@ -95,7 +95,7 @@ export function NotificationsScreen() {
         onPress={() => (done ? ctx.setTab('leap', 'guide') : ctx.go('leapdetail', s.leap.n))}
       />
       <Row
-        art={<GameArt leap={l.n} index={index} width={54} height={36} radius={10} />}
+        art={<GameArt leap={l.n} index={index} width={54} height={36} />}
         title={'Trò ' + game.title.charAt(0).toLowerCase() + game.title.slice(1)}
         sub={game.steps.length + ' bước chơi cùng con'}
         onPress={() => ctx.go('game', l.n, index)}
@@ -221,7 +221,7 @@ export function ReminderScreen() {
 const TOOLS: [IconName, Tone, string, string, Stack | 'quick'][] = [
   ['music', 'teal', 'Âm thanh dỗ bé', 'Chọn âm và hẹn tắt', 'sounds'],
   ['bottle', 'violet', 'Đếm giờ bú mẹ', 'Bên trái và bên phải', 'feedtimer'],
-  ['moon', 'violet', 'Ăn, chơi và ngủ', 'Tìm hiểu EASY', 'easy'],
+  ['moon', 'violet', 'EASY · Ăn, chơi và ngủ', 'Từ sơ sinh đến sau Leap 10', 'easy'],
   ['growth', 'teal', 'Số đo của bé', 'Cân nặng, chiều cao và vòng đầu', 'growth'],
   ['plus', 'violet', 'Ghi nhanh', 'Cữ ăn, ngủ, tã và tâm trạng', 'quick'],
   ['book', 'teal', 'Nhật ký của bé', 'Xem lại các lần đã ghi', 'history'],
@@ -231,9 +231,34 @@ const TOOL_FLOWERS: [FlowerKind, `${number}%`, number, number][] = [
   ['mint', '74%', 78, 34],
 ];
 
+/** "Đếm giờ bú mẹ" while a breastfeed is open: the side, its clock, and
+ *  whether that clock is running. */
+function FeedRow({ feed }: { feed: FeedTimer }) {
+  const ctx = useApp();
+  const c = useWonder();
+  useTick(!!feed.side);
+  const side = feed.side ?? feed.held ?? feed.last;
+  const state = feed.side ? 'Đang đếm' : 'Tạm dừng';
+  return (
+    <Row
+      icon="bottle"
+      title="Đếm giờ bú mẹ"
+      sub={side ? (side === 'left' ? 'Bên trái' : 'Bên phải') + ' · ' + clockOf(sideMs(feed, side)) : clockOf(elapsedMs(feed))}
+      right={
+        <View style={{ minHeight: 30, borderRadius: 15, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: c.mint }}>
+          <Txt style={{ fontSize: 13, fontWeight: '700', color: c.teal }}>{state}</Txt>
+        </View>
+      }
+      onPress={() => ctx.go('feedtimer')}
+    />
+  );
+}
+
 export function ToolsScreen() {
   const ctx = useApp();
   const { timer } = useTimers();
+  const feed = timer?.kind === 'feed' ? timer : null;
+  const asleep = timer?.kind === 'sleep';
   return (
     <WonderPage
       tab
@@ -244,16 +269,20 @@ export function ToolsScreen() {
       hero={
         <View style={{ alignItems: 'center' }}>
           <Decor items={TOOL_FLOWERS} />
-          {/* A running clock adds a row; the smaller basket keeps the last one
+          {/* A sleep clock adds a row; the smaller basket keeps the last one
               above the tab bar. */}
-          <Art name="care-basket" size={timer ? 64 : 140} disc />
+          <Art name="care-basket" size={asleep ? 64 : 140} disc />
         </View>
       }
     >
-      <ActiveTimer />
-      {TOOLS.map(([icon, tone, title, sub, stack]) => (
-        <Row key={stack} icon={icon} tone={tone} title={title} sub={sub} onPress={() => (stack === 'quick' ? ctx.openLog('quick') : ctx.go(stack))} />
-      ))}
+      {asleep && <ActiveTimer />}
+      {TOOLS.map(([icon, tone, title, sub, stack]) =>
+        stack === 'feedtimer' && feed ? (
+          <FeedRow key={stack} feed={feed} />
+        ) : (
+          <Row key={stack} icon={icon} tone={tone} title={title} sub={sub} onPress={() => (stack === 'quick' ? ctx.openLog('quick') : ctx.go(stack))} />
+        ),
+      )}
     </WonderPage>
   );
 }
@@ -698,10 +727,9 @@ export function DeleteDataScreen() {
       }
     >
       <Heading center>Xóa dữ liệu của bé?</Heading>
-      {/* Says more than the frame does. Kept until Đức decides (BUG-52). */}
       <Copy center>
-        Hồ sơ, kỹ năng đã chọn, các lần đo, nhật ký, đồng hồ và lời nhắc trên máy sẽ bị xóa. Mẹ sẽ không thể
-        khôi phục chúng.{SELLING ? ' Muby Premium vẫn còn.' : ''}
+        Hồ sơ, các lần đo và nhật ký trên máy sẽ bị xóa. Mẹ sẽ không thể khôi phục chúng.
+        {SELLING ? ' Muby Premium vẫn còn.' : ''}
       </Copy>
     </WonderPage>
   );

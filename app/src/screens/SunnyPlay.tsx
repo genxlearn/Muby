@@ -11,7 +11,7 @@ import {
 } from '../components/Wonder';
 import { Ic } from '../components';
 import { SELLING } from '../data/pricing';
-import { LEAPS, isSample } from '../data/sampleData';
+import { gameAt, isSample, LEAPS } from '../data/sampleData';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Txt } from '../theme/Txt';
@@ -34,7 +34,7 @@ export function SunnyPlayScreen() {
   const tab = !ctx.route.stack;
   const index = ctx.route.item ?? 0;
   const free = isSample(l.n, index, current.n);
-  const game = l.sunnyPlay[index];
+  const game = gameAt(l, index);
   const { width } = useWindowDimensions();
   const [other, setOther] = useState(false);
   /* Figma draws this one game in peach, the other 29 in mint. */
@@ -99,7 +99,7 @@ export function SunnyPlayScreen() {
         gap={10}
         hero={
           <View style={{ paddingTop: 6, paddingBottom: 8 }}>
-            <GameArt leap={l.n} index={index} width="100%" height={Math.min(300, (width - 36) * 0.657)} radius={24} />
+            <GameArt leap={l.n} index={index} width="100%" height={Math.min(300, (width - 36) * 0.657)} />
           </View>
         }
         footer={

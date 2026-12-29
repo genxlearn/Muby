@@ -23,6 +23,10 @@ export interface LogEntry {
   at: number;
   /** Length of a sleep or a breastfeed. */
   minutes?: number;
+  /** Which breast, for a breastfeed. */
+  side?: 'left' | 'right' | 'both';
+  /** The one the baby finished on. With `side` 'both' only the clock knows. */
+  lastSide?: 'left' | 'right';
 }
 
 export interface Measurement {
@@ -102,7 +106,14 @@ export interface LogApi {
   addLog(entry: Omit<LogEntry, 'id' | 'at'> & { at?: number }): Promise<LogEntry>;
   /** Rewrites one entry in place. Rejects if it no longer exists. */
   updateLog(id: string, change: Partial<Omit<LogEntry, 'id'>>): Promise<LogEntry>;
+  /** Takes one entry out and hands it back, for "Hoàn tác". */
+  removeLog(id: string): Promise<LogEntry>;
+  /** Puts a removed entry back as it was. */
+  restoreLog(entry: LogEntry): Promise<void>;
   addMeasurement(m: Omit<Measurement, 'id' | 'at'> & { at?: number }): Promise<void>;
+  /** Rewrites one measurement in place. Rejects if it no longer exists. */
+  updateMeasurement(id: string, change: Partial<Omit<Measurement, 'id'>>): Promise<void>;
+  removeMeasurement(id: string): Promise<void>;
   clearAll(): Promise<void>;
 }
 
@@ -114,6 +125,7 @@ export function useLogs(): LogApi {
   return c;
 }
 
+const newestFirst = (a: { at: number }, b: { at: number }) => b.at - a.at;
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 export function LogProvider({ children }: { children: React.ReactNode }) {
@@ -185,14 +197,16 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
      entry, then tried to save it: a failed write left her looking at a
      feed that was not recorded anywhere. */
   const commit = useCallback(
-    <T,>(key: string, build: (cur: T[]) => T[], apply: (next: T[]) => void, cur: () => T[]) => {
+    <T,>(key: string, build: (cur: T[]) => T[], show: (next: T[]) => void, live: React.RefObject<T[]>) => {
       if (!ready || error) {
         return Promise.reject(new Error('log store not ready'));
       }
       const run = queue.current.then(async () => {
-        const next = build(cur());
+        const next = build(live.current);
         await AsyncStorage.setItem(key, JSON.stringify(next));
-        apply(next);
+        /* The write queued behind this one starts before the next render. */
+        live.current = next;
+        show(next);
       });
       /* The chain must survive a rejection, or one failed save blocks
          every save after it. The caller still sees this one reject. */
@@ -214,9 +228,9 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
       const item: LogEntry = { ...entry, id: newId(), at: entry.at ?? Date.now() };
       return commit<LogEntry>(
         LOGS_KEY,
-        (cur) => [item, ...cur].sort((a, b) => b.at - a.at),
+        (cur) => [item, ...cur].sort(newestFirst),
         setLogs,
-        () => logsRef.current
+        logsRef
       ).then(() => item);
     },
     [commit]
@@ -232,13 +246,42 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
           if (!old) throw new Error('log entry is gone');
           const next = { ...old, ...change };
           saved = next;
-          return cur.map((l) => (l.id === id ? next : l)).sort((a, b) => b.at - a.at);
+          return cur.map((l) => (l.id === id ? next : l)).sort(newestFirst);
         },
         setLogs,
-        () => logsRef.current
+        logsRef
       );
       return saved!;
     },
+    [commit]
+  );
+
+  const removeLog = useCallback<LogApi['removeLog']>(
+    async (id) => {
+      let gone: LogEntry | undefined;
+      await commit<LogEntry>(
+        LOGS_KEY,
+        (cur) => {
+          gone = cur.find((l) => l.id === id);
+          if (!gone) throw new Error('log entry is gone');
+          return cur.filter((l) => l.id !== id);
+        },
+        setLogs,
+        logsRef
+      );
+      return gone!;
+    },
+    [commit]
+  );
+
+  const restoreLog = useCallback<LogApi['restoreLog']>(
+    (entry) =>
+      commit<LogEntry>(
+        LOGS_KEY,
+        (cur) => [entry, ...cur.filter((l) => l.id !== entry.id)].sort(newestFirst),
+        setLogs,
+        logsRef
+      ),
     [commit]
   );
 
@@ -247,11 +290,31 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
       const item: Measurement = { ...m, id: newId(), at: m.at ?? Date.now() };
       return commit<Measurement>(
         MEASURES_KEY,
-        (cur) => [item, ...cur].sort((a, b) => b.at - a.at),
+        (cur) => [item, ...cur].sort(newestFirst),
         setMeasurements,
-        () => measRef.current
+        measRef
       );
     },
+    [commit]
+  );
+
+  const updateMeasurement = useCallback<LogApi['updateMeasurement']>(
+    (id, change) =>
+      commit<Measurement>(
+        MEASURES_KEY,
+        (cur) => {
+          if (!cur.some((m) => m.id === id)) throw new Error('measurement is gone');
+          return cur.map((m) => (m.id === id ? { ...m, ...change } : m)).sort(newestFirst);
+        },
+        setMeasurements,
+        measRef
+      ),
+    [commit]
+  );
+
+  const removeMeasurement = useCallback<LogApi['removeMeasurement']>(
+    (id) =>
+      commit<Measurement>(MEASURES_KEY, (cur) => cur.filter((m) => m.id !== id), setMeasurements, measRef),
     [commit]
   );
 
@@ -297,10 +360,14 @@ export function LogProvider({ children }: { children: React.ReactNode }) {
       todayCount: (type) => logs.filter((l) => l.type === type && l.at >= todayStart).length,
       addLog,
       updateLog,
+      removeLog,
+      restoreLog,
       addMeasurement,
+      updateMeasurement,
+      removeMeasurement,
       clearAll,
     };
-  }, [ready, error, reload, dayStamp, logs, measurements, history, addLog, updateLog, addMeasurement, clearAll]);
+  }, [ready, error, reload, dayStamp, logs, measurements, history, addLog, updateLog, removeLog, restoreLog, addMeasurement, updateMeasurement, removeMeasurement, clearAll]);
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

@@ -5,29 +5,33 @@ import { Linking, Pressable, View } from 'react-native';
 import { Ic } from '../components';
 import { CloseSheet, Sheet } from '../components/Sheet';
 import { GameArt } from '../components/GameArt';
-import { Action, Art, Eyebrow, Heading, Link, SkillArt, useWonder } from '../components/Wonder';
+import { Action, Art, Eyebrow, Heading, Link, useWonder } from '../components/Wonder';
+import { EASY, EasyStage } from '../data/easy';
 import { leapArt } from '../data/leapArt';
 import { calendar, dateAt, dateRange, firstDay, leapDays } from '../data/leapCalendar';
 import { SELLING } from '../data/pricing';
-import { Leap, isSample } from '../data/sampleData';
-import { daysTo, skillSheet, weekCards } from '../data/today';
+import { gameAt, isSample, Leap, skillGame } from '../data/sampleData';
+import { SKILLS } from '../data/skills';
+import { daysTo, weekCards } from '../data/today';
 import { tipFor } from '../data/weekTips';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { Txt } from '../theme/Txt';
 
-/** Which sheet is up over Tuần này or the calendar. */
+/** Which sheet is up over the page. */
 export type Open =
   | { kind: 'sign'; leap: Leap; i: number }
   | { kind: 'skill'; leap: Leap; i: number }
   | { kind: 'week' }
+  | { kind: 'about' }
+  | { kind: 'easy'; stage: EasyStage }
   | { kind: 'oneWeek'; week: number }
   | null;
 
-function SheetHead({ art, eyebrow, color, title }: { art: React.ReactNode; eyebrow: string; color: string; title: string }) {
+function SheetHead({ art, eyebrow, color, title }: { art: React.ReactNode; eyebrow: string; color?: string; title: string }) {
   const c = useWonder();
   return (
-    <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center', minHeight: 82 }}>
+    <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', minHeight: 82 }}>
       {art}
       <View style={{ flex: 1, gap: 3 }}>
         <Eyebrow color={color}>{eyebrow.toUpperCase()}</Eyebrow>
@@ -97,6 +101,10 @@ export function PageSheets({ open, onClose }: { open: Open; onClose: () => void 
           <Skill leap={open.leap} i={open.i} close={close} />
         ) : open.kind === 'week' ? (
           <Week close={close} />
+        ) : open.kind === 'about' ? (
+          <AboutLeap close={close} />
+        ) : open.kind === 'easy' ? (
+          <Easy stage={open.stage} close={close} />
         ) : open.kind === 'oneWeek' ? (
           <OneWeek week={open.week} close={close} />
         ) : null
@@ -126,21 +134,112 @@ function Sign({ leap, i, close }: { leap: Leap; i: number; close: CloseSheet }) 
   );
 }
 
+/** A question and its answer, on the sheet itself. */
+function Part({ title, text, color, small }: { title: string; text: string; color?: string; small?: boolean }) {
+  const c = useWonder();
+  return (
+    <View style={{ gap: small ? 3 : 5 }}>
+      <Txt accessibilityRole="header" style={{ fontSize: small ? 16 : 17, lineHeight: 23, fontWeight: '700', color: color ?? c.text }}>
+        {title}
+      </Txt>
+      <Txt style={{ fontSize: small ? 15 : 16, lineHeight: small ? 21 : 23, color: c.text }}>{text}</Txt>
+    </View>
+  );
+}
+
+/** One of the three skills of a Leap, and the game that practises it. */
 function Skill({ leap, i, close }: { leap: Leap; i: number; close: CloseSheet }) {
   const ctx = useApp();
   const c = useWonder();
-  const { intro, title, text } = skillSheet(leap, i);
+  const { state } = useBaby();
+  const skill = SKILLS[leap.n - 1].list[i];
+  const index = skillGame(leap.n, i);
+  const open = () => ctx.go('game', leap.n, index);
   return (
     <>
       <SheetHead
-        art={<SkillArt name={leapArt[leap.n].skills[i]} size={80} />}
-        eyebrow={'Kỹ năng ở Leap ' + leap.n}
-        color={c.teal}
-        title={leap.learned[i]}
+        art={<GameArt leap={leap.n} index={index} width={120} height={80} />}
+        eyebrow={'Leap ' + leap.n}
+        title={skill.name}
       />
-      <Intro>{intro}</Intro>
-      <Tip title={title} text={text} bg={c.lilac} color={c.violet} />
-      <Action onPress={() => close(() => ctx.go('skills', leap.n))}>{'Xem 3 kỹ năng ở Leap ' + leap.n}</Action>
+      <Part title="Mẹ có thể thấy gì?" text={skill.see} />
+      <Part title="Vì sao bé làm vậy?" text={skill.why} />
+      <Tip title="Mẹ thử cùng bé" text={skill.try} bg={c.mint} color={c.teal} />
+      <Action
+        icon="play"
+        onPress={() =>
+          close(() =>
+            ctx.premium || isSample(leap.n, index, state.sunny.refLeap.n)
+              ? open()
+              : ctx.openPaywall('Chơi “' + gameAt(leap, index).title + '”', open),
+          )
+        }
+      >
+        Chơi cùng bé
+      </Action>
+    </>
+  );
+}
+
+/** What a Leap is, and how to read the calendar. */
+function AboutLeap({ close }: { close: CloseSheet }) {
+  const c = useWonder();
+  return (
+    <>
+      <SheetHead
+        art={<GameArt leap={8} index={0} width={118} height={79} />}
+        eyebrow="Cách đọc lịch"
+        title="Leap là gì?"
+      />
+      <Txt style={{ fontSize: 17, lineHeight: 24, color: c.text }}>
+        Muby dùng từ “Leap” để gọi một giai đoạn bé có thể bắt đầu nhận ra hoặc làm được điều mới.
+      </Txt>
+      <Tip
+        title="Ví dụ ở Leap 8"
+        text="Trước đây, bé đưa hộp cho mẹ mở. Giờ bé có thể tự nhấc nắp hoặc lật hộp để lấy bóng."
+        bg={c.mint}
+        color={c.teal}
+      />
+      <Part
+        title="Các tuần trên lịch có ý nghĩa gì?"
+        text="Muby ước tính 10 giai đoạn theo ngày dự sinh. Bé có thể thử một kỹ năng sớm hoặc muộn hơn. Có bé quấy hơn, có bé vẫn như thường ngày."
+      />
+      <Part
+        title="Mẹ xem gì hôm nay?"
+        text="Xem gợi ý ở Hôm nay. Muốn xem mốc sắp tới, mở Lịch. Để đọc từng giai đoạn, chọn 10 Leap."
+      />
+      <Action onPress={() => close()}>Đã hiểu</Action>
+    </>
+  );
+}
+
+/** The picture over the EASY of a stage that is not a Leap. */
+const EASY_ART = { before: [1, 1], between: [8, 2], after: [10, 2] } as const;
+
+/** One round of EASY for one stage. */
+function Easy({ stage, close }: { stage: EasyStage; close: CloseSheet }) {
+  const c = useWonder();
+  const e = EASY.find(x => x.stage === stage) ?? EASY[0];
+  const [leap, index] = typeof stage === 'number' ? [stage, leapArt[stage].easyTop] : EASY_ART[stage];
+  return (
+    <>
+      <SheetHead
+        art={<GameArt leap={leap} index={index} width={118} height={79} />}
+        eyebrow={'EASY · ' + e.name}
+        title={e.title}
+      />
+      <View style={{ gap: 12 }}>
+        <Part small title={e.milk ? 'E · Bú' : 'E · Ăn hoặc bú'} text={e.eat} />
+        <Part small title="A · Chơi khi bé còn tỉnh" text={e.play} color={c.teal} />
+        <Part small title="S · Ngủ khi bé buồn ngủ" text={e.sleep} />
+        <Part small title="Y · Thời gian cho mẹ" text={e.you} />
+      </View>
+      <View style={{ borderRadius: 20, paddingHorizontal: 12, paddingVertical: 12, backgroundColor: c.lilac }}>
+        <Txt style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: c.violet }}>
+          Đây là ví dụ cho ban ngày. Bé đói thì cho ăn, buồn ngủ thì bỏ qua phần chơi.
+        </Txt>
+      </View>
+      <Action onPress={() => close()}>Đã hiểu</Action>
     </>
   );
 }
@@ -162,7 +261,7 @@ function Week({ close }: { close: CloseSheet }) {
         <Tip {...a} bg={c.mint} color={c.teal} />
         <Tip {...b} bg={c.dark ? c.peach : '#FFF0E6'} color={c.dark ? '#FFC9A8' : '#9A4320'} />
       </View>
-      <Link onPress={() => close(() => ctx.setTab('leap', 'calendar'))}>Xem lịch 10 Leap của bé</Link>
+      <Link onPress={() => close(() => ctx.setTab('leap', 'today'))}>Xem chi tiết ngày đó</Link>
     </>
   );
 }
@@ -233,7 +332,7 @@ export function GameCards({ leap, place, play }: { leap: Leap; place: keyof type
               opacity: pressed ? 0.75 : 1,
             })}
           >
-            <GameArt leap={leap.n} index={i} width={k.art[0]} height={k.art[1]} radius={place === 'sheet' ? 14 : 18} />
+            <GameArt leap={leap.n} index={i} width={k.art[0]} height={k.art[1]} />
             <View style={{ flex: 1, gap: 4 }}>
               <Txt style={{ fontSize: k.title, lineHeight: 22, fontWeight: '700', color: c.text }}>{g.title}</Txt>
               <Txt style={{ fontSize: k.desc, lineHeight: 20, color: c.muted }}>{tag + g.desc}</Txt>

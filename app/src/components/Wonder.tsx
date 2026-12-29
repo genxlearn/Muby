@@ -69,24 +69,19 @@ export const FlowerPattern = React.memo(function FlowerPattern() {
 
 // Figma image transforms for the six scenes and nine objects. Keep one shared
 // source per sheet and clip at the display size instead of mounting a renderer.
-export function Picture({
-  index,
-  size,
-  toy = false,
-  plain = false,
-}: {
-  index: number;
-  size: number;
-  toy?: boolean;
-  /** Already on a light disc, so dark mode needs no disc of its own. */
-  plain?: boolean;
-}) {
+export function Picture({ index, size, toy = false }: { index: number; size: number; toy?: boolean }) {
   const { dark } = useWonder();
   const x = toy ? index % 3 : [0, 1, 2, 0, 0.936, 1.959][index];
   const art = (
     <View
       pointerEvents="none"
-      style={{ width: size, height: size, overflow: 'hidden', alignSelf: 'center', mixBlendMode: 'multiply' }}
+      style={{
+        width: size,
+        height: size,
+        overflow: 'hidden',
+        alignSelf: 'center',
+        mixBlendMode: toy ? undefined : 'multiply',
+      }}
     >
       <Image
         accessible={false}
@@ -103,8 +98,8 @@ export function Picture({
       />
     </View>
   );
-  if (!dark || plain) return art;
-  /* The floor shadow is painted into the pictures on near-white. Only a
+  if (!dark || toy) return art;
+  /* The floor shadow is painted into the scenes on near-white. Only a
      multiply turns that into a shadow on the cream disc; laid on normally it
      shows as a pale grey patch under the feet. The disc is a parent of its
      own so the picture multiplies with the cream, never with the dark page. */
@@ -139,20 +134,9 @@ const FEELINGS: Record<Feeling, readonly [number, number, number, number]> = {
   done: [0.328, 0.66933, 0.492, 0.504],
 };
 export function Baby({ feeling, size }: { feeling: Feeling; size: number }) {
-  const { dark } = useWonder();
   const [w, x, h, y] = FEELINGS[feeling];
-  /* Smaller inside the dark mode disc, so its edge does not cut the hair. */
-  const art = (
-    <View
-      pointerEvents="none"
-      style={{
-        width: size,
-        height: size,
-        alignSelf: 'center',
-        overflow: 'hidden',
-        transform: dark ? [{ scale: 0.88 }] : undefined,
-      }}
-    >
+  return (
+    <View pointerEvents="none" style={{ width: size, height: size, alignSelf: 'center', overflow: 'hidden' }}>
       <Image
         accessible={false}
         source={require('../../assets/wonder/feelings.png')}
@@ -160,22 +144,6 @@ export function Baby({ feeling, size }: { feeling: Feeling; size: number }) {
         fadeDuration={0}
         style={{ position: 'absolute', width: size / w, height: size / h, left: (-x * size) / w, top: (-y * size) / h }}
       />
-    </View>
-  );
-  if (!dark) return art;
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        width: size,
-        height: size,
-        alignSelf: 'center',
-        overflow: 'hidden',
-        borderRadius: size * 0.48,
-        backgroundColor: '#FFF1DE',
-      }}
-    >
-      {art}
     </View>
   );
 }
@@ -602,7 +570,7 @@ export function HeroArt({ toy, art, children }: { toy?: number; art?: ArtName; c
             backgroundColor: c.dark ? '#FFF1DE' : '#F5F5F5',
           }}
         >
-          {children ?? (art ? <Art name={art} size={130} /> : toy != null && <Picture toy index={toy} size={118} plain />)}
+          {children ?? (art ? <Art name={art} size={130} /> : toy != null && <Picture toy index={toy} size={118} />)}
         </View>
       </View>
     </View>
