@@ -1,6 +1,6 @@
 /* Tiện ích, Thông báo, Cài đặt and every page behind them. */
 import React, { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { FlowerKind } from '../components/Flower';
 import { Dialog, Ic, Sheet } from '../components';
 import { GameArt } from '../components/GameArt';
@@ -37,6 +37,10 @@ import { DateSheet, dueProblem, DUE_WINDOW, FieldBox, GENDERS, NameSheet, PinkPi
 import { ActiveTimer } from './WonderWeek';
 
 type Stack = Exclude<Route['stack'], null>;
+
+/** The App Store's own review form. Muby is sold in Vietnam only, so a link
+ *  without the country gives a 404. */
+const REVIEW_URL = 'https://apps.apple.com/vn/app/id6844614621?action=write-review';
 
 /** "Về …" links: step back when that page is where she came from, so it is
  *  not left twice on the way out. */
@@ -436,8 +440,12 @@ export function OptionsScreen() {
         sub="Quyền riêng tư của mẹ và bé"
         onPress={() => ctx.go('terms')}
       />
-      {/* "Đánh giá Muby" is drawn here. It comes back, with a link to the
-          review form, once Muby is on the App Store. */}
+      <Row
+        icon="heart"
+        title="Đánh giá Muby"
+        sub="Chỉ có trên App Store"
+        onPress={() => void Linking.openURL(REVIEW_URL).catch(() => ctx.toast('Chưa mở được App Store. Mẹ thử lại nhé.'))}
+      />
       <Row
         icon="me"
         tone="red"
