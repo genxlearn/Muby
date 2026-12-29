@@ -23,7 +23,7 @@ export interface Leap {
 
 export const LEAPS: Leap[] = [
   {
-    n: 1, world: 'Nghe giọng quen', fullName: 'Bé chú ý hơn đến giọng mẹ', wk: 5, range: [4.5, 5.5],
+    n: 1, world: 'Cảm nhận rõ hơn', fullName: 'Bé chú ý hơn đến giọng mẹ', wk: 5, range: [4.5, 5.5],
     skill: 'Nghe tiếng mẹ khi thay áo',
     desc: 'Khi mẹ gọi, bé có thể ngừng khua tay một lúc hoặc quay mặt về phía mẹ.',
     play: 'Lúc thay áo, mẹ ghé mặt gần con, nói khẽ “Mẹ đây” rồi chờ. Nếu con nhìn mẹ, cười đáp. Con quay đi thì để con nghỉ.',
@@ -49,7 +49,7 @@ export const LEAPS: Leap[] = [
     learned: ['Nhìn đồ chơi', 'Nắm tay mẹ', 'Nghe giọng mẹ'],
   },
   {
-    n: 2, world: 'Nhận ra nhịp quen', fullName: 'Bé nhận ra những gì lặp lại', wk: 8, range: [7.5, 9.5],
+    n: 2, world: 'Khám phá đôi tay', fullName: 'Bé nhận ra những gì lặp lại', wk: 8, range: [7.5, 9.5],
     skill: 'Nhìn tay mẹ xòe rồi nắm',
     desc: 'Bé có thể nhìn mãi bàn tay mình khi các ngón tay cứ xòe ra rồi nắm lại.',
     play: 'Khi bé nhìn tay mẹ, mẹ xòe rồi nắm tay hai lần. Dừng lại. Nếu bé vẫn nhìn, lặp lại chậm hơn. Bé quay đi thì dừng.',
@@ -83,7 +83,7 @@ export const LEAPS: Leap[] = [
     learned: ['Nhìn mặt mẹ', 'Ngắm sọc', 'Ê a đáp lại'],
   },
   {
-    n: 3, world: 'Dõi theo chuyển động', fullName: 'Bé nhìn theo vật đang di chuyển', wk: 12, range: [11.5, 12.5],
+    n: 3, world: 'Cử động mềm mại', fullName: 'Bé nhìn theo vật đang di chuyển', wk: 12, range: [11.5, 12.5],
     skill: 'Nhìn theo đồ chơi',
     desc: 'Khi mẹ đưa món đồ chơi từ trái sang phải, bé có thể từ từ quay đầu nhìn theo.',
     play: 'Đưa thú vải ra trước mặt bé. Khi con nhìn, dịch thú chậm sang trái. Nếu bé mất dấu, đưa thú về giữa và chờ con nhìn lại.',
@@ -109,7 +109,7 @@ export const LEAPS: Leap[] = [
     learned: ['Ngẩng nhìn mẹ', 'Dõi theo mẹ', 'Tìm tiếng động'],
   },
   {
-    n: 4, world: 'Đoán bước tiếp theo', fullName: 'Bé đoán được việc sắp xảy ra', wk: 19, range: [14.5, 19.5],
+    n: 4, world: 'Nối các cử chỉ với nhau', fullName: 'Bé đoán được việc sắp xảy ra', wk: 19, range: [14.5, 19.5],
     skill: 'Chờ mẹ mở tay khi chơi ú òa',
     desc: 'Mẹ vừa che mặt, bé đã nhìn chằm chằm vào tay mẹ. Có thể bé đang chờ mẹ mở tay và nói “òa”.',
     play: 'Mẹ che mắt mình, mở tay và nói khẽ “Òa!”. Nếu bé cười, thử lại chậm hơn. Nếu con giật mình, để con nhìn rõ mặt mẹ.',
@@ -135,7 +135,7 @@ export const LEAPS: Leap[] = [
     learned: ['Chờ mẹ hé tay', 'Nhìn đồ rơi', 'Đợi vỗ tay'],
   },
   {
-    n: 5, world: 'Nhận ra khoảng cách', fullName: 'Bé nhận ra đồ ở gần hay xa', wk: 26, range: [22.5, 26.5],
+    n: 5, world: 'Biết mẹ có thể đi xa', fullName: 'Bé nhận ra đồ ở gần hay xa', wk: 26, range: [22.5, 26.5],
     skill: 'Với lấy quả bóng vừa lăn xa',
     desc: 'Bé với được quả bóng cạnh tay. Khi bóng lăn xa, bé có thể nhìn theo rồi quay sang mẹ.',
     play: 'Khi con nằm chơi trên thảm, đặt bóng mềm lớn sát tay con. Lăn bóng xa một chút. Nếu bé với hụt, lăn bóng về phía con.',
@@ -161,7 +161,7 @@ export const LEAPS: Leap[] = [
     learned: ['Tìm mẹ', 'Với chạm áo', 'Nhìn theo gấu'],
   },
   {
-    n: 6, world: 'Tìm đồ giống nhau', fullName: 'Bé nhận ra những món giống nhau', wk: 37, range: [33.5, 37.5],
+    n: 6, world: 'Nhận ra đồ cùng loại', fullName: 'Bé nhận ra những món giống nhau', wk: 37, range: [33.5, 37.5],
     skill: 'Đẩy bóng và khối vuông',
     desc: 'Hai quả bóng khác màu vẫn lăn được. Bé có thể thử đẩy cả hai rồi đẩy cả khối gỗ để xem có lăn không.',
     play: 'Mẹ lăn một quả bóng lớn, rồi đặt quả khác màu cạnh tay bé. Nếu con chỉ cầm, mẹ đẩy nhẹ quả thứ hai cho con thấy nó cũng lăn.',
@@ -187,7 +187,7 @@ export const LEAPS: Leap[] = [
     learned: ['Nhìn bóng lăn', 'Tìm hình', 'Để ý đôi tất'],
   },
   {
-    n: 7, world: 'Làm theo từng bước', fullName: 'Bé làm hai việc theo thứ tự', wk: 46, range: [41.5, 46.5],
+    n: 7, world: 'Biết việc nào làm trước', fullName: 'Bé làm hai việc theo thứ tự', wk: 46, range: [41.5, 46.5],
     skill: 'Mở hộp rồi lấy bóng',
     desc: 'Bé có thể mở hộp, lấy bóng ra rồi bỏ lại vào hộp. Lần sau, bé thử làm lại theo đúng thứ tự đó.',
     play: 'Mẹ mở nắp hộp, lấy khối gỗ lớn ra rồi cất lại. Đưa hộp cho bé. Nếu con chỉ mở nắp, mẹ nghiêng hộp để con lấy khối gỗ.',
@@ -213,7 +213,7 @@ export const LEAPS: Leap[] = [
     learned: ['Đẩy đổ tháp', 'Vẫy tay', 'Thả vào giỏ'],
   },
   {
-    n: 8, world: 'Tìm cách lấy đồ', fullName: 'Bé thử nhiều cách để lấy đồ chơi', wk: 55, range: [50.5, 55.5],
+    n: 8, world: 'Tập làm việc nhà', fullName: 'Bé thử nhiều cách để lấy đồ chơi', wk: 55, range: [50.5, 55.5],
     skill: 'Tự mở hộp hoặc nhờ mẹ mở',
     desc: 'Bóng nằm trong hộp. Bé có thể tự nhấc nắp, lật hộp hoặc đưa hộp cho mẹ nhờ mở.',
     play: 'Để bóng lớn trong hộp nhựa, đặt lệch nắp. Nếu bé kéo cả hộp mà nắp vẫn kẹt, mẹ giữ đáy hộp cho con nhấc nắp lên.',
@@ -242,7 +242,7 @@ export const LEAPS: Leap[] = [
     learned: ['Tự mở hộp', 'Chỉ tay nhờ mẹ', 'Cất đồ theo mẹ'],
   },
   {
-    n: 9, world: 'Thử phản ứng của mẹ', fullName: 'Bé thử xem mẹ phản ứng ra sao', wk: 64, range: [59.5, 64.5],
+    n: 9, world: 'Tính trước một bước', fullName: 'Bé thử xem mẹ phản ứng ra sao', wk: 64, range: [59.5, 64.5],
     skill: 'Thử ném bóng thay cho sách',
     desc: 'Mẹ nhắc bé để cốc trên bàn. Bé đẩy cốc ra mép bàn rồi nhìn mẹ xem mẹ có nhắc lại không.',
     play: 'Bé đẩy cốc ra mép bàn? Mẹ chặn cốc, chỉ vào giữa bàn và nói “Cốc để ở đây”. Khi bé đặt lại, mẹ nói “Đúng chỗ rồi”.',
@@ -268,7 +268,7 @@ export const LEAPS: Leap[] = [
     learned: ['Đẩy bóng', 'Cho gấu uống', 'Lau theo mẹ'],
   },
   {
-    n: 10, world: 'Nhận ra sở thích riêng', fullName: 'Bé nhận ra mỗi người thích một món', wk: 75, range: [70.5, 79.5],
+    n: 10, world: 'Phân biệt con và mẹ', fullName: 'Bé nhận ra mỗi người thích một món', wk: 75, range: [70.5, 79.5],
     skill: 'Chọn đồ cho mình và cho mẹ',
     desc: 'Bé chọn bóng cho mình nhưng mang sách cho bố vì bố thường đọc sách với bé.',
     play: 'Đặt sách và bóng trước mặt con. Mẹ nói “Mẹ thích sách. Con thích gì?”. Nếu bé chạm vào bóng, lăn bóng về phía bé.',

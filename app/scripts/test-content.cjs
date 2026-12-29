@@ -138,12 +138,16 @@ checkSchedule().catch(e => {
 
 // Figma 3.3: the same week and phase must be shown on Home and both calendars.
 const { calendar, dayAt, dateAt, dateRange, firstDay, forecast, leapDays, nextLabel, phaseAt } = load('./leapCalendar');
-const { leapGuide } = load('./leapGuide');
+const { leapGuide, seeDoctor } = load('./leapGuide');
 assert.equal(calendar.length, 79);
 assert.equal(leapGuide.length, LEAPS.length);
 assert.equal(new Set(leapGuide.map(a => a.title)).size, 10);
+assert.match(seeDoctor.text + seeDoctor.urgent, /38°C.*cấp cứu/);
 for (const entry of leapGuide) {
-  for (const key of ['title', 'story', 'learning', 'action']) assert.ok(entry[key]?.trim());
+  for (const key of ['title', 'story', 'when', 'learning', 'action']) assert.ok(entry[key]?.trim());
+  assert.equal(new Set(entry.signs).size, 3);
+  assert.ok(!entry.note || entry.note.every(t => t.trim()));
+  assert.doesNotMatch(JSON.stringify(entry), /—|\*\*/);
   assert.match(entry.cdc[1], /^https:\/\/www\.cdc\.gov\//);
 }
 const sample = new Date(2026, 11, 19, 10);

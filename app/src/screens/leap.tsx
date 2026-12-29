@@ -20,7 +20,7 @@ import { GameTip } from './WonderWeek';
 import { Open, PageSheets, Sources } from './sheets';
 import { LeapCalendar } from './LeapCalendar';
 import { leapArt, restArt } from '../data/leapArt';
-import { leapGuide } from '../data/leapGuide';
+import { leapGuide, seeDoctor } from '../data/leapGuide';
 import { SKILLS } from '../data/skills';
 import { leapToday } from '../data/today';
 import * as D from '../data/sampleData';
@@ -130,7 +130,7 @@ function Today() {
   return (
     <>
       <View style={{ paddingBottom: 2 }}>
-        <Art name={scene} size={160} disc />
+        <Art name={scene} size={160} />
       </View>
       <View style={{ gap: 8, borderRadius: 24, backgroundColor: c.card, padding: 16 }}>
         <Eyebrow>{w.eyebrow}</Eyebrow>
@@ -162,7 +162,11 @@ function Guide() {
   const ctx = useApp();
   return (
     <>
-      <Copy small color={c.muted}>Chọn một Leap để đọc về giai đoạn đó.</Copy>
+      <View style={{ paddingHorizontal: 2, paddingBottom: 4 }}>
+        <Txt style={{ fontSize: 15, lineHeight: 21, color: c.muted }}>
+          Chạm vào một Leap để xem khi nào bé dễ quấy, vì sao, và mẹ có thể làm gì.
+        </Txt>
+      </View>
       {D.LEAPS.map(l => {
         const current = state.status === 'in-leap' && state.leap.n === l.n;
         const color = current ? '#FFFFFF' : c.violet;
@@ -208,7 +212,21 @@ function Guide() {
           </Pressable>
         );
       })}
+      <View style={{ marginTop: 8, padding: 14, borderRadius: 20, backgroundColor: c.lilac }}>
+        <Txt style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: c.violet }}>
+          Số tuần tính từ ngày dự sinh. Bé có thể sớm hoặc muộn hơn 1 đến 2 tuần.
+        </Txt>
+      </View>
     </>
+  );
+}
+
+/** A heading inside an article or one of its boxes. */
+function Subhead({ children, size = 17, color }: { children: string; size?: 17 | 18; color: string }) {
+  return (
+    <Txt accessibilityRole="header" style={{ fontSize: size, lineHeight: size + 7, fontWeight: '700', color }}>
+      {children}
+    </Txt>
   );
 }
 
@@ -223,40 +241,70 @@ export function LeapArticle() {
     <WonderPage
       title={'Leap ' + n}
       sky={SKIES[(n - 1) % 3]}
-      gap={12}
-      inset={18}
+      gap={20}
+      inset={22}
       hero={<HeroScene name={leapArt[n].read} size={108} />}
     >
-      <Eyebrow>{D.weekRange(l.range).toUpperCase()}  ·  MỐC THAM KHẢO</Eyebrow>
-      <Heading>{article.title}</Heading>
-      <Copy>{article.story}</Copy>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginVertical: -8 }}>
-        <Txt accessibilityRole="header" style={{ fontSize: 18, fontWeight: '700', color: c.brown }}>
-          Bé đang học gì?
-        </Txt>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={'Xem 3 kỹ năng ở Leap ' + n}
-          onPress={() => ctx.go('skills', n)}
-          style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, opacity: pressed ? 0.6 : 1 })}
-        >
-          <Txt style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>Xem 3 kỹ năng</Txt>
-          <Ic name="chevron" size={16} color={c.accent} />
-        </Pressable>
+      <View style={{ gap: 12 }}>
+        <View style={{ gap: 6 }}>
+          <Eyebrow>{D.weekRange(l.range).toUpperCase()}  ·  MỐC THAM KHẢO</Eyebrow>
+          <Heading>{article.title}</Heading>
+        </View>
+        <Copy>{article.story}</Copy>
       </View>
-      <Copy>{article.learning}</Copy>
-      <View style={{ padding: 15, gap: 8, backgroundColor: c.mint, borderRadius: 19 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+      <View style={{ gap: 6 }}>
+        <Subhead size={18} color={c.brown}>Khi nào</Subhead>
+        <Copy>{article.when}</Copy>
+      </View>
+      <View style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: c.lilac }}>
+        <Subhead color={c.violet}>Mẹ có thể thấy</Subhead>
+        {article.signs.map(sign => (
+          <View key={sign} style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, marginTop: 8, backgroundColor: c.violet }} />
+            <Txt style={{ flex: 1, fontSize: 16, lineHeight: 22, color: c.brown }}>{sign}</Txt>
+          </View>
+        ))}
+      </View>
+      <View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginTop: -10, marginBottom: -2 }}>
+          <Subhead size={18} color={c.brown}>Bé đang học gì?</Subhead>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={'Xem 3 kỹ năng ở Leap ' + n}
+            onPress={() => ctx.go('skills', n)}
+            style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, opacity: pressed ? 0.6 : 1 })}
+          >
+            <Txt style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>Xem 3 kỹ năng</Txt>
+            <Ic name="chevron" size={16} color={c.accent} />
+          </Pressable>
+        </View>
+        <Copy>{article.learning}</Copy>
+      </View>
+      <View style={{ padding: 16, paddingTop: 14, gap: 8, backgroundColor: c.mint, borderRadius: 20 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ic name="spark" size={19} color={c.violet} />
           <Txt style={{ fontSize: 16, fontWeight: '700', color: c.teal }}>Mẹ thử hôm nay</Txt>
         </View>
         <Txt style={{ fontSize: 15, lineHeight: 21.5, color: c.brown }}>{article.action}</Txt>
       </View>
-      <Action onPress={() => ctx.go('games', n)}>Chọn trò ở Leap {n}</Action>
-      <SoftButton wide tone="violet" onPress={() => setSheet({ kind: 'easy', stage: n })}>
-        {'Áp dụng EASY ở Leap ' + n}
-      </SoftButton>
-      <Link onPress={() => ctx.go('leapdetail', n)}>{'Xem thêm ví dụ ở Leap ' + n}</Link>
+      {article.note && (
+        <View style={{ gap: 6 }}>
+          <Subhead color={c.violet}>{article.note[0]}</Subhead>
+          <Copy>{article.note[1]}</Copy>
+        </View>
+      )}
+      <View style={{ gap: 4 }}>
+        <Action onPress={() => ctx.go('games', n)}>Chọn trò ở Leap {n}</Action>
+        <SoftButton wide tone="violet" onPress={() => setSheet({ kind: 'easy', stage: n })}>
+          {'Áp dụng EASY ở Leap ' + n}
+        </SoftButton>
+        <Link onPress={() => ctx.go('leapdetail', n)}>{'Xem thêm ví dụ ở Leap ' + n}</Link>
+      </View>
+      <View style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: c.pink }}>
+        <Subhead color={c.accent}>{seeDoctor.title}</Subhead>
+        <Txt style={{ fontSize: 15, lineHeight: 21, color: c.brown }}>{seeDoctor.text}</Txt>
+        <Txt style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: c.accent }}>{seeDoctor.urgent}</Txt>
+      </View>
       <Sources links={[['Nguồn về Leap ' + n, 'https://thewonderweeks.com/leaps/leap-' + n + '/'], article.cdc]} />
       <PageSheets open={sheet} onClose={() => setSheet(null)} />
     </WonderPage>

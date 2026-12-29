@@ -33,7 +33,7 @@ export const leapArt: Record<number, LeapArt> = {
   2: {
     signs: ['frown', 'wants-up', 'cover-ears'],
     sheets: ['rattle', 'cuddle', 'cover-ears'],
-    today: 'rattle', skillsTop: 0, easyTop: 2, detail: 'hands', read: 'sing', article: 'sing',
+    today: 'rattle', skillsTop: 0, easyTop: 2, detail: 'hands', read: 'hands', article: 'sing',
   },
   3: {
     signs: ['follow-ball', 'yawn', 'sing'],
@@ -59,7 +59,7 @@ export const leapArt: Record<number, LeapArt> = {
     signs: ['hug-leg', 'frown', 'sleeve'],
     sheets: ['mum-leaves', 'point-ball', 'sleeve'],
     skills: ['box', 'point-ball', 'tidy-together'],
-    today: 'mum-leaves', skillsTop: 0, easyTop: 0, detail: 'open-box', read: 'open-box', article: 'open-box',
+    today: 'mum-leaves', skillsTop: 0, easyTop: 0, detail: 'open-box', read: 'wipe', article: 'open-box',
   },
   9: {
     signs: ['cup-edge', 'stack', 'frown'],

@@ -107,7 +107,7 @@ export function leapToday(s: BabyState, today = new Date()) {
     8: {
       title: 'Bé có thể muốn mẹ ở gần',
       body: 'Trước khi rời phòng, mẹ nói “Mẹ đi lấy khăn”. Nhờ người bé quen ngồi cùng con. Khi về, cho bé xem khăn.',
-      row: ['Bé muốn tự mở hộp', 'Mẹ giữ đáy hộp để con tự nhấc nắp.'],
+      row: [leapGuide[7].title, 'Xem 3 kỹ năng ở Leap 8.'],
     },
   };
   const words = drawn[n] ?? {
