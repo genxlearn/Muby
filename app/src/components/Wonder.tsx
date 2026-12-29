@@ -158,27 +158,12 @@ export function HeroBaby({ feeling }: { feeling: Feeling }) {
   );
 }
 
-/** One drawing of mother and baby. In the dark frames the large ones sit on a
- *  cream disc, a little smaller so its edge does not cut into them. */
-export function Art({ name, size, disc }: { name: ArtName; size: number; disc?: boolean }) {
-  const { dark } = useWonder();
-  const on = disc && dark;
-  const art = on ? size * 0.84 : size;
+/** One drawing of mother and baby, straight on the page in light and dark.
+ *  The files carry no near-white haze: it showed as a glow on dark pages. */
+export function Art({ name, size }: { name: ArtName; size: number }) {
   return (
-    <View
-      pointerEvents="none"
-      style={{
-        width: size,
-        height: size,
-        alignSelf: 'center',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: on ? 'hidden' : undefined,
-        borderRadius: on ? size / 2 : undefined,
-        backgroundColor: on ? '#FFF1DE' : undefined,
-      }}
-    >
-      <Image accessible={false} source={ART[name]} resizeMode="contain" fadeDuration={0} style={{ width: art, height: art }} />
+    <View pointerEvents="none" style={{ width: size, height: size, alignSelf: 'center' }}>
+      <Image accessible={false} source={ART[name]} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size }} />
     </View>
   );
 }
@@ -537,42 +522,20 @@ export function Row({
   );
 }
 
-/** Figma's header artwork: an object or a drawing on a white disc, with
- *  three 3D flowers around it. */
-export function HeroArt({ toy, art, children }: { toy?: number; art?: ArtName; children?: React.ReactNode }) {
-  const c = useWonder();
+/** Figma's header artwork: an object or a drawing with three 3D flowers
+ *  around it. `small` is the diary's shorter header. */
+export function HeroArt({ toy, art, small = false }: { toy?: number; art?: ArtName; small?: boolean }) {
+  const size = small ? 90 : 130;
   return (
-    <View style={{ height: 192, alignItems: 'center', paddingTop: 14 }}>
-      <Decor items={[['gold', '13%', 50, 34], ['rose', '79%', 94, 29], ['mint', '20%', 150, 20]]} />
-      <View
-        style={{
-          width: 156,
-          height: 156,
-          borderRadius: 78,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: c.dark ? '#FFF1DE' : '#F5F5F5',
-          shadowColor: '#7A4A3A',
-          shadowOpacity: 0.1,
-          shadowRadius: 14,
-          shadowOffset: { width: 0, height: 5 },
-        }}
-      >
-        {/* The square picture is wider than the disc across its corners. */}
-        <View
-          style={{
-            width: 156,
-            height: 156,
-            borderRadius: 78,
-            overflow: 'hidden',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: c.dark ? '#FFF1DE' : '#F5F5F5',
-          }}
-        >
-          {children ?? (art ? <Art name={art} size={130} /> : toy != null && <Picture toy index={toy} size={118} />)}
-        </View>
-      </View>
+    <View style={{ height: small ? 120 : 192, alignItems: 'center', paddingTop: small ? 16 : 28 }}>
+      <Decor
+        items={[
+          ['gold', '13%', 50, 34],
+          ['rose', '79%', 94, 29],
+          ...(small ? [] : [['mint', '20%', 145, 20] as [FlowerKind, `${number}%`, number, number]]),
+        ]}
+      />
+      {art ? <Art name={art} size={size} /> : toy != null && <Picture toy index={toy} size={size} />}
     </View>
   );
 }
@@ -668,7 +631,7 @@ export function HeroScene({ name, size = 183 }: { name: ArtName; size?: 183 | 15
               : [['gold', '17%', 26, 33], ['mint', '72%', 62, 24]]
         }
       />
-      <Art name={name} size={size} disc />
+      <Art name={name} size={size} />
     </View>
   );
 }

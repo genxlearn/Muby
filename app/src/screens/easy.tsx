@@ -25,7 +25,7 @@ export function EasyScreen() {
     <WonderPage
       title="Ăn, chơi và ngủ"
       sky={SKY}
-      hero={<Art name="routine" size={144} disc />}
+      hero={<Art name="routine" size={144} />}
       inset={24}
       gap={8}
       footer={<Action onPress={() => ctx.go('easystages')}>Xem EASY theo giai đoạn</Action>}

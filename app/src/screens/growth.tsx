@@ -71,7 +71,7 @@ export function MeasuresOverview() {
             </Copy>
           </View>
           <View style={{ paddingRight: 10 }}>
-            <Art name="measuring" size={140} disc />
+            <Art name="measuring" size={140} />
           </View>
         </View>
       }

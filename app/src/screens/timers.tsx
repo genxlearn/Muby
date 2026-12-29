@@ -11,7 +11,7 @@
    never costs her the time she has just counted.
    ============================================================ */
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Ic } from '../components';
 import {
   Action,
@@ -38,6 +38,7 @@ const MIN = 60 * 1000;
 /* ---------- Đếm giờ bú mẹ ---------- */
 function SideCard({ side, last, onStart }: { side: Side; last: boolean; onStart: () => void }) {
   const c = useWonder();
+  const { fontScale } = useWindowDimensions();
   const left = side === 'left';
   const name = left ? 'Trái' : 'Phải';
   const ink = left ? c.accent : c.violet;
@@ -49,6 +50,8 @@ function SideCard({ side, last, onStart }: { side: Side; last: boolean; onStart:
       style={({ pressed }) => ({
         flex: 1,
         minHeight: 176,
+        /* Clears the "Lần trước" label, which grows with her text size. */
+        paddingVertical: 18 * fontScale + 4,
         borderRadius: 30,
         alignItems: 'center',
         justifyContent: 'center',

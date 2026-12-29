@@ -275,7 +275,7 @@ export function ToolsScreen() {
           <Decor items={TOOL_FLOWERS} />
           {/* A sleep clock adds a row; the smaller basket keeps the last one
               above the tab bar. */}
-          <Art name="care-basket" size={asleep ? 64 : 140} disc />
+          <Art name="care-basket" size={asleep ? 64 : 140} />
         </View>
       }
     >
@@ -444,7 +444,7 @@ export function OptionsScreen() {
         icon="heart"
         title="Đánh giá Muby"
         sub="Chỉ có trên App Store"
-        onPress={() => void Linking.openURL(REVIEW_URL).catch(() => ctx.toast('Chưa mở được App Store. Mẹ thử lại nhé.'))}
+        onPress={() => ctx.go('about')}
       />
       <Row
         icon="me"
@@ -663,6 +663,7 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
 
 /* ---------- Về Muby ---------- */
 export function AboutScreen() {
+  const ctx = useApp();
   const goBackTo = useReturn();
   return (
     <WonderPage
@@ -671,7 +672,16 @@ export function AboutScreen() {
       hero={<HeroScene name="cuddle" />}
       inset={32}
       gap={16}
-      footer={<Action onPress={() => goBackTo('settings')}>Về cài đặt</Action>}
+      footer={
+        <>
+          <Action
+            onPress={() => void Linking.openURL(REVIEW_URL).catch(() => ctx.toast('Chưa mở được App Store. Mẹ thử lại nhé.'))}
+          >
+            Đánh giá trên App Store
+          </Action>
+          <Link onPress={() => goBackTo('settings')}>Về cài đặt</Link>
+        </>
+      }
     >
       <View style={{ alignItems: 'center' }}>
         <AppTile size={72} />
@@ -679,7 +689,7 @@ export function AboutScreen() {
       <Heading center size={32}>
         Muby
       </Heading>
-      <Copy center>Mẹ có thể đánh giá Muby khi ứng dụng có trên App Store.</Copy>
+      <Copy center>Mẹ có thể đánh giá Muby trên App Store.</Copy>
     </WonderPage>
   );
 }

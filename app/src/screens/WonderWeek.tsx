@@ -319,7 +319,7 @@ export function WeekHome() {
                   }
                 />
               )}
-              {now ? <Baby feeling={l.n <= 5 ? 'crying' : 'angry'} size={size} /> : first ? <Art name="listen" size={size} disc /> : <Picture size={size} index={2} />}
+              {now ? <Baby feeling={l.n <= 5 ? 'crying' : 'angry'} size={size} /> : first ? <Art name="listen" size={size} /> : <Picture size={size} index={2} />}
             </View>
           </View>
         )

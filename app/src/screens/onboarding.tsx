@@ -354,7 +354,7 @@ function BabyForm({
           <View style={{ flex: 1 }}>
             <Heading>{'Tạo lịch Leap\ncho bé'}</Heading>
           </View>
-          <Art name="calendar" size={106} disc />
+          <Art name="calendar" size={106} />
         </View>
       }
       inset={26}

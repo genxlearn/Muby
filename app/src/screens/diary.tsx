@@ -82,7 +82,7 @@ export function HistoryScreen() {
     .filter(g => g.items.length);
   return (
     <View style={{ flex: 1 }}>
-      <WonderPage title="Nhật ký" sky={['#FFE1D7', '#FFF0D4']} hero={<HeroArt toy={5} />} inset={28} gap={12}>
+      <WonderPage title="Nhật ký" sky={['#FFE1D7', '#FFF0D4']} hero={<HeroArt toy={5} small />} inset={28} gap={12}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 }}>
           <Heading size={21}>7 ngày qua</Heading>
           {day && (
