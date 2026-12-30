@@ -1,6 +1,7 @@
 /* The words an entry is stored and shown with. Kept free of React so the
    diary, the forms and the confirmation page cannot drift apart. */
 
+const MIN = 60 * 1000;
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** 13 → "13 phút", 65 → "1 giờ 5 phút". */
@@ -97,6 +98,61 @@ export function feedText(kind: string, minutes: number, side: BreastSide | null,
  *  "Bú bình · 20 phút" or "Ăn dặm · 15 phút". */
 export const feedKind = (detail: string): string => detail.match(/^([^·]+?) · /)?.[1] ?? 'Bú mẹ';
 
+export const MEALS = ['Ít', 'Vừa', 'Nhiều'] as const;
+/** "Ăn dặm · Vừa". Older meals were timed: "Ăn dặm · 15 phút". */
+export const mealOf = (detail: string): (typeof MEALS)[number] | null =>
+  MEALS.find(m => detail === 'Ăn dặm · ' + m) ?? null;
+
+/** An entry as the diary shows it. */
+interface Entry extends Feed {
+  type: string;
+  label: string;
+  at: number;
+  note?: string;
+}
+
+/** The figure that goes with an entry: "100 ml", "Trái · 10 phút". */
+export function amountOf(e: Entry): string {
+  if (e.type !== 'feed') return '';
+  if (mlOf(e.detail) != null) return e.detail;
+  const rest = e.detail.startsWith(feedKind(e.detail) + ' · ') ? e.detail.slice(feedKind(e.detail).length + 3) : e.detail;
+  return [rest, e.note].filter(Boolean).join(' · ');
+}
+
+/** The two lines of a row in the diary. */
+export function entryLines(e: Entry): [title: string, sub: string] {
+  switch (e.type) {
+    case 'feed':
+      return [mlOf(e.detail) != null ? 'Bú bình' : feedKind(e.detail), amountOf(e)];
+    case 'sleep': {
+      const minutes = e.minutes ?? minutesFrom(e.detail);
+      if (!minutes) return ['Ngủ', e.detail];
+      return ['Ngủ ' + durationText(minutes), timeAndDay(e.at, e.at) + ' đến ' + timeAndDay(e.at + minutes * MIN, e.at + minutes * MIN)];
+    }
+    case 'diaper':
+      return [e.detail === 'Cả hai' ? 'Tã ướt và bẩn' : diaperOf(e.detail), 'Thay tã'];
+    case 'mood':
+      return [e.detail, 'Tâm trạng'];
+    default:
+      return [e.label, e.detail];
+  }
+}
+
+/** A toy by its number, or a drawing by its name. */
+export function entryArt(e: Entry): number | 'smile' | 'listen' | 'frown' | 'nursing' {
+  if (e.type === 'mood') return ({ 'Vui vẻ': 'smile', 'Bình thường': 'listen', 'Khó chịu': 'frown' } as const)[moodOf(e.detail)];
+  if (e.type === 'feed') return mlOf(e.detail) == null && feedKind(e.detail) === 'Bú mẹ' ? 'nursing' : 0;
+  return ({ sleep: 1, diaper: 2, soothe: 3 } as Record<string, number>)[e.type] ?? 8;
+}
+
+/** "tã ướt" in "Đã ghi tã ướt lúc 9:41". */
+export function savedName(e: Entry): string {
+  if (e.type === 'feed') return ({ 'Bú bình': 'cữ bú bình', 'Ăn dặm': 'bữa ăn dặm' } as Record<string, string>)[entryLines(e)[0]] ?? 'cữ bú mẹ';
+  if (e.type === 'sleep') return 'giấc ngủ';
+  if (e.type === 'diaper') return entryLines(e)[0].toLowerCase();
+  return e.type === 'mood' ? 'tâm trạng ' + e.detail.toLowerCase() : 'lần ghi này';
+}
+
 /** "1 giờ 30": a tile has no room for the last word. */
 const shortDuration = (minutes: number) => durationText(minutes).replace(/( giờ \d+) phút$/, '$1');
 
@@ -108,29 +164,17 @@ export function timeAndDay(at: number, now = Date.now()): string {
   return day === 'Hôm nay' ? time : time + (day === 'Hôm qua' ? ' hôm qua' : ' ngày ' + day);
 }
 
-export interface DayTotals {
-  feeds?: { count: number; amount: string };
-  sleep?: string;
-  diapers?: number;
-}
-
-/** The three figures over one day of the diary. What did not happen that day
- *  is left out. A night's sleep belongs to the day it started. */
-export function dayTotals(items: readonly (Feed & { type: string })[]): DayTotals {
-  const feeds = items.filter(e => e.type === 'feed');
-  const sleeps = items.filter(e => e.type === 'sleep');
-  const minutes = (list: typeof items) => list.reduce((n, e) => n + (e.minutes ?? minutesFrom(e.detail) ?? 0), 0);
-  const ml = feeds.reduce((n, e) => n + (mlOf(e.detail) ?? 0), 0);
-  const slept = minutes(sleeps);
-  const fed = minutes(feeds);
+/** The three figures of one day, zeros included. A night's sleep belongs to
+ *  the day it started. */
+export function dayTotals(items: readonly Entry[]): { feeds: string; sleep: string; diapers: string } {
+  const slept = items.filter(e => e.type === 'sleep').reduce((n, e) => n + (e.minutes ?? minutesFrom(e.detail) ?? 0), 0);
   return {
-    feeds: feeds.length ? { count: feeds.length, amount: ml ? ml + ' ml' : fed ? shortDuration(fed) : '' } : undefined,
-    sleep: slept ? shortDuration(slept) : undefined,
-    diapers: items.filter(e => e.type === 'diaper').length || undefined,
+    feeds: items.filter(e => e.type === 'feed').length + ' cữ',
+    sleep: slept ? shortDuration(slept) : '0 giờ',
+    diapers: items.filter(e => e.type === 'diaper').length + ' lần',
   };
 }
 
-const MIN = 60 * 1000;
 const startOf = (at: number, days = 0) => {
   const d = new Date(at);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();

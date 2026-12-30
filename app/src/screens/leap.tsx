@@ -10,11 +10,13 @@ import {
   HeroScene,
   Row,
   Link,
+  Picture,
   SoftButton,
   WonderPage,
   useWonder,
 } from '../components/Wonder';
 import { Ic } from '../components';
+import { ArtRow, usePlain } from '../components/Plain';
 import { GameArt } from '../components/GameArt';
 import { GameTip } from './WonderWeek';
 import { Open, PageSheets, Sources } from './sheets';
@@ -76,7 +78,7 @@ export function LeapScreen() {
       }
       sky={section === 'guide' ? ['#EBE0FE', '#FFFDF9'] : ['#DBD4FD', '#F0E5F9']}
       inset={section === 'today' ? 0 : 9}
-      gap={section === 'guide' ? 4 : 8}
+      gap={8}
       hero={
         <View
           style={{
@@ -158,65 +160,57 @@ function Today() {
 
 function Guide() {
   const { state } = useBaby();
-  const c = useWonder();
+  const c = usePlain();
   const ctx = useApp();
   return (
     <>
-      <View style={{ paddingHorizontal: 2, paddingBottom: 4 }}>
-        <Txt style={{ fontSize: 15, lineHeight: 21, color: c.muted }}>
-          Chạm vào một Leap để xem khi nào bé dễ quấy, vì sao, và mẹ có thể làm gì.
+      <ArtRow
+        height={79}
+        tint={c.lilac}
+        art={<Picture toy index={5} size={50} />}
+        title="Bài đọc cho mẹ"
+        sub="Ăn, ngủ, chơi và theo dõi cân nặng"
+        onPress={() => ctx.go('library')}
+      />
+      <View style={{ gap: 6, paddingHorizontal: 2, paddingTop: 10, paddingBottom: 6 }}>
+        <Heading size={22}>Cẩm nang 10 Leap</Heading>
+        <Txt style={{ fontSize: 14, lineHeight: 20, color: c.muted }}>
+          Chạm vào một Leap để xem khi nào bé dễ quấy, vì sao và mẹ có thể làm gì.
         </Txt>
       </View>
       {D.LEAPS.map(l => {
         const current = state.status === 'in-leap' && state.leap.n === l.n;
-        const color = current ? '#FFFFFF' : c.violet;
+        const when = 'Leap ' + l.n + ' · ' + D.weekRange(l.range).replace('–', ' đến ');
+        const title = leapGuide[l.n - 1].title;
         return (
           <Pressable
             key={l.n}
             accessibilityRole="button"
-            accessibilityLabel={
-              'Leap ' + l.n + ', ' + D.weekRange(l.range) + ', ' + l.world + (current ? ', hiện tại' : '')
-            }
+            accessibilityLabel={when + ', ' + title + (current ? ', hiện tại' : '')}
             onPress={() => ctx.go('article', l.n)}
-            style={{
+            style={({ pressed }) => ({
               flexDirection: 'row',
               alignItems: 'center',
-              backgroundColor: current ? '#634999' : c.dark ? c.tile : 'transparent',
-              borderRadius: 18,
-              paddingHorizontal: 8,
-              paddingVertical: 4,
-              gap: 11,
-              minHeight: 50,
-            }}
+              gap: 10,
+              minHeight: 72,
+              borderRadius: 20,
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+              backgroundColor: current ? c.mint : c.tile,
+              opacity: pressed ? 0.75 : 1,
+            })}
           >
-            <View
-              style={{
-                height: 40,
-                width: 40,
-                borderRadius: 20,
-                backgroundColor: c.lilac,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Txt style={{ fontSize: 16, fontWeight: '700', color: c.violet }}>{l.n}</Txt>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Txt style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', color: current ? c.teal : c.muted }}>{when}</Txt>
+              <Txt style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: c.text }}>{title}</Txt>
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Txt style={{ fontSize: 12, fontWeight: '600', color }}>{D.weekRange(l.range)}</Txt>
-              <Txt style={{ fontSize: 15, fontWeight: '600', color: current ? '#FFFFFF' : c.text }}>
-                {l.world}
-              </Txt>
-            </View>
-            {current && <Txt style={{ fontSize: 12, color, fontWeight: '600' }}>Hiện tại</Txt>}
-            <Ic name="chevron" size={17} color={current ? '#FFFFFF' : c.text} />
+            <Ic name="chevron" size={18} color={c.muted} />
           </Pressable>
         );
       })}
-      <View style={{ marginTop: 8, padding: 14, borderRadius: 20, backgroundColor: c.lilac }}>
-        <Txt style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: c.violet }}>
-          Số tuần tính từ ngày dự sinh. Bé có thể sớm hoặc muộn hơn 1 đến 2 tuần.
-        </Txt>
-      </View>
+      <Txt style={{ fontSize: 14, lineHeight: 20, paddingHorizontal: 2, paddingTop: 6, color: c.muted }}>
+        Số tuần tính từ ngày dự sinh. Bé có thể sớm hoặc muộn hơn 1 đến 2 tuần.
+      </Txt>
     </>
   );
 }

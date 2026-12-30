@@ -110,6 +110,16 @@ export async function ensurePermission(): Promise<boolean> {
   }
 }
 
+/** She said no once: iOS will not ask again, only its Settings can undo it. */
+export async function remindersBlocked(): Promise<boolean> {
+  try {
+    const s = await Notifications.getPermissionsAsync();
+    return !allowed(s) && !s.canAskAgain;
+  } catch {
+    return false;
+  }
+}
+
 async function cancelLeapReminders(): Promise<boolean> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();

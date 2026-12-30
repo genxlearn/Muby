@@ -1,9 +1,9 @@
 import type { AudioPlayer } from 'expo-audio';
 
 export const sounds = [
-  { id: 'shh', name: 'Tiếng shh-shh', icon: 'cloud', premium: false, source: require('../../assets/sounds/shh.wav') },
+  { id: 'shh', name: 'Tiếng shh-shh', icon: 'moon', premium: false, source: require('../../assets/sounds/shh.wav') },
   { id: 'rain', name: 'Tiếng mưa rơi', icon: 'music', premium: true, source: require('../../assets/sounds/rain.wav') },
-  { id: 'stream', name: 'Tiếng suối chảy', icon: 'cloud', premium: true, source: require('../../assets/sounds/stream.wav') },
+  { id: 'stream', name: 'Tiếng suối chảy', icon: 'sparkle', premium: true, source: require('../../assets/sounds/stream.wav') },
   { id: 'heartbeat', name: 'Nhịp tim mô phỏng', icon: 'heart', premium: true, source: require('../../assets/sounds/heartbeat.wav') },
 ] as const;
 export type Sound = typeof sounds[number];

@@ -13,13 +13,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 export type Side = 'left' | 'right';
 
-/** A feed in progress. `side` is null while paused between sides. */
+/** A feed in progress. `side` is null only in a clock that an older build had
+ *  paused; it goes on from `held` or `last`. */
 export interface FeedTimer {
   kind: 'feed';
   startedAt: number;
   side: Side | null;
-  /** The side to go on with, while she has pressed pause. Without it a null
-   *  `side` means she is done and checking the length. */
   held?: Side;
   /** The side that ran last, once `side` is null. */
   last?: Side;
@@ -48,14 +47,10 @@ export interface TimerApi {
   startFeed: (side: Side, at?: number) => Promise<boolean>;
   /** Tap the other side: bank the current one and start the new one. */
   switchSide: (side: Side) => Promise<void>;
-  /** Hold the clock where it is; `switchSide` goes on. */
-  holdFeed: () => Promise<void>;
-  /** Stop counting but keep the time, so she can check it before saving. */
-  pauseFeed: () => Promise<void>;
-  /** Move the start instant (the "sửa" affordance on B10). */
-  setStartedAt: (at: number) => Promise<void>;
   /** Drop the timer without logging anything. */
   cancel: () => Promise<void>;
+  /** Put a timer back after "Hoàn tác", unless another one has started. */
+  restore: (timer: RunningTimer) => Promise<void>;
   clearBabyData: () => Promise<void>;
 }
 
@@ -126,22 +121,20 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const save = useCallback(
-    async (next: RunningTimer) => {
-      setTimer(next);
-      if (next) await AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next));
-      else await AsyncStorage.removeItem(TIMER_KEY);
-    },
-    [],
-  );
+  const timerRef = useRef(timer);
+  timerRef.current = timer;
+  const save = useCallback(async (next: RunningTimer) => {
+    /* What starts right after this one must see it before the next render. */
+    timerRef.current = next;
+    setTimer(next);
+    if (next) await AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next));
+    else await AsyncStorage.removeItem(TIMER_KEY);
+  }, []);
 
   /* There is one timer slot. Starting a feed while a sleep ran used to
      overwrite it, destroying an unlogged giấc ngủ with no warning, and the
      reverse happened too. Refuse instead, and let the screen say why: the
      running timer is data she has not saved yet. */
-  const timerRef = useRef(timer);
-  timerRef.current = timer;
-
   const startSleep = useCallback<TimerApi['startSleep']>(
     async at => {
       if (timerRef.current && timerRef.current.kind !== 'sleep') return false;
@@ -161,45 +154,32 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     [save],
   );
 
-  const setSide = useCallback(
-    async (side: Side | null, hold = false) => {
-      setTimer(cur => {
-        if (!cur || cur.kind !== 'feed') return cur;
-        const now = Date.now();
-        const run = cur.side ? Math.max(0, now - cur.sideSince) : 0;
-        const next: FeedTimer = {
-          ...cur,
-          leftMs: cur.leftMs + (cur.side === 'left' ? run : 0),
-          rightMs: cur.rightMs + (cur.side === 'right' ? run : 0),
-          side,
-          held: hold ? (cur.side ?? cur.held) : undefined,
-          last: side ?? cur.side ?? cur.held ?? cur.last,
-          sideSince: now,
-        };
-        AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => {});
-        return next;
-      });
-    },
-    [],
-  );
-
-  const switchSide = useCallback<TimerApi['switchSide']>(side => setSide(side), [setSide]);
-  const holdFeed = useCallback(() => setSide(null, true), [setSide]);
-  const pauseFeed = useCallback(() => setSide(null), [setSide]);
-
-  const setStartedAt = useCallback<TimerApi['setStartedAt']>(
-    async at => {
-      setTimer(cur => {
-        if (!cur) return cur;
-        const next = cur.kind === 'sleep' ? { ...cur, startedAt: at } : { ...cur, startedAt: at };
-        AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => {});
-        return next;
-      });
-    },
-    [],
-  );
+  const switchSide = useCallback<TimerApi['switchSide']>(async side => {
+    setTimer(cur => {
+      if (!cur || cur.kind !== 'feed') return cur;
+      const now = Date.now();
+      const run = cur.side ? Math.max(0, now - cur.sideSince) : 0;
+      const next: FeedTimer = {
+        ...cur,
+        leftMs: cur.leftMs + (cur.side === 'left' ? run : 0),
+        rightMs: cur.rightMs + (cur.side === 'right' ? run : 0),
+        side,
+        held: undefined,
+        last: side,
+        sideSince: now,
+      };
+      AsyncStorage.setItem(TIMER_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
 
   const cancel = useCallback<TimerApi['cancel']>(async () => save(null), [save]);
+  const restore = useCallback<TimerApi['restore']>(
+    async t => {
+      if (!timerRef.current) await save(t);
+    },
+    [save],
+  );
 
   const clearBabyData = useCallback(async () => {
     await AsyncStorage.multiRemove([TIMER_KEY, STONE_KEY]);
@@ -207,8 +187,8 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const api = useMemo<TimerApi>(
-    () => ({ ready, timer, startSleep, startFeed, switchSide, holdFeed, pauseFeed, setStartedAt, cancel, clearBabyData }),
-    [ready, timer, startSleep, startFeed, switchSide, holdFeed, pauseFeed, setStartedAt, cancel, clearBabyData],
+    () => ({ ready, timer, startSleep, startFeed, switchSide, cancel, restore, clearBabyData }),
+    [ready, timer, startSleep, startFeed, switchSide, cancel, restore, clearBabyData],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

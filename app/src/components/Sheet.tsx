@@ -32,12 +32,16 @@ export function Sheet({
   title,
   sub,
   onBack,
+  plain = false,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title?: string;
   sub?: React.ReactNode;
+  /** The look of 3.4, sections 24 to 33: a smaller title on the same line as
+   *  the cross. */
+  plain?: boolean;
   /** A step inside the sheet, such as picking a time. The cross goes back
    *  to the step before. */
   onBack?: () => void;
@@ -111,7 +115,7 @@ export function Sheet({
           style={[
             StyleSheet.absoluteFill,
             {
-              backgroundColor: c.dark ? 'rgba(10,6,12,0.6)' : BACKDROP,
+              backgroundColor: c.dark ? 'rgba(10,6,12,0.6)' : plain ? 'rgba(31,15,26,0.38)' : BACKDROP,
               opacity: y.interpolate({ inputRange: [0, height * 0.6], outputRange: [1, 0], extrapolate: 'clamp' }),
             },
           ]}
@@ -134,11 +138,17 @@ export function Sheet({
               style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 3, backgroundColor: c.dark ? '#6B5560' : '#DCC8C4' }}
             />
             {title ? (
-              <View style={{ paddingTop: 30, paddingRight: 48, paddingBottom: 18, gap: 5 }}>
+              <View style={{ paddingTop: plain ? 12 : 30, paddingRight: 48, paddingBottom: plain ? 14 : 18, gap: 5 }}>
                 <Txt
                   serif
                   accessibilityRole="header"
-                  style={{ fontSize: 26, lineHeight: 33, fontWeight: '600', color: c.brown }}
+                  style={{
+                    fontSize: plain ? 23 : 26,
+                    lineHeight: plain ? 30 : 33,
+                    marginVertical: plain ? 5 : 0,
+                    fontWeight: '600',
+                    color: plain ? c.text : c.brown,
+                  }}
                 >
                   {title}
                 </Txt>
@@ -158,7 +168,7 @@ export function Sheet({
             contentContainerStyle={{
               paddingHorizontal: 20,
               paddingBottom: keyboard ? 16 : insets.bottom + 16,
-              gap: 16,
+              gap: plain ? 12 : 16,
             }}
           >
             {typeof children === 'function' ? children(close) : children}
@@ -169,14 +179,14 @@ export function Sheet({
             onPress={leave}
             style={{
               position: 'absolute',
-              top: 3,
-              right: 12,
+              top: plain ? 20 : 3,
+              right: plain ? 16 : 12,
               width: 44,
               height: 44,
               borderRadius: 22,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: c.dark ? c.lilac : '#F3EFFA',
+              backgroundColor: plain ? c.tile : c.dark ? c.lilac : '#F3EFFA',
             }}
           >
             <Ic name={onBack ? 'back' : 'close'} size={20} color={c.text} />

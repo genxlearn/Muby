@@ -6,38 +6,20 @@ import { MiniPlayer } from './components/MiniPlayer';
 import { Route, RouteScope, Tab, useApp } from './navigation/AppContext';
 import { Layer, SwipeStack } from './navigation/SwipeBack';
 import { OnboardFlow } from './screens/onboarding';
-import {
-  MeasuresOverview,
-  GrowthScreen,
-  MeasureScreen,
-} from './screens/growth';
+import { MeasuresOverview, GrowthScreen } from './screens/growth';
 import { HistoryScreen } from './screens/diary';
 import { LibraryScreen, ReaderScreen } from './screens/library';
 import { LeapDetailScreen, LeapScreen, LeapArticle, SkillsScreen } from './screens/leap';
-import {
-  AboutScreen,
-  DeleteDataScreen,
-  FaceIdScreen,
-  MeScreen,
-  NotificationsScreen,
-  OptionsScreen,
-  ProfileScreen,
-  ReminderScreen,
-  TermsScreen,
-  ToolsScreen,
-} from './screens/me';
+import { NotificationsScreen, ReminderScreen } from './screens/notifications';
+import { ProfileScreen } from './screens/profile';
+import { AboutScreen, PrivacyScreen, SettingsScreen, TermsScreen } from './screens/settings';
+import { ToolsScreen } from './screens/tools';
 import { BenefitsScreen } from './screens/premium';
-import {
-  FeedReviewScreen,
-  LogFeedScreen,
-  LogSheets,
-  LogSleepScreen,
-} from './screens/logging';
-import { SoundListScreen, SoundPlayerScreen } from './screens/soothing';
-import { EasyScreen, EasyStagesScreen } from './screens/easy';
+import { LogSheets } from './screens/logging';
+import { SoundScreen } from './screens/soothing';
+import { EasyIntroScreen, EasyScreen, EasyStagesScreen } from './screens/easy';
 import { DesignSystemScreen } from './screens/DesignSystem';
 import { SunnyPlayScreen } from './screens/SunnyPlay';
-import { FeedTimerScreen, SleepTimerScreen } from './screens/timers';
 
 export function AppFlow() {
   const ctx = useApp();
@@ -74,7 +56,7 @@ function layerFor(route: Route): Layer {
   let depth = 0;
   for (let r = route.previous; r; r = r.previous) depth++;
   return {
-    key: [depth, route.stack ?? 'tab', route.logId ?? ''].join(':'),
+    key: [depth, route.stack ?? 'tab'].join(':'),
     view: (
       <RouteScope route={route}>
         <Screen />
@@ -91,26 +73,20 @@ function Screen() {
   if (route.stack) {
     const stacks: Record<string, React.ReactNode> = {
       leapdetail: <LeapDetailScreen />,
-      measure: <MeasureScreen />,
       history: <HistoryScreen />,
       library: <LibraryScreen />,
       notifications: <NotificationsScreen />,
       easy: <EasyScreen />,
+      easyintro: <EasyIntroScreen />,
       easystages: <EasyStagesScreen />,
       sunnyplay: <SunnyPlayScreen />,
-      me: <MeScreen />,
-      settings: <OptionsScreen />,
+      settings: <SettingsScreen />,
       profile: <ProfileScreen />,
-      faceid: <FaceIdScreen />,
       reminder: <ReminderScreen />,
+      privacy: <PrivacyScreen />,
       terms: <TermsScreen />,
       about: <AboutScreen />,
-      deletedata: <DeleteDataScreen />,
-      logfeed: <LogFeedScreen />,
-      logsleep: <LogSleepScreen />,
-      feedreview: <FeedReviewScreen />,
-      sounds: <SoundListScreen />,
-      sound: <SoundPlayerScreen />,
+      sounds: <SoundScreen />,
       reader: <ReaderScreen />,
       article: <LeapArticle />,
       benefits: <BenefitsScreen />,
@@ -127,10 +103,8 @@ function Screen() {
       catalog: <SunnyPlayScreen />,
       games: <SunnyPlayScreen />,
       game: <SunnyPlayScreen />,
-      /* Dev only, see the version label in me.tsx. */
+      /* Dev only, see the version label in settings.tsx. */
       designsystem: __DEV__ ? <DesignSystemScreen /> : null,
-      feedtimer: <FeedTimerScreen />,
-      sleeptimer: <SleepTimerScreen />,
     };
     return (
       <View style={{ flex: 1 }}>

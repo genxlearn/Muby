@@ -27,31 +27,19 @@ export type Stack =
   | 'skills'
   | 'benefits'
   | 'leapdetail'
-  | 'measure'
   | 'history'
   | 'library'
   | 'notifications'
   | 'easy'
   | 'easystages'
-  | 'me'
   | 'designsystem'
-  /* MVP v2.1: the two running-timer screens, opened from Ghi nhanh. */
-  | 'feedtimer'
-  | 'sleeptimer'
+  | 'easyintro'
   | 'sunnyplay'
-  /* The forms Ghi nhanh leads to. Tã and Tâm trạng are sheets. */
-  | 'logfeed'
-  | 'logsleep'
-  | 'feedreview'
-  /* Âm thanh dỗ bé: the list, then one sound */
   | 'sounds'
-  | 'sound'
-  /* Tùy chọn ứng dụng */
-  | 'faceid'
   | 'reminder'
+  | 'privacy'
   | 'terms'
   | 'about'
-  | 'deletedata'
   | 'profile'
   | 'reader'
   | null;
@@ -64,8 +52,6 @@ export interface Route {
   obStep?: string;
   leapNo?: number;
   item?: number;
-  /** The diary entry a form is correcting. */
-  logId?: string;
   previous?: Route;
 }
 
@@ -78,15 +64,16 @@ export interface Toast {
   id: number;
   action?: ToastAction;
 }
-/** The sheet over the page: the choice of what to log, or one of the two
- *  entries short enough to be written there. */
+/** The sheet over the page. Everything she logs is written in one:
+ *  'woke' and 'fed' save what a clock has counted, 'entry' shows one line of
+ *  the diary. */
 export interface LogSheet {
-  kind: 'quick' | 'diaper' | 'mood';
-  /** The entry being corrected. */
+  kind: 'feed' | 'sleep' | 'diaper' | 'mood' | 'woke' | 'fed' | 'entry';
+  /** The entry being looked at or corrected. */
   logId?: string;
+  /** With 'fed': the sleep clock starts once the feed is saved. */
+  next?: 'sleep';
 }
-/** Pages of one entry in the making. Saving leaves all of them at once. */
-const FORMS: Stack[] = ['logfeed', 'logsleep', 'feedtimer', 'sleeptimer', 'feedreview'];
 export interface Paywall {
   title: string;
   resume?: () => void;
@@ -122,10 +109,10 @@ export interface AppCtx {
   themePref: ThemePref;
   setThemePref: (p: ThemePref) => void;
   setTab: (t: Tab, leapView?: LeapView) => void;
-  go: (stack: Exclude<Stack, null>, leapNo?: number, item?: number, logId?: string) => void;
+  go: (stack: Exclude<Stack, null>, leapNo?: number, item?: number) => void;
   /** Like `go`, but the current screen is left out of the way back: a form
    *  she has just saved must not be one tap behind its own confirmation. */
-  replace: (stack: Exclude<Stack, null>, leapNo?: number, item?: number, logId?: string) => void;
+  replace: (stack: Exclude<Stack, null>, leapNo?: number, item?: number) => void;
   back: () => void;
   goFlow: (flow: Flow, extra?: Partial<Route>) => void;
   setRoute: React.Dispatch<React.SetStateAction<Route>>;
@@ -134,10 +121,8 @@ export interface AppCtx {
   setPremium: (b: boolean) => void;
   openPaywall: (title: string, resume?: () => void) => void;
   closePaywall: () => void;
-  /** Out of a finished entry, to the page she started it from. */
-  leaveForm: () => void;
   logSheet: LogSheet | null;
-  openLog: (kind: LogSheet['kind'], logId?: string) => void;
+  openLog: (kind: LogSheet['kind'], logId?: string, next?: LogSheet['next']) => void;
   closeLog: () => void;
   toast: (text: string, action?: ToastAction) => void;
   clearToast: () => void;
@@ -302,24 +287,17 @@ export function AppProvider({
     setTab: (t, leapView) => {
       setRoute({ flow: 'app', tab: t, stack: null, leapView });
     },
-    go: (stack, leapNo, item, logId) => {
-      setRoute(r => ({ flow: 'app', tab: r.tab, stack, leapNo, item, logId, previous: r }));
+    go: (stack, leapNo, item) => {
+      setRoute(r => ({ flow: 'app', tab: r.tab, stack, leapNo, item, previous: r }));
     },
-    replace: (stack, leapNo, item, logId) => {
-      setRoute(r => ({ flow: 'app', tab: r.tab, stack, leapNo, item, logId, previous: r.previous }));
+    replace: (stack, leapNo, item) => {
+      setRoute(r => ({ flow: 'app', tab: r.tab, stack, leapNo, item, previous: r.previous }));
     },
     back: () => {
       setRoute(r => r.previous ?? { flow: 'app', tab: r.tab, stack: null });
     },
-    leaveForm: () => {
-      setRoute(r => {
-        let to = r.previous;
-        while (to && FORMS.includes(to.stack)) to = to.previous;
-        return to ?? { flow: 'app', tab: r.tab, stack: null };
-      });
-    },
     logSheet,
-    openLog: (kind, logId) => setLogSheet({ kind, logId }),
+    openLog: (kind, logId, next) => setLogSheet({ kind, logId, next }),
     closeLog: () => setLogSheet(null),
     goFlow: (flow, extra = {}) => {
       setRoute({ flow, tab: 'today', stack: null, ...extra });

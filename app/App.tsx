@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { Platform, UIManager, View, useColorScheme } from 'react-native';
-import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AppFlow } from './src/AppFlow';
 import { Action, Art, Copy, Heading, HeroScene, Link, WonderPage } from './src/components/Wonder';
 import { ButtonPrimary, Toast } from './src/components';
@@ -59,19 +59,18 @@ function ReminderSync() {
 function Shell() {
   const { colors } = useTheme();
   const ctx = useApp();
-  const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bgCanvas }}>
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <SoundProvider>
+    <SoundProvider>
+      <View style={{ flex: 1, backgroundColor: colors.bgCanvas }}>
+        <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
           <AppFlow />
-        </SoundProvider>
-      </SafeAreaView>
-      <IntensitySync />
-      <ReminderSync />
-      <Paywall />
-      <Toast toast={ctx.toastVal} topInset={insets.top} onDone={ctx.clearToast} />
-    </View>
+        </SafeAreaView>
+        <IntensitySync />
+        <ReminderSync />
+        <Paywall />
+        <Toast toast={ctx.toastVal} onDone={ctx.clearToast} />
+      </View>
+    </SoundProvider>
   );
 }
 

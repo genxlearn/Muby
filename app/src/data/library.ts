@@ -1,7 +1,6 @@
 import type { ArtName } from './art';
 
-export const topics = ['Giấc ngủ', 'Ăn uống', 'Leap', 'Gắn kết', 'Lớn khôn'] as const;
-type Topic = (typeof topics)[number];
+type Topic = 'Giấc ngủ' | 'Cữ bú' | 'Chơi cùng bé' | 'Gắn kết' | 'Số đo';
 export interface Article {
   topic: Topic;
   title: string;
@@ -10,19 +9,16 @@ export interface Article {
   short?: string;
   /** The first paragraph is all a locked article shows. */
   paragraphs: [string, string, string];
-  /** Titles for the second and third paragraph. An article that has them
-   *  opens straight on the first section once it is unlocked. */
-  headings?: [string, string];
+  /** Titles for the three paragraphs. */
+  headings?: [string, string, string];
   /** Where the advice comes from: what to call it, and its address. */
   source?: readonly [string, string];
-  /** Said in the list when it takes longer than a minute. */
-  minutes?: number;
   /** The drawing beside it. An article written for a Leap has its own in `leapArt`. */
   art?: ArtName;
 }
 
 function feature(title: string, ...paragraphs: Article['paragraphs']): Article {
-  return { title, paragraphs, topic: 'Leap', premium: false };
+  return { title, paragraphs, topic: 'Chơi cùng bé', premium: false };
 }
 
 // Use the leap identifier, never the display order of the article list.
@@ -80,7 +76,7 @@ export const library: (Article & { art: ArtName })[] = [
     ],
   },
   {
-    topic: 'Ăn uống', title: 'Khi bé muốn bú thêm', premium: false, art: 'hungry',
+    topic: 'Cữ bú', title: 'Khi bé muốn bú thêm', premium: false, art: 'hungry',
     source: ['CDC · Dấu hiệu bé đói và no', 'https://www.cdc.gov/infant-toddler-nutrition/mealtime/signs-your-child-is-hungry-or-full.html'],
     paragraphs: [
       'Bé vừa bú xong lại đưa tay lên miệng? Mẹ xem con có chép môi hoặc quay đầu tìm ti không.',
@@ -89,15 +85,13 @@ export const library: (Article & { art: ArtName })[] = [
     ],
   },
   {
-    /* "Xem cột mới nhất", not "Chạm vào chấm mới nhất" as the frame has it:
-       the measure pages draw columns, and there is nothing to tap. */
-    topic: 'Lớn khôn', title: 'Cách đọc biểu đồ cân nặng', premium: true, minutes: 2, art: 'weight-chart',
-    source: ['CDC · Biểu đồ tăng trưởng', 'https://www.cdc.gov/growthcharts/'],
-    headings: ['Xem từng lần cân', 'Nhìn lại theo thời gian'],
+    topic: 'Số đo', title: 'Cách đọc biểu đồ cân nặng', premium: true, art: 'weight-chart',
+    source: ['WHO · Chuẩn tăng trưởng trẻ em', 'https://www.who.int/tools/child-growth-standards/standards/weight-for-age'],
+    headings: ['Dải xanh là gì?', 'Xem từng lần cân', 'Nhìn lại theo thời gian'],
     paragraphs: [
-      'Mỗi cột là một lần mẹ cân bé. So các cột với nhau, mẹ sẽ thấy cân nặng của con thay đổi ra sao qua từng tháng.',
-      'Xem cột mới nhất. Đối chiếu ngày và số cân với sổ khám, nhất là khi số cân thay đổi đột ngột.',
-      'Một lần cân chưa đủ để kết luận. Nếu lo về mức tăng cân, mẹ mang các số đo kèm ngày cân đến bác sĩ nhi.',
+      'Dải xanh là khoảng cân nặng tham khảo của WHO cho các bé cùng tuổi và giới tính. Bé ở gần mép dưới hay mép trên của dải vẫn có thể lớn bình thường.',
+      'Chạm vào chấm mới nhất. Đối chiếu ngày và số kg với sổ khám, nhất là khi số cân thay đổi đột ngột.',
+      'Đường của con đi cùng hướng với dải xanh là điều mẹ nên để ý, hơn là một chấm riêng lẻ. Một lần cân chưa đủ để kết luận. Nếu lo về mức tăng cân, mẹ mang các số đo kèm ngày cân đến bác sĩ nhi.',
     ],
   },
   {
@@ -109,7 +103,7 @@ export const library: (Article & { art: ArtName })[] = [
     ],
   },
   {
-    topic: 'Leap', title: 'Hát rồi vỗ tay ở Leap 4', premium: true, art: 'sing',
+    topic: 'Chơi cùng bé', title: 'Hát rồi vỗ tay ở Leap 4', premium: true, art: 'sing',
     paragraphs: [
       'Con nhìn bàn tay mẹ trước cả khi mẹ vỗ tay. Có thể con đã đoán ra đoạn tiếp theo của bài hát quen.',
       'Mẹ thử hát một câu ngắn, rồi vỗ tay hai lần. Lặp lại với cùng nhịp điệu. Khi con bắt đầu chăm chú, dừng ngay trước hai tiếng vỗ tay và chờ.',
@@ -118,16 +112,5 @@ export const library: (Article & { art: ArtName })[] = [
   },
 ];
 
-export interface Part {
-  heading?: string;
-  text: string;
-}
-/** What she may read of an article right now. */
-export function readArticle(article: Article, premium: boolean): { locked: boolean; parts: Part[] } {
-  const locked = article.premium && !premium;
-  const [opening, ...rest] = article.paragraphs;
-  if (locked) return { locked, parts: [{ text: opening }] };
-  if (article.headings)
-    return { locked, parts: rest.map((text, i) => ({ heading: article.headings![i], text })) };
-  return { locked, parts: article.paragraphs.map(text => ({ text })) };
-}
+/** Where "Cách đọc biểu đồ" under a chart leads. */
+export const WEIGHT_ARTICLE = library.findIndex(a => a.art === 'weight-chart');

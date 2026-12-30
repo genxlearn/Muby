@@ -32,7 +32,7 @@ import { useSwipeBack } from '../navigation/SwipeBack';
 import { useTheme } from '../theme/ThemeContext';
 import { Txt } from '../theme/Txt';
 import { DateSheet, dueProblem, DUE_WINDOW, FieldBox, FORM_SKY, GENDERS, NamePage, PinkPills } from './babyFields';
-import { TermsScreen } from './me';
+import { TermsScreen } from './settings';
 
 const INTRO = [
   {

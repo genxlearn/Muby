@@ -1,29 +1,32 @@
 import React, { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { sounds } from '../data/soothing';
-import { useApp } from '../navigation/AppContext';
+import { Route, useApp, useOptionalApp } from '../navigation/AppContext';
 import { useOptionalSound } from '../state/SoundContext';
 import { Txt } from '../theme/Txt';
 import { Ic } from './Icon';
 
 const BAR = 58;
+/** Tiện ích and Dỗ bé have their own button for the sound. */
+const carries = ({ stack, tab }: Route) => stack === 'sounds' || (!stack && tab === 'tools');
 /** What the bar takes off the bottom of a page, with the gaps around it. */
 export function useMiniPlayerSpace() {
-  return useOptionalSound()?.playback ? BAR + 8 : 0;
+  const playing = useOptionalSound()?.playback;
+  const route = useOptionalApp()?.route;
+  return playing && !(route && carries(route)) ? BAR + 8 : 0;
 }
 
 /** The sound that goes on after she has left the player: tap its name to go
- *  back, hold it, or end it. On every page but the player itself. */
+ *  back, hold it, or end it. On every page but the two that
+ *  carry it themselves. */
 export function MiniPlayer({ nav }: { nav: boolean }) {
   const ctx = useApp();
   const insets = useSafeAreaInsets();
   const s = useOptionalSound();
-  const { stack } = ctx.route;
-  const here = stack === 'sound';
+  const here = carries(ctx.route);
   const error = s?.error;
   useEffect(() => {
-    if (error && !here && stack !== 'sounds') ctx.toast(error);
+    if (error) ctx.toast(error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error]);
   if (!s?.playback || here) return null;
@@ -47,8 +50,8 @@ export function MiniPlayer({ nav }: { nav: boolean }) {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={'Mở trình phát ' + sound.name}
-        onPress={() => ctx.go('sound', undefined, sounds.indexOf(sound))}
+        accessibilityLabel={'Mở Dỗ bé, ' + sound.name}
+        onPress={() => ctx.go('sounds')}
         style={{ flex: 1, minHeight: 46, justifyContent: 'center', gap: 1 }}
       >
         <Txt numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 16, fontWeight: '600', color: '#FFFFFF' }}>

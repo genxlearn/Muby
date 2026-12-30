@@ -1,186 +1,181 @@
-/* Nhật ký: everything she has logged, one card each. Tapping a card opens the
-   form it was written with. */
-import React from 'react';
-import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+/* Nhật ký: one day at a time. The week she is looking at, a filter, and what
+   was logged that day. */
+import React, { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Ic } from '../components';
-import { Action, Copy, Heading, HeroArt, Picture, Row, useWonder, WonderPage } from '../components/Wonder';
-import { dayTotals, WEEKDAYS } from '../data/logText';
+import { MainButton, MonthGrid, monthName, Pill, PlainPage, usePlain } from '../components/Plain';
+import { Sheet } from '../components/Sheet';
+import { Art, CircleButton, Heading, Link, Picture } from '../components/Wonder';
+import { dayText, entryArt, entryLines, WEEKDAYS } from '../data/logText';
 import { useApp } from '../navigation/AppContext';
-import { LogEntry, LogType, timeOf, useLogs } from '../state/LogContext';
-import { Txt } from '../theme/Txt';
-import { useMiniPlayerSpace } from '../components/MiniPlayer';
 import { useKept } from '../navigation/kept';
-import { openEntry } from './logging';
+import { LogEntry, timeOf, useLogs } from '../state/LogContext';
+import { Txt } from '../theme/Txt';
 
-const TOY: Record<LogType, number> = { feed: 0, sleep: 1, diaper: 2, mood: 8, soothe: 3, milestone: 8 };
-const SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const FILTERS = [
+  ['all', 'Tất cả'],
+  ['feed', 'Bú'],
+  ['sleep', 'Ngủ'],
+  ['diaper', 'Tã'],
+  ['mood', 'Tâm trạng'],
+] as const;
+type Filter = (typeof FILTERS)[number][0];
 
-/** Only what a form can open again leads anywhere. Older builds also filed
- *  sounds and milestones here. */
-const canEdit = (e: LogEntry) => e.type !== 'soothe' && e.type !== 'milestone';
+const midnight = (at: number | Date, days = 0) => {
+  const d = new Date(at);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+};
 
-/** What the day adds up to. Only what happened that day is shown. */
-function Totals({ items }: { items: LogEntry[] }) {
-  const c = useWonder();
-  const { feeds, sleep, diapers } = dayTotals(items);
-  const tiles = [
-    feeds && [feeds.count + ' cữ', feeds.amount, c.dark ? c.pink : '#FFE9E0', c.dark ? '#FFB98F' : '#973F25'],
-    sleep && ['Ngủ', sleep, c.lilac, c.violet],
-    diapers && ['Thay tã', diapers + ' lần', c.mint, c.teal],
-  ].filter(t => !!t) as [string, string, string, string][];
-  if (!tiles.length) return null;
+function EntryRow({ entry }: { entry: LogEntry }) {
+  const c = usePlain();
+  const ctx = useApp();
+  const [title, sub] = entryLines(entry);
+  const art = entryArt(entry);
   return (
-    <View style={{ flexDirection: 'row', gap: 7 }}>
-      {tiles.map(([label, value, bg, ink]) => (
-        <View
-          key={label}
-          accessible
-          style={{
-            flex: 1,
-            minHeight: 60,
-            borderRadius: 18,
-            paddingHorizontal: 4,
-            gap: 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: bg,
-          }}
-        >
-          <Txt style={{ fontSize: 13, fontWeight: '600', color: ink }}>{label}</Txt>
-          {!!value && (
-            <Txt numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 16, fontWeight: '700', color: ink }}>
-              {value}
-            </Txt>
-          )}
-        </View>
-      ))}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => ctx.openLog('entry', entry.id)}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 14,
+        minHeight: 76,
+        borderRadius: 21,
+        paddingLeft: 12,
+        paddingRight: 19,
+        paddingVertical: 8,
+        backgroundColor: c.tile,
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      {typeof art === 'number' ? <Picture toy index={art} size={48} /> : <Art name={art} size={48} />}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt style={{ fontSize: 16, lineHeight: 23, fontWeight: '600', color: c.text }}>{title}</Txt>
+        {!!sub && <Txt style={{ fontSize: 14, lineHeight: 20, color: c.muted }}>{sub}</Txt>}
+      </View>
+      <Txt style={{ fontSize: 15, fontWeight: '600', color: c.muted }}>{timeOf(entry.at)}</Txt>
+    </Pressable>
   );
 }
 
 export function HistoryScreen() {
   const ctx = useApp();
-  const c = useWonder();
-  const logs = useLogs();
-  const insets = useSafeAreaInsets();
-  const bar = useMiniPlayerSpace();
-  const [day, setDay] = useKept<string | null>('day', null);
-  const today = new Date();
-  /* The seven days up to today. The frame draws Monday to Sunday, which
-     would offer days that have not happened yet; Đức decides (BUG-09). */
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + i);
-    return { d, key: d.toDateString() };
-  });
-  const marked = day ?? today.toDateString();
-  const groups = logs.history
-    .map(g => ({
-      ...g,
-      items: g.items.filter(e => !day || new Date(e.at).toDateString() === day),
-    }))
-    .filter(g => g.items.length);
+  const c = usePlain();
+  const { logs, error, reload } = useLogs();
+  /* null is today, and moves on with it at midnight. */
+  const [picked, setDay] = useKept<number | null>('day', null);
+  const [filter, setFilter] = useKept<Filter>('filter', 'all');
+  const [month, setMonth] = useState<Date | null>(null);
+  const today = +midnight(Date.now());
+  const day = picked ?? today;
+  const go = (at: number) => setDay(at === today ? null : at);
+
+  const monday = midnight(day, -((new Date(day).getDay() + 6) % 7));
+  const week = SHORT.map((name, i) => ({ name, d: midnight(monday, i) }));
+  const ofDay = logs.filter(e => +midnight(e.at) === day);
+  const items = ofDay.filter(e => filter === 'all' || e.type === filter);
+  const backToday = <Link onPress={() => setDay(null)}>Về hôm nay</Link>;
+
+  const empty = !error && !ofDay.length;
   return (
-    <View style={{ flex: 1 }}>
-      <WonderPage title="Nhật ký" sky={['#FFE1D7', '#FFF0D4']} hero={<HeroArt toy={5} small />} inset={28} gap={12}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 }}>
-          <Heading size={21}>7 ngày qua</Heading>
-          {day && (
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setDay(null)}>
-              <Txt style={{ fontSize: 14, fontWeight: '600', color: c.accent }}>Tất cả ngày</Txt>
+    <PlainPage
+      title="Nhật ký"
+      right={<CircleButton icon="cal" label="Chọn ngày" bg={c.lilac} color={c.violet} onPress={() => setMonth(new Date(day))} />}
+    >
+      <Txt accessibilityRole="header" style={{ fontSize: 18, lineHeight: 26, fontWeight: '600', color: c.text }}>
+        {dayText(day)}
+      </Txt>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {week.map(({ name, d }) => {
+          const on = +d === day;
+          const off = +d > today;
+          return (
+            <Pressable
+              key={name}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on, disabled: off }}
+              accessibilityLabel={`${WEEKDAYS[d.getDay()]}, ngày ${d.getDate()} tháng ${d.getMonth() + 1}`}
+              disabled={off}
+              onPress={() => go(+d)}
+              style={{
+                flex: 1,
+                minHeight: 66,
+                borderRadius: 16,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: on ? c.accent : c.tile,
+                opacity: off ? 0.48 : 1,
+              }}
+            >
+              <Txt maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 20, fontWeight: '600', color: on ? c.ink : c.muted }}>
+                {name}
+              </Txt>
+              <Txt maxFontSizeMultiplier={1.3} style={{ fontSize: 19, lineHeight: 27, fontWeight: '700', color: on ? c.ink : c.text }}>
+                {d.getDate()}
+              </Txt>
             </Pressable>
+          );
+        })}
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0, marginHorizontal: -16, marginTop: 8, marginBottom: 10 }}
+        contentContainerStyle={{ gap: 5, paddingHorizontal: 16 }}
+      >
+        {FILTERS.map(([key, label]) => (
+          <Pill key={key} label={label} on={key === filter} onPress={() => setFilter(key)} />
+        ))}
+      </ScrollView>
+      {error ? (
+        <View style={{ gap: 14, paddingTop: 30 }}>
+          <Heading size={22} center>
+            Chưa đọc được nhật ký
+          </Heading>
+          <Txt style={{ fontSize: 15, lineHeight: 21, textAlign: 'center', color: c.muted }}>Những gì mẹ đã ghi vẫn còn trên máy.</Txt>
+          <MainButton onPress={reload}>Thử tải lại</MainButton>
+        </View>
+      ) : items.length ? (
+        items.map(e => <EntryRow key={e.id} entry={e} />)
+      ) : (
+        <View style={{ alignItems: 'center', paddingTop: 30 }}>
+          <Picture toy index={5} size={empty && day === today ? 171 : 125} />
+          <View style={{ paddingTop: 16, paddingBottom: 12 }}>
+            <Heading size={22} center>
+              {empty && day === today ? 'Hôm nay mẹ chưa ghi gì' : 'Chưa có lần ghi nào'}
+            </Heading>
+          </View>
+          {!empty ? (
+            <Link onPress={() => setFilter('all')}>Xem tất cả lần ghi</Link>
+          ) : day === today ? (
+            <>
+              <Txt style={{ fontSize: 15, lineHeight: 21, paddingHorizontal: 18, textAlign: 'center', color: c.muted }}>
+                Mẹ có thể ghi cữ bú, giấc ngủ, lần thay tã hoặc tâm trạng của bé ở Ghi nhanh.
+              </Txt>
+              <View style={{ alignSelf: 'stretch', paddingTop: 28 }}>
+                <MainButton onPress={() => ctx.setTab('tools')}>Về Ghi nhanh</MainButton>
+              </View>
+            </>
+          ) : (
+            backToday
           )}
         </View>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          {days.map(({ d, key }) => {
-            const on = key === marked;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${WEEKDAYS[d.getDay()]}, ngày ${d.getDate()} tháng ${d.getMonth() + 1}`}
-                onPress={() => setDay(day === key ? null : key)}
-                style={{
-                  flex: 1,
-                  minHeight: 68,
-                  borderRadius: 17,
-                  gap: 4,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: on ? '#B63746' : c.dark ? c.pink : '#FFEFE9',
-                }}
-              >
-                <Txt style={{ fontSize: 13, color: on ? '#FFFFFF' : c.muted }}>{SHORT[d.getDay()]}</Txt>
-                <Txt style={{ fontSize: 16, fontWeight: '700', color: on ? '#FFFFFF' : c.text }}>{d.getDate()}</Txt>
-              </Pressable>
-            );
-          })}
-        </View>
-        {logs.error ? (
+      )}
+      <Sheet plain open={!!month} onClose={() => setMonth(null)} title={month ? monthName(month) : ''}>
+        {close => (
           <>
-            <Copy center>Chưa đọc được nhật ký trên máy.</Copy>
-            <Action onPress={logs.reload}>Thử tải lại</Action>
+            <MonthGrid
+              hideTitle
+              value={new Date(day)}
+              max={new Date(today)}
+              onMonth={setMonth}
+              onPick={d => close(() => go(+d))}
+            />
+            <Link onPress={() => close(() => setDay(null))}>Về hôm nay</Link>
           </>
-        ) : !groups.length ? (
-          <View style={{ gap: 10, paddingTop: 26 }}>
-            <Heading center size={21}>
-              Chưa có lần ghi nào
-            </Heading>
-            <Copy center color={c.muted}>
-              Bấm Ghi nhanh để thêm cữ ăn, giấc ngủ, lần thay tã hoặc tâm trạng của bé.
-            </Copy>
-          </View>
-        ) : (
-          groups.map(g => {
-            const d = new Date(g.items[0].at);
-            return (
-              <View key={d.toDateString()} style={{ gap: 9, paddingTop: 8 }}>
-                <Heading size={21}>
-                  {`${WEEKDAYS[d.getDay()]}, ${d.getDate()}/${String(d.getMonth() + 1).padStart(2, '0')}`}
-                </Heading>
-                <Totals items={g.items} />
-                {g.items.map(e => (
-                  <Row
-                    key={e.id}
-                    art={<Picture toy index={TOY[e.type]} size={46} />}
-                    title={e.type === 'diaper' ? 'Thay tã' : e.type === 'mood' ? 'Tâm trạng' : e.label}
-                    sub={`${timeOf(e.at)}  ·  ${e.detail}`}
-                    onPress={canEdit(e) ? () => openEntry(ctx, e) : undefined}
-                  />
-                ))}
-              </View>
-            );
-          })
         )}
-        {/* Room for the button that floats over the list. */}
-        <View style={{ height: 76 }} />
-      </WonderPage>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => ctx.openLog('quick')}
-        style={({ pressed }) => ({
-          position: 'absolute',
-          left: 18,
-          right: 18,
-          bottom: insets.bottom + 14 + bar,
-          minHeight: 52,
-          borderRadius: 26,
-          flexDirection: 'row',
-          gap: 8,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: pressed ? '#9F2F3D' : '#B63746',
-          shadowColor: '#7A2430',
-          shadowOpacity: 0.22,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 5 },
-          elevation: 5,
-        })}
-      >
-        <Ic name="plus" size={18} color="#FFFFFF" />
-        <Txt style={{ fontSize: 16, fontWeight: '600', color: '#FFFFFF' }}>Ghi nhanh</Txt>
-      </Pressable>
-    </View>
+      </Sheet>
+    </PlainPage>
   );
 }

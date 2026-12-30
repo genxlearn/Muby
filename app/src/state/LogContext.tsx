@@ -27,6 +27,8 @@ export interface LogEntry {
   side?: 'left' | 'right' | 'both';
   /** The one the baby finished on. With `side` 'both' only the clock knows. */
   lastSide?: 'left' | 'right';
+  /** What the baby ate, for a meal. */
+  note?: string;
 }
 
 export interface Measurement {

@@ -80,9 +80,9 @@ function BabyHeader() {
        name's length; a long name truncates before it reaches the M. */
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 49 }}>
       <Pressable
-        accessibilityLabel="Cài đặt và hồ sơ của bé"
+        accessibilityLabel="Hồ sơ của bé"
         accessibilityRole="button"
-        onPress={() => ctx.go('me')}
+        onPress={() => ctx.go('profile')}
         style={{ flexDirection: 'row', gap: 7, alignItems: 'center', flex: 1, flexBasis: 0 }}
       >
         <Art name="smile" size={43} />
@@ -100,7 +100,7 @@ function BabyHeader() {
       </Pressable>
       <MubyMark size={49} />
       <View style={{ flex: 1, flexBasis: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
-        <CircleButton label="Cài đặt" icon="settings" onPress={() => ctx.go('me')} />
+        <CircleButton label="Cài đặt" icon="settings" onPress={() => ctx.go('settings')} />
         <CircleButton label="Tin của bé" icon="bell" bg={c.dark ? c.tile : 'rgba(245,245,245,0.8)'} onPress={() => ctx.go('notifications')} />
       </View>
     </View>
@@ -116,9 +116,9 @@ export function ActiveTimer() {
   return (
     <Row
       icon="timer"
-      title={(timer.kind === 'sleep' ? 'Đang ngủ · ' : timer.side ? 'Đang bú · ' : 'Tạm dừng · ') + clockOf(elapsedMs(timer))}
-      sub="Mở đồng hồ"
-      onPress={() => ctx.go(sleep ? 'sleeptimer' : 'feedtimer')}
+      title={(sleep ? 'Bé đang ngủ · ' : 'Bé đang bú · ') + clockOf(elapsedMs(timer))}
+      sub={sleep ? 'Bấm khi bé đã dậy' : 'Bấm khi bé bú xong'}
+      onPress={() => ctx.openLog(sleep ? 'woke' : 'fed')}
     />
   );
 }
@@ -402,7 +402,7 @@ function AfterLinks() {
         sub="Từ tuần 5 đến tuần 79"
         onPress={() => ctx.setTab('leap', 'guide')}
       />
-      <Row title="Cài đặt" icon="me" tone="red" sub="Xem và sửa thông tin" onPress={() => ctx.go('me')} />
+      <Row title="Cài đặt" icon="me" tone="red" sub="Xem và sửa thông tin" onPress={() => ctx.go('settings')} />
     </>
   );
 }

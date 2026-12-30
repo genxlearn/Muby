@@ -1,48 +1,52 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable } from 'react-native';
-import { useTheme } from '../theme/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Toast as ToastData, useApp } from '../navigation/AppContext';
 import { Txt } from '../theme/Txt';
-import type { Toast as ToastData } from '../navigation/AppContext';
+import { useWonder } from '../theme/useWonder';
+import { useMiniPlayerSpace } from './MiniPlayer';
 
-/** Top-anchored pill. Rendered as an overlay by the app root. After a save it
- *  carries "Sửa", so a wrong entry is one tap from being put right. */
-export function Toast({ toast, topInset = 0, onDone }: { toast: ToastData | null; topInset?: number; onDone: () => void }) {
-  const { colors, shadows, mode } = useTheme();
+/** A dark bar over the bottom of the page, clear of the tabs. After a save it
+ *  carries "Hoàn tác", so a wrong entry is one tap from being put right. */
+export function Toast({ toast, onDone }: { toast: ToastData | null; onDone: () => void }) {
+  const c = useWonder();
+  const { route } = useApp();
+  const insets = useSafeAreaInsets();
+  const bar = useMiniPlayerSpace();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (toast) {
       v.setValue(0);
-      Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }).start();
+      Animated.timing(v, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     }
   }, [toast, v]);
   if (!toast) return null;
   const { action } = toast;
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] });
+  const tabs = route.flow === 'app' && (!route.stack || route.stack === 'dates');
+  const ink = c.dark ? '#211C27' : '#FFFCF9';
   return (
     <Animated.View
       accessibilityLiveRegion="polite"
       pointerEvents={action ? 'box-none' : 'none'}
-      style={[
-        {
-          position: 'absolute',
-          top: topInset + 10,
-          alignSelf: 'center',
-          maxWidth: '92%',
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingVertical: action ? 0 : 11,
-          paddingLeft: 18,
-          paddingRight: action ? 4 : 18,
-          backgroundColor: colors.textPrimary,
-          borderRadius: 24,
-          opacity: v,
-          transform: [{ translateY }],
-          zIndex: 100,
-        },
-        shadows[4],
-      ]}
+      style={{
+        position: 'absolute',
+        left: 16,
+        right: 16,
+        bottom: (tabs ? 78 + Math.max(insets.bottom, 10) : insets.bottom + 14) + bar,
+        minHeight: action ? 66 : 54,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 10,
+        paddingLeft: 16,
+        paddingRight: action ? 6 : 16,
+        backgroundColor: c.dark ? '#FFF7F1' : '#38292B',
+        borderRadius: 22,
+        opacity: v,
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
+        zIndex: 100,
+      }}
     >
-      <Txt style={{ flexShrink: 1, fontSize: 14.5, fontWeight: '600', color: colors.bgCanvas }}>{toast.text}</Txt>
+      <Txt style={{ flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '600', color: ink }}>{toast.text}</Txt>
       {action && (
         <Pressable
           accessibilityRole="button"
@@ -50,9 +54,9 @@ export function Toast({ toast, topInset = 0, onDone }: { toast: ToastData | null
             onDone();
             action.onPress();
           }}
-          style={{ minHeight: 46, minWidth: 54, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' }}
+          style={({ pressed }) => ({ minHeight: 46, minWidth: 80, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
         >
-          <Txt style={{ fontSize: 14.5, fontWeight: '700', color: mode === 'dark' ? '#A22E3D' : '#FFB9AE' }}>{action.label}</Txt>
+          <Txt style={{ fontSize: 15, fontWeight: '600', color: ink }}>{action.label}</Txt>
         </Pressable>
       )}
     </Animated.View>

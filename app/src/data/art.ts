@@ -33,6 +33,7 @@ export const ART = {
   rattle: require('../../assets/wonder/art/rattle.png'),
   'rolling-away': require('../../assets/wonder/art/rolling-away.png'),
   routine: require('../../assets/wonder/art/routine.png'),
+  ruler: require('../../assets/wonder/art/ruler.png'),
   shield: require('../../assets/wonder/art/shield.png'),
   sing: require('../../assets/wonder/art/sing.png'),
   sleeve: require('../../assets/wonder/art/sleeve.png'),

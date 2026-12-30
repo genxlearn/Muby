@@ -5,17 +5,21 @@ export function measureUnits(imperial: boolean) {
   const scale = (key: BodyMetric) => (!imperial ? 1 : key === 'weight' ? 0.45359237 : 2.54);
   const label = (key: BodyMetric) => (key === 'weight' ? (imperial ? 'lb' : 'kg') : imperial ? 'in' : 'cm');
   const display = (key: BodyMetric, metric: number) => metric / scale(key);
-  const format = (key: BodyMetric, metric: number) => {
-    const value = Number(display(key, metric).toFixed(key === 'weight' ? 2 : 1));
-    return String(value).replace('.', ',') + ' ' + label(key);
+  /** One decimal always shows, so a column of figures reads alike. */
+  const figure = (key: BodyMetric, metric: number) => {
+    const text = display(key, metric).toFixed(key === 'weight' ? 2 : 1);
+    return text.replace(/(\.\d)0$/, '$1').replace('.', ',');
   };
+  const format = (key: BodyMetric, metric: number) => figure(key, metric) + ' ' + label(key);
+  /** The size of one tap on plus or minus, in the unit on screen. */
+  const step = (key: BodyMetric) => (key === 'height' && !imperial ? 0.5 : 0.1);
   const parse = (key: BodyMetric, input: string) => {
     const value = input.trim().replace(',', '.');
     if (!/^\d+(\.\d{1,2})?$/.test(value)) return undefined;
     const n = Number(value) * scale(key);
     return n > 0 && Number.isFinite(n) ? n : undefined;
   };
-  return { label, display, format, parse };
+  return { label, display, figure, format, step, parse };
 }
 
 /** What a child of the ages in this app can measure, in kg and cm. */

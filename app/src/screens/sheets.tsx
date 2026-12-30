@@ -214,7 +214,7 @@ function AboutLeap({ close }: { close: CloseSheet }) {
 }
 
 /** The picture over the EASY of a stage that is not a Leap. */
-const EASY_ART = { before: [1, 1], between: [8, 2], after: [10, 2] } as const;
+export const EASY_ART = { before: [1, 1], between: [8, 2], after: [10, 2] } as const;
 
 /** One round of EASY for one stage. */
 function Easy({ stage, close }: { stage: EasyStage; close: CloseSheet }) {
