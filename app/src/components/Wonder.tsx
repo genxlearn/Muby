@@ -697,9 +697,14 @@ export function WonderPage({
   const place = 'y:' + (title ?? '');
   const [start] = useState(() => ({ x: 0, y: (kept[place] as number) ?? 0 }));
   useSwipeBack(noBack ? undefined : onBack);
-  return (
+  /* A page she reads keeps its way back in sight. Its bar lies over the
+     scroll, clear at the top and solid once the text runs under it. */
+  const pinned = !tab && !noBack && !header;
+  const [under, setUnder] = useState(start.y > 6);
+  const bare = pinned && !under;
+  const scroll = (
     <ScrollView
-      style={{ flex: 1, marginTop: -insets.top, backgroundColor: c.paper }}
+      style={{ flex: 1, marginTop: pinned ? 0 : -insets.top, backgroundColor: c.paper }}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -708,7 +713,9 @@ export function WonderPage({
       contentOffset={start}
       scrollEventThrottle={32}
       onScroll={e => {
-        kept[place] = e.nativeEvent.contentOffset.y;
+        const { y } = e.nativeEvent.contentOffset;
+        kept[place] = y;
+        if (pinned && y > 6 !== under) setUnder(y > 6);
       }}
       contentContainerStyle={{ flexGrow: 1, paddingBottom: tab ? nav : insets.bottom + 14 + bar }}
     >
@@ -717,10 +724,9 @@ export function WonderPage({
         style={{ paddingTop: insets.top + 4, paddingHorizontal: 18, paddingBottom: flat ? 10 : 38 }}
       >
         <FlowerPattern />
-        {header ?? (
+        {header ?? (pinned ? <View style={{ height: 48 }} /> : (
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-            {!tab && !noBack && <CircleButton icon="back" label="Quay lại" onPress={() => back?.()} />}
-            <View style={{ flex: 1, paddingHorizontal: 6, paddingRight: tab || noBack ? 6 : 50, alignItems: brand && !tab ? 'center' : undefined }}>
+            <View style={{ flex: 1, paddingHorizontal: 6, alignItems: brand && !tab ? 'center' : undefined }}>
               {brand && title ? (
                 <BrandTitle label={title} tile={32} size={tab ? 27 : 20} />
               ) : tab ? (
@@ -735,7 +741,7 @@ export function WonderPage({
               )}
             </View>
           </View>
-        )}
+        ))}
         {hero ??
           (scene != null && (
             <View style={{ alignItems: 'center' }}>
@@ -765,5 +771,42 @@ export function WonderPage({
         )}
       </View>
     </ScrollView>
+  );
+  if (!pinned) return scroll;
+  return (
+    <View style={{ flex: 1, marginTop: -insets.top }}>
+      {scroll}
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: insets.top + 52,
+          paddingTop: insets.top + 4,
+          paddingHorizontal: 18,
+          backgroundColor: bare ? undefined : c.paper,
+          borderBottomWidth: bare ? 0 : 1,
+          borderBottomColor: c.dark ? '#3A3140' : '#F1E4DF',
+        }}
+      >
+        <CircleButton icon="back" label="Quay lại" onPress={() => back?.()} />
+        <View pointerEvents="none" style={{ flex: 1, paddingLeft: 6, paddingRight: 50, alignItems: brand ? 'center' : undefined }}>
+          {brand && title ? (
+            <BrandTitle label={title} tile={32} size={20} />
+          ) : (
+            <Txt
+              accessibilityRole="header"
+              style={{ fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center', color: c.text }}
+            >
+              {title}
+            </Txt>
+          )}
+        </View>
+      </View>
+    </View>
   );
 }

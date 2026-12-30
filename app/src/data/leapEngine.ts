@@ -123,6 +123,19 @@ function ageLabelFor(dobIso: string, now: Date): { label: string; months: number
   return { label: days ? `${months} tháng ${days} ngày` : `${months} tháng`, months };
 }
 
+/** The Leaps count from the due date. When that is two weeks or more from the
+ *  birth she sees the other age too, or the Leap looks wrong for her baby. `short` is
+ *  for the narrow place beside the baby's face. */
+export function dueAge(baby: BabyProfile | null, s: BabyState): { short: string; full: string } | null {
+  if (!baby?.dueDate) return null;
+  const leapDays = Math.round(s.leapWeeksFrac * 7);
+  if (Math.abs(s.ageDays - leapDays) < 14) return null;
+  if (leapDays < 0) return { short: 'Trước dự sinh', full: 'Chưa tới ngày dự sinh' };
+  const weeks = Math.floor(leapDays / 7);
+  const age = weeks ? weeks + ' tuần' : leapDays + ' ngày';
+  return { short: 'Dự sinh: ' + age, full: age + ' tính từ ngày dự sinh' };
+}
+
 /* ---------- leap math ---------- */
 
 /** Intensity for a fractional leap-week, the Muby v3 curve (min 1 inside a leap). */

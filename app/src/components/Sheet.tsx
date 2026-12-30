@@ -33,6 +33,7 @@ export function Sheet({
   sub,
   onBack,
   plain = false,
+  guard = false,
   children,
 }: {
   open: boolean;
@@ -45,6 +46,9 @@ export function Sheet({
   /** A step inside the sheet, such as picking a time. The cross goes back
    *  to the step before. */
   onBack?: () => void;
+  /** She has filled something in: closing asks before it is lost. What is in
+   *  the sheet can still close it without the question, after saving. */
+  guard?: boolean;
   children: React.ReactNode | ((close: CloseSheet) => React.ReactNode);
 }) {
   const c = useWonder();
@@ -91,14 +95,25 @@ export function Sheet({
       then?.();
     });
   };
-  const live = useRef({ close, y });
-  live.current = { close, y };
+  const [asking, setAsking] = useState(false);
+  const spring = () => Animated.spring(y, { toValue: 0, bounciness: 0, useNativeDriver: true }).start();
+  /** The cross, the dim area, a pull down and Android's back. */
+  const dismiss = () => {
+    if (!guard) return close();
+    spring();
+    setAsking(true);
+  };
+  const live = useRef({ dismiss, y });
+  live.current = { dismiss, y };
   const [pan] = useState(() =>
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && g.dy > Math.abs(g.dx),
+      /* Nothing under the title takes a tap, so the finger is ours from the
+         start. Waiting for it to move first never got the gesture. */
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => live.current.y.setValue(Math.max(0, g.dy)),
       onPanResponderRelease: (_, g) => {
-        if (g.dy > 90 || g.vy > 0.8) live.current.close();
+        if (g.dy > 90 || g.vy > 0.8) live.current.dismiss();
         else Animated.spring(live.current.y, { toValue: 0, bounciness: 0, useNativeDriver: true }).start();
       },
       onPanResponderTerminate: () =>
@@ -107,7 +122,7 @@ export function Sheet({
   );
 
   if (!open) return null;
-  const leave = () => (onBack ? onBack() : close());
+  const leave = () => (asking ? setAsking(false) : onBack ? onBack() : dismiss());
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={leave}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -120,7 +135,7 @@ export function Sheet({
             },
           ]}
         >
-          <Pressable accessibilityRole="button" accessibilityLabel="Đóng" style={{ flex: 1 }} onPress={() => close()} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Đóng" style={{ flex: 1 }} onPress={dismiss} />
         </Animated.View>
         <Animated.View
           accessibilityViewIsModal
@@ -192,14 +207,29 @@ export function Sheet({
             <Ic name={onBack ? 'back' : 'close'} size={20} color={c.text} />
           </Pressable>
         </Animated.View>
+        <Dialog
+          inside
+          open={asking}
+          title="Bỏ thay đổi?"
+          text="Những gì mẹ vừa nhập chưa được lưu."
+          keep="Nhập tiếp"
+          act="Bỏ"
+          onKeep={() => setAsking(false)}
+          onAct={() => {
+            setAsking(false);
+            close();
+          }}
+        />
       </View>
     </Modal>
   );
 }
 
 /** A short question with two answers. The left one keeps things as they
- *  are, and is what a tap outside or Android's back means. */
+ *  are, and is what a tap outside or Android's back means. `inside`: over a
+ *  sheet that is up. iOS drops taps, and can hang, on a Modal in a Modal. */
 export function Dialog({
+  inside = false,
   open,
   title,
   text,
@@ -208,6 +238,7 @@ export function Dialog({
   onKeep,
   onAct,
 }: {
+  inside?: boolean;
   open: boolean;
   title: string;
   text: string;
@@ -219,9 +250,8 @@ export function Dialog({
   const c = useWonder();
   if (!open) return null;
   const line = c.dark ? '#5A4852' : '#EADFDB';
-  return (
-    <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={onKeep}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+  const body = (
+      <View style={[inside ? StyleSheet.absoluteFill : { flex: 1 }, { alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
         <Pressable
           accessible={false}
           onPress={onKeep}
@@ -263,6 +293,11 @@ export function Dialog({
           </View>
         </View>
       </View>
+  );
+  if (inside) return body;
+  return (
+    <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={onKeep}>
+      {body}
     </Modal>
   );
 }

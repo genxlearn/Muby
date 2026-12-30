@@ -1,29 +1,28 @@
 /* Tin của bé, and the page that sets the reminder before a Leap. */
-import React, { useState } from 'react';
+import React from 'react';
 import { View } from 'react-native';
-import { Dialog } from '../components';
 import { GameArt } from '../components/GameArt';
 import { Action, Copy, Heading, HeroBaby, Link, Row, useWonder, WonderPage } from '../components/Wonder';
 import { dateAt, fullDateAt } from '../data/leapCalendar';
-import { suggestedGame } from '../data/today';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { useTodayGame } from '../state/tried';
 import { useReminders } from '../state/useReminders';
 import { Txt } from '../theme/Txt';
 
-/* ---------- Thông báo ---------- */
+/* ---------- Tin của bé ---------- */
 export function NotificationsScreen() {
   const ctx = useApp();
   const { inlineName, state: s } = useBaby();
   const reminders = useReminders();
   const next = s.sunny.nextLeap;
-  const { leap: l, index } = suggestedGame(s);
+  const { leap: l, index } = useTodayGame();
   const game = l.sunnyPlay[index];
   const now = s.status === 'in-leap';
   const done = s.status === 'after-all';
   return (
     <WonderPage
-      title="Thông báo"
+      title="Tin của bé"
       sky={['#E6DAFF', '#F5EAFF']}
       hero={<HeroBaby feeling="bell" />}
       gap={12}
@@ -44,11 +43,15 @@ export function NotificationsScreen() {
         onPress={() => ctx.go('game', l.n, index)}
       />
       <Row icon="cal" title="Lịch tuần này" sub="Xem lịch theo ngày và tuần" onPress={() => ctx.setTab('leap', 'days')} />
-      {next && (s.sunny.daysToNext ?? 0) > 3 && reminders.on === false && (
+      {next && (s.sunny.daysToNext ?? 0) > 3 && reminders.on && (
         <Row
           tone="red"
           icon="bell"
-          title={'Hẹn nhắc trước Leap ' + next.n}
+          title={
+            reminders.on.leaps
+              ? `Đã hẹn nhắc Leap ${next.n} · ${dateAt(s.sunny.daysToNext! - 3)}`
+              : 'Hẹn nhắc trước Leap ' + next.n
+          }
           sub="Trước mốc dự kiến 3 ngày"
           onPress={() => ctx.go('reminder')}
         />
@@ -58,7 +61,7 @@ export function NotificationsScreen() {
           tone="red"
           icon="settings"
           title="Cài đặt lời nhắc"
-          sub={reminders.on ? 'Đã bật nhắc lịch Leap' : 'Thay đổi thông báo'}
+          sub={reminders.on?.leaps ? 'Đã bật nhắc lịch Leap' : 'Thay đổi thông báo'}
           onPress={() => ctx.go('settings')}
         />
       )}
@@ -72,13 +75,11 @@ export function ReminderScreen() {
   const c = useWonder();
   const { state: s } = useBaby();
   const reminders = useReminders();
-  const [asking, setAsking] = useState(false);
   const next = s.sunny.nextLeap;
   const days = s.sunny.daysToNext;
-  const on = reminders.on;
+  const on = reminders.on?.leaps;
   const turnOn = async () => {
-    setAsking(false);
-    if (!(await reminders.change(true))) ctx.toast('Chưa hẹn được. Mẹ kiểm tra quyền thông báo và thử lại nhé.');
+    if (!(await reminders.change({ leaps: true, weekly: true }))) ctx.toast('Chưa hẹn được. Mẹ kiểm tra quyền thông báo và thử lại nhé.');
   };
   const ahead = next && days != null && days > 3;
   const card = next && (
@@ -107,7 +108,7 @@ export function ReminderScreen() {
           </Action>
         ) : (
           <>
-            <Action icon="bell" disabled={reminders.busy} onPress={() => setAsking(true)}>
+            <Action icon="bell" disabled={reminders.busy} onPress={() => void turnOn()}>
               Nhắc mẹ trước 3 ngày
             </Action>
             <Link onPress={ctx.back}>Để sau</Link>
@@ -128,7 +129,7 @@ export function ReminderScreen() {
           <Copy center>
             {ahead
               ? `Mẹ sẽ nhận lời nhắc 3 ngày trước khi Leap ${next.n} dự kiến bắt đầu.`
-              : `Leap ${next.n} dự kiến bắt đầu trong vài ngày tới. Muby sẽ nhắc mẹ vào cuối Leap và trước các Leap sau.`}
+              : `Leap ${next.n} dự kiến bắt đầu trong vài ngày tới. Muby sẽ nhắc mẹ khi Leap này qua và trước các Leap sau.`}
           </Copy>
           <View style={{ height: 14 }} />
           {card}
@@ -142,20 +143,11 @@ export function ReminderScreen() {
             </Txt>
           )}
           <Copy center>
-            Mẹ có thể nhận lời nhắc trước 3 ngày, kèm một ví dụ để dễ nhận ra điều bé đang tập.
+            Muby nhắc mẹ 3 ngày trước mỗi Leap, một lần khi Leap qua, và mỗi tuần gợi ý một trò chơi. Mẹ tắt từng loại trong Cài đặt.
           </Copy>
           {card}
         </>
       )}
-      <Dialog
-        open={asking}
-        title="Cho phép thông báo?"
-        text="Muby sẽ nhắc mẹ trước khi bé bước vào Leap mới."
-        keep="Để sau"
-        act="Cho phép"
-        onKeep={() => setAsking(false)}
-        onAct={() => void turnOn()}
-      />
     </WonderPage>
   );
 }

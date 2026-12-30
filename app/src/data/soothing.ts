@@ -1,14 +1,19 @@
 import type { AudioPlayer } from 'expo-audio';
 
+/** `about`: why it may calm the baby, and when it fits. */
 export const sounds = [
-  { id: 'shh', name: 'Tiếng shh-shh', icon: 'moon', premium: false, source: require('../../assets/sounds/shh.wav') },
-  { id: 'rain', name: 'Tiếng mưa rơi', icon: 'music', premium: true, source: require('../../assets/sounds/rain.wav') },
-  { id: 'stream', name: 'Tiếng suối chảy', icon: 'sparkle', premium: true, source: require('../../assets/sounds/stream.wav') },
-  { id: 'heartbeat', name: 'Nhịp tim mô phỏng', icon: 'heart', premium: true, source: require('../../assets/sounds/heartbeat.wav') },
+  { id: 'womb', name: 'Tiếng trong bụng mẹ', about: 'Tim mẹ, tiếng ùng ục bé đã quen. Hợp bé mới sinh.', icon: 'heart', premium: true, source: require('../../assets/sounds/womb.wav') },
+  { id: 'waves', name: 'Tiếng sóng biển', about: 'Trầm, lên xuống chậm và đều. Hợp lúc ru bé ngủ.', icon: 'sparkle', premium: true, source: require('../../assets/sounds/waves.wav') },
+  { id: 'shh', name: 'Tiếng shh-shh', about: 'Như tiếng mẹ suỵt khẽ bên tai. Hợp lúc bé đang khóc.', icon: 'moon', premium: false, source: require('../../assets/sounds/shh.wav') },
+  { id: 'rain', name: 'Tiếng mưa rơi', about: 'Đều đều, che bớt tiếng động trong nhà. Hợp giấc ngày.', icon: 'music', premium: true, source: require('../../assets/sounds/rain.wav') },
+  { id: 'stream', name: 'Tiếng suối chảy', about: 'Tiếng nước êm, trầm hơn tiếng mưa. Hợp lúc bé lim dim.', icon: 'sparkle', premium: true, source: require('../../assets/sounds/stream.wav') },
+  { id: 'heartbeat', name: 'Nhịp tim mô phỏng', about: 'Nhịp đều như lúc bé áp vào ngực mẹ. Hợp lúc bế ru.', icon: 'heart', premium: true, source: require('../../assets/sounds/heartbeat.wav') },
 ] as const;
 export type Sound = typeof sounds[number];
 export const durations = [15, 30, 45, 60] as const;
-/** Only "Tiếng shh-shh" is free. The three others used to open up on days of
+/** What the play button starts before she has chosen one herself. */
+export const FIRST_SOUND: Sound = sounds.find(s => !s.premium)!;
+/** Only "Tiếng shh-shh" is free. The others used to open up on days of
  *  intensity 4 and 5, so for two weeks of every Leap the list called all four
  *  sounds free and the frames, the paywall and the listing all disagreed. */
 export function isLocked(sound: Sound, premium: boolean) {

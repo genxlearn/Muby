@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { Platform, UIManager, View, useColorScheme } from 'react-native';
@@ -6,6 +7,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AppFlow } from './src/AppFlow';
 import { Action, Art, Copy, Heading, HeroScene, Link, WonderPage } from './src/components/Wonder';
 import { ButtonPrimary, Toast } from './src/components';
+import { SwitchNudge } from './src/components/SwitchNudge';
 import { Txt } from './src/theme/Txt';
 import { AppProvider, Route, useApp } from './src/navigation/AppContext';
 import { Paywall } from './src/screens/premium';
@@ -13,9 +15,9 @@ import { SoundProvider } from './src/state/SoundContext';
 import { BabyProvider, useBaby } from './src/state/BabyContext';
 import { LockProvider, useLock } from './src/state/LockContext';
 import { migrateToLocal } from './src/state/migrateToLocal';
-import { remindersEnabled, syncLeapReminders } from './src/data/notifications';
+import { syncReminders } from './src/data/notifications';
 import { LogProvider } from './src/state/LogContext';
-import { TimerProvider } from './src/state/TimerContext';
+import { TimerProvider, useTimers } from './src/state/TimerContext';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { ThemeMode, ThemePref } from './src/theme/tokens';
 import { useAppFonts } from './src/theme/useAppFonts';
@@ -38,19 +40,37 @@ function IntensitySync() {
 }
 
 /** Leap dates are counted from the due date, so correcting that date in
- *  Mama moves every pending reminder. Lay them down again. */
+ *  Mama moves every pending reminder, and the weekly ones only reach some
+ *  weeks ahead. Lay them down again, on every launch too. */
 function ReminderSync() {
   const { baby } = useBaby();
   useEffect(() => {
-    let alive = true;
-    remindersEnabled().then((on) => {
-      if (on && alive) syncLeapReminders(baby);
-    });
-    return () => {
-      alive = false;
-    };
+    void syncReminders(baby);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baby?.dob, baby?.dueDate]);
+  }, [baby?.dob, baby?.dueDate, baby?.name]);
+  return null;
+}
+
+/** A tap on a reminder opens what it was about. The tap that started the app
+ *  waits here too, behind the splash and the lock screen. */
+function ReminderTap() {
+  const ctx = useApp();
+  const { baby } = useBaby();
+  const { ready, timer } = useTimers();
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!response || !baby || !ready) return;
+    Notifications.clearLastNotificationResponse();
+    const go = response.notification.request.content.data as Partial<{ to: string; leap: number; game: number }> | undefined;
+    const known = (n: unknown, count: number, from: number) => Number.isInteger(n) && (n as number) >= from && (n as number) < from + count;
+    /* The feed clock opens over the page she left. */
+    if (go?.to === 'feed') return timer?.kind === 'feed' ? ctx.openLog('feed') : undefined;
+    ctx.closeLog();
+    ctx.setTab('today');
+    if (go?.to === 'leap' && known(go.leap, 10, 1)) ctx.go('article', go.leap);
+    if (go?.to === 'game' && known(go.leap, 10, 1) && known(go.game, 3, 0) && ctx.premium) ctx.go('game', go.leap, go.game);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [response, baby, ready]);
   return null;
 }
 
@@ -67,6 +87,8 @@ function Shell() {
         </SafeAreaView>
         <IntensitySync />
         <ReminderSync />
+        <ReminderTap />
+        <SwitchNudge />
         <Paywall />
         <Toast toast={ctx.toastVal} onDone={ctx.clearToast} />
       </View>
@@ -109,14 +131,14 @@ function LockScreen() {
         footer={
           <>
             <Action icon="faceid" onPress={open}>
-              Mở bằng Face ID
+              {Platform.OS === 'android' ? 'Mở khóa Muby' : 'Mở bằng Face ID'}
             </Action>
             <Link onPress={open}>Dùng mật mã máy</Link>
           </>
         }
       >
         <Heading center>Mở hồ sơ của {inlineName}</Heading>
-        <Copy center>Xác nhận bằng Face ID hoặc mật mã máy.</Copy>
+        <Copy center>{Platform.OS === 'android' ? 'Xác nhận bằng vân tay, khuôn mặt hoặc mật mã máy.' : 'Xác nhận bằng Face ID hoặc mật mã máy.'}</Copy>
       </WonderPage>
     </SafeAreaView>
   );

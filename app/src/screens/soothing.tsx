@@ -4,14 +4,13 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Ic, IconName } from '../components';
+import { soundWords } from '../components/MiniPlayer';
 import { Pill, PlainPage, Stepper, Toggle, usePlain } from '../components/Plain';
 import { Art, Heading } from '../components/Wonder';
 import { durations, isLocked, Sound, sounds } from '../data/soothing';
 import { useApp } from '../navigation/AppContext';
 import { useSound } from '../state/SoundContext';
 import { Txt } from '../theme/Txt';
-
-const leftOf = (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 
 export function SoundScreen() {
   const ctx = useApp();
@@ -24,9 +23,7 @@ export function SoundScreen() {
       : s.toggle(sound);
   const status = !playback
     ? 'Lần nghe gần nhất'
-    : playback.loading
-      ? 'Đang mở…'
-      : (playback.paused ? 'Đã tạm dừng' : 'Đang phát') + ' · còn ' + leftOf(playback.seconds);
+    : soundWords(playback);
   return (
     <PlainPage title="Dỗ bé" gap={6}>
       <View
@@ -72,7 +69,10 @@ export function SoundScreen() {
             })}
           >
             <Ic name={sound.icon as IconName} size={22} color={c.violet} />
-            <Txt style={{ flex: 1, fontSize: 16, fontWeight: '600', color: mine ? c.violet : c.text }}>{sound.name}</Txt>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Txt style={{ fontSize: 16, fontWeight: '600', color: mine ? c.violet : c.text }}>{sound.name}</Txt>
+              <Txt style={{ fontSize: 13, lineHeight: 18, color: mine ? c.violet : c.muted }}>{sound.about}</Txt>
+            </View>
             <Ic name={playing ? 'pause' : locked ? 'lock' : 'play'} size={22} color={mine ? c.violet : c.text} />
           </Pressable>
         );

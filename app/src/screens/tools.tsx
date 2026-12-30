@@ -1,109 +1,24 @@
 /* Tiện ích chăm bé: log something in a tap or two, see today, soothe, and
-   follow how the baby grows. A clock that is running sits on top. */
+   follow how the baby grows. A clock that is running is in the bar at the
+   bottom, as on every other page. */
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Ic } from '../components';
+import { soundWords, useQuickSound } from '../components/MiniPlayer';
 import { ArtRow, PlainPage, usePlain } from '../components/Plain';
 import { Art, Heading, Picture } from '../components/Wonder';
 import { EASY } from '../data/easy';
-import { dayTotals, minutesFrom, sideName } from '../data/logText';
+import { dayTotals, minutesFrom } from '../data/logText';
 import { measureUnits } from '../data/measureUnits';
-import { isLocked } from '../data/soothing';
 import { easyStage } from '../data/today';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
 import { agoOf, LogType, useLogs } from '../state/LogContext';
 import { useSound } from '../state/SoundContext';
-import { clockOf, elapsedMs, RunningTimer, sideMs, useTick, useTimers } from '../state/TimerContext';
+import { useTimers } from '../state/TimerContext';
 import { Txt } from '../theme/Txt';
 
 const two = (n: number) => String(n).padStart(2, '0');
-const long = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(two).join(':');
-};
-
-function CardButton({ label, bg, ink, width, onPress }: { label: string; bg: string; ink: string; width: number; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minWidth: width,
-        minHeight: 46,
-        borderRadius: 24,
-        paddingHorizontal: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: bg,
-        opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <Txt maxFontSizeMultiplier={1.3} style={{ fontSize: 14, fontWeight: '600', color: ink }}>
-        {label}
-      </Txt>
-    </Pressable>
-  );
-}
-
-/** The clock that is running, with the one or two things she does next. */
-function Running({ timer }: { timer: NonNullable<RunningTimer> }) {
-  const c = usePlain();
-  const ctx = useApp();
-  const { switchSide } = useTimers();
-  useTick(true);
-  const sleep = timer.kind === 'sleep';
-  /* A null side is a clock an older build had paused. */
-  const side = timer.kind === 'feed' ? (timer.side ?? timer.held ?? timer.last ?? 'left') : 'left';
-  const paused = timer.kind === 'feed' && !timer.side;
-  const left = side === 'left';
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        minHeight: 88,
-        borderRadius: 24,
-        paddingLeft: 8,
-        paddingRight: 11,
-        paddingVertical: 10,
-        marginBottom: 2,
-        backgroundColor: sleep ? c.lilac : c.peach,
-      }}
-    >
-      <Art name={sleep ? 'moon' : 'nursing'} size={56} />
-      <View style={{ flex: 1 }}>
-        <Txt style={{ fontSize: 14, lineHeight: 21, fontWeight: '600', color: sleep ? c.violet : c.rust }}>
-          {sleep ? 'Bé đang ngủ' : (paused ? 'Tạm dừng bên ' : 'Bú bên ') + sideName(side).toLowerCase()}
-        </Txt>
-        <Txt
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityLabel={sleep ? undefined : 'Tổng thời gian ' + clockOf(elapsedMs(timer))}
-          style={{ fontSize: 25, lineHeight: 34, fontWeight: '700', fontVariant: ['tabular-nums'], color: c.text }}
-        >
-          {timer.kind === 'sleep' ? long(elapsedMs(timer)) : clockOf(sideMs(timer, side))}
-        </Txt>
-      </View>
-      {sleep ? (
-        <CardButton label="Bé đã dậy" width={134} bg={c.violet} ink={c.ink} onPress={() => ctx.openLog('woke')} />
-      ) : (
-        <>
-          <CardButton
-            label={paused ? 'Đếm tiếp' : 'Đổi bên'}
-            width={86}
-            bg={c.paper}
-            ink={c.accent}
-            onPress={() => void switchSide(paused ? side : left ? 'right' : 'left')}
-          />
-          <CardButton label="Dừng" width={72} bg={c.accent} ink={c.ink} onPress={() => ctx.openLog('fed')} />
-        </>
-      )}
-    </View>
-  );
-}
-
 export function ToolsScreen() {
   const ctx = useApp();
   const c = usePlain();
@@ -118,8 +33,8 @@ export function ToolsScreen() {
     return () => clearInterval(id);
   }, []);
 
-  const running = !!timer;
   const ago = (type: LogType) => {
+    if (timer?.kind === type) return timer.kind === 'sleep' && timer.endedAt != null ? 'Chưa lưu' : 'Đang đếm';
     const e = logs.find(l => l.type === type);
     if (!e) return 'Chưa ghi';
     /* A sleep is as long ago as the moment the baby woke up. */
@@ -140,13 +55,9 @@ export function ToolsScreen() {
     [totals.diapers, 'Thay tã'],
   ];
 
-  const { last, playback } = sound;
-  const now = playback?.sound ?? last;
-  const playing = !!playback && !playback.paused;
-  const play = () => {
-    if (!playback && isLocked(now, ctx.premium)) return ctx.openPaywall('Nghe ' + now.name.toLowerCase());
-    sound.toggle(now);
-  };
+  const { playback } = sound;
+  const quick = useQuickSound();
+  const { sound: now, playing } = quick;
 
   const weight = latestEntryOf('weight');
   const units = measureUnits(ctx.imperial);
@@ -158,7 +69,6 @@ export function ToolsScreen() {
 
   return (
     <PlainPage tab title="Tiện ích chăm bé" gap={8}>
-      {timer && <Running timer={timer} />}
       <Heading size={20}>Ghi nhanh</Heading>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
         {tiles.map(([kind, label, art, tint]) => (
@@ -173,7 +83,7 @@ export function ToolsScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               gap: 6,
-              minHeight: running ? 67 : 82,
+              minHeight: 82,
               borderRadius: 22,
               paddingHorizontal: 8,
               paddingVertical: 8,
@@ -197,11 +107,11 @@ export function ToolsScreen() {
         accessibilityLabel={error ? 'Chưa đọc được nhật ký, thử tải lại' : `Hôm nay: bú ${totals.feeds}, ngủ ${totals.sleep}, thay tã ${totals.diapers}. Mở nhật ký`}
         onPress={() => (error ? reload() : ctx.go('history'))}
         style={({ pressed }) => ({
-          minHeight: running ? 102 : 116,
+          minHeight: 116,
           borderRadius: 24,
           paddingTop: 9,
-          paddingBottom: running ? 10 : 18,
-          marginTop: running ? 3 : 8,
+          paddingBottom: 18,
+          marginTop: 8,
           backgroundColor: c.tile,
           opacity: pressed ? 0.75 : 1,
         })}
@@ -235,11 +145,11 @@ export function ToolsScreen() {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          minHeight: running ? 69 : 78,
+          minHeight: 78,
           borderRadius: 23,
           paddingLeft: 9,
           paddingRight: 15,
-          marginTop: running ? 3 : 8,
+          marginTop: 8,
           backgroundColor: c.lilac,
         }}
       >
@@ -252,14 +162,17 @@ export function ToolsScreen() {
           <Art name="moon" size={60} />
           <View style={{ flex: 1, gap: 1 }}>
             <Txt style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: c.text }}>Dỗ bé</Txt>
-            <Txt style={{ fontSize: 14, lineHeight: 20, color: c.violet }}>{now.name}</Txt>
+            <Txt style={{ fontSize: 14, lineHeight: 20, fontVariant: ['tabular-nums'], color: c.violet }}>
+              {now.name}
+              {playback ? ' · ' + soundWords(playback).split(' · ').pop()!.toLowerCase() : ''}
+            </Txt>
           </View>
           <Ic name="chevron" size={18} color={c.violet} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={(playing ? 'Tạm dừng ' : 'Phát ') + now.name}
-          onPress={play}
+          accessibilityLabel={quick.name}
+          onPress={quick.press}
           style={({ pressed }) => ({
             width: 48,
             height: 48,
@@ -275,11 +188,11 @@ export function ToolsScreen() {
         </Pressable>
       </View>
 
-      <View style={{ marginTop: running ? 0 : 6 }}>
+      <View style={{ marginTop: 6 }}>
         <Heading size={20}>Theo dõi</Heading>
       </View>
       <ArtRow
-        height={running ? 58 : 66}
+        height={66}
         art={<Art name="measuring" size={50} />}
         title="Số đo"
         sub={
@@ -290,7 +203,7 @@ export function ToolsScreen() {
         onPress={() => ctx.go('growth')}
       />
       <ArtRow
-        height={running ? 58 : 66}
+        height={66}
         art={<Art name="routine" size={50} />}
         title="EASY"
         sub={stage.name + ' · ' + stage.title}

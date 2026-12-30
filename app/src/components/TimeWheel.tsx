@@ -31,15 +31,34 @@ function Column({
 }) {
   const c = usePlain();
   const list = useRef<ScrollView>(null);
-  /* The chosen row in the middle, or as near as the ends allow. */
-  const at = Math.max(0, Math.min(count - 3, value - 1)) * ROW;
+  const at = value * ROW;
   const [first] = useState({ x: 0, y: at });
+  /** Where the list stands, or is on its way to. */
   const shown = useRef(at);
+  /** Her finger set it going, so the row in the middle is the one she wants. */
+  const mine = useRef(false);
+  const [, look] = useState(0);
   useEffect(() => {
-    if (shown.current === at) return;
+    if (mine.current || shown.current === at) return;
     shown.current = at;
     list.current?.scrollTo({ y: at, animated: true });
-  }, [at]);
+  });
+  const rowAt = (y: number) => Math.max(0, Math.min(count - 1, Math.round(y / ROW)));
+  const follow = (y: number) => {
+    if (!mine.current) return;
+    const n = rowAt(y);
+    if (n !== value && allowed(n)) onPick(n);
+  };
+  const settle = (y: number) => {
+    if (!mine.current) return;
+    mine.current = false;
+    shown.current = y;
+    const n = rowAt(y);
+    /* A time that has not come yet moves back to the nearest one she can
+       have, and the list with it. */
+    if (n !== value) onPick(n);
+    look(k => k + 1);
+  };
   return (
     <View style={{ flex: 1, gap: 8 }}>
       <Txt style={{ fontSize: 14, fontWeight: '600', textAlign: 'center', color: c.muted }}>{label}</Txt>
@@ -51,7 +70,18 @@ function Column({
         decelerationRate="fast"
         showsVerticalScrollIndicator={false}
         style={{ height: VIEW, borderRadius: 20, backgroundColor: c.tile }}
-        contentContainerStyle={{ paddingVertical: (VIEW - 3 * ROW) / 2 }}
+        scrollEventThrottle={32}
+        onScrollBeginDrag={() => {
+          mine.current = true;
+        }}
+        onScroll={e => follow(e.nativeEvent.contentOffset.y)}
+        /* Let go without a throw, on a row: nothing more is coming. */
+        onScrollEndDrag={e => {
+          const { y } = e.nativeEvent.contentOffset;
+          if (Math.abs(y - rowAt(y) * ROW) < 1 && Math.abs(e.nativeEvent.velocity?.y ?? 0) < 0.05) settle(y);
+        }}
+        onMomentumScrollEnd={e => settle(e.nativeEvent.contentOffset.y)}
+        contentContainerStyle={{ paddingVertical: (VIEW - ROW) / 2 }}
       >
         {Array.from({ length: count }, (_, n) => {
           const on = n === value;
@@ -63,7 +93,10 @@ function Column({
               accessibilityLabel={n + ' ' + unit}
               accessibilityState={{ selected: on, disabled: off }}
               disabled={off}
-              onPress={() => onPick(n)}
+              onPress={() => {
+                mine.current = false;
+                onPick(n);
+              }}
               style={({ pressed }) => ({
                 height: ROW,
                 marginHorizontal: 8,
@@ -113,18 +146,28 @@ function recent(now: number, min: number, max: number) {
 }
 const clockText = (at: number) => `${new Date(at).getHours()}:${two(new Date(at).getMinutes())}`;
 
-export function TimeBody({ value, from = value, min = -Infinity, max = Infinity, onUse }: TimeRange & { onUse: (at: number) => void }) {
+export function TimeBody({ value, from = value, min = -Infinity, max = Infinity, must = false, onUse }: TimeRange & { onUse: (at: number) => void; /** The time it opens on is no answer: she has to choose one. */ must?: boolean }) {
   const c = usePlain();
   const [now] = useState(() => Date.now());
   const latest = Math.min(max, now);
-  const [at, setAt] = useState(value);
+  const days = dayPair(from, latest);
+  /* A clock forgotten for three days ends on neither of the two days. */
+  const [at, setPicked] = useState(() => {
+    const v = new Date(value);
+    const inside = days.some(x => new Date(x).toDateString() === v.toDateString());
+    return inside ? value : timeOn(days[1], v.getHours(), v.getMinutes(), min, latest);
+  });
+  const [chosen, setChosen] = useState(!must);
+  const setAt = (t: number) => {
+    setPicked(t);
+    setChosen(true);
+  };
   const [quick] = useState(() => recent(now, min, latest));
   /* A time further back than the six opens on the columns. */
-  const [any, setAny] = useState(() => quick.length < 3 || value < quick[0] || value > now);
+  const [any, setAny] = useState(() => must || quick.length < 3 || value < quick[0] || value > now);
   const d = new Date(at);
   const hour = d.getHours();
   const minute = d.getMinutes();
-  const days = dayPair(from, latest);
   const day = days.find(x => new Date(x).toDateString() === d.toDateString()) ?? days[1];
   /** Some minute between these two is one she can have. */
   const fits = (start: number, end: number) => end > Math.floor(min / MIN) * MIN && start <= latest;
@@ -185,16 +228,16 @@ export function TimeBody({ value, from = value, min = -Infinity, max = Infinity,
       <View
         accessible
         accessibilityLiveRegion="polite"
-        accessibilityLabel={`Đã chọn ${shortDay(at)}, ${hour} giờ ${minute} phút`}
+        accessibilityLabel={`${chosen ? 'Đã chọn' : 'Chưa chọn, đang ở'} ${shortDay(at)}, ${hour} giờ ${minute} phút`}
         style={{ minHeight: 44, marginTop: 6, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.mint }}
       >
         <Txt style={{ fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'], color: c.teal }}>
-          {today ? clockText(at) : `${shortDay(at)}, ${clockText(at)}`}
+          {!chosen ? 'Mẹ chọn giờ bé dậy' : today ? clockText(at) : `${shortDay(at)}, ${clockText(at)}`}
         </Txt>
       </View>
       {!any && <Link onPress={() => setAny(true)}>Chọn ngày giờ khác</Link>}
       <View style={{ height: 2 }} />
-      <MainButton onPress={() => onUse(at)}>Xong</MainButton>
+      <MainButton disabled={!chosen} onPress={() => onUse(at)}>Xong</MainButton>
     </>
   );
 }

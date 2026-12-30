@@ -246,6 +246,13 @@ export function AppProvider({
     };
   }, [grantPremium]);
 
+  /* What was just saved is said on the page it was saved on. A page that is
+     opened in the same breath keeps it. */
+  const toastAt = useRef(0);
+  useEffect(() => {
+    if (Date.now() - toastAt.current > 500) setToastVal(null);
+  }, [route]);
+
   const ctx: AppCtx = {
     theme: themeMode,
     themePref,
@@ -310,6 +317,7 @@ export function AppProvider({
     closePaywall: () => setPaywall(null),
     toast: (text, action) => {
       toastSeq.current += 1;
+      toastAt.current = Date.now();
       setToastVal({ text, id: toastSeq.current, action });
       if (toastTimer.current) clearTimeout(toastTimer.current);
       /* Long enough to reach for the button. */

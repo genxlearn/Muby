@@ -21,11 +21,15 @@ export const todayLabel = (today = new Date()) => WEEKDAYS[today.getDay()] + ', 
 /** The first day of a Leap, counted from today. */
 export const daysTo = (l: Leap, s: BabyState) => Math.ceil(l.range[0] * 7) - leapDays(s);
 
-/** The game to suggest: the first of the Leap she is in, the third while she
- *  is between two or outside them. */
-export function suggestedGame(s: BabyState) {
+/** The game to suggest: from the Leap she is in, or the one just behind her
+ *  while she is between two. One she has ticked as tried gives way to the next
+ *  that is new to her. */
+export function suggestedGame(s: BabyState, tried: (leap: number, game: number) => boolean = () => false) {
   const leap = s.status === 'before-first' ? LEAPS[0] : s.status === 'after-all' ? LEAPS[9] : s.sunny.refLeap;
-  const index = s.status === 'in-leap' ? 0 : 2;
+  /* One of the three for each day, the same one however often she looks. */
+  const count = leap.sunnyPlay.length;
+  const first = s.ageDays % count;
+  const index = leap.sunnyPlay.map((_, i) => (first + i) % count).find(i => !tried(leap.n, i)) ?? first;
   return { leap, index, title: leap.sunnyPlay[index].title };
 }
 
@@ -57,6 +61,9 @@ export function weekHeading(s: BabyState, today = new Date()) {
     : { title: 'Bé đang giữa hai Leap', sub: 'Bé có thể dễ chịu hơn và thích chơi lại trò cũ.', pill };
 }
 
+/** One of these for each day, in turn. */
+const ofDay = <T,>(s: BabyState, list: readonly T[]) => list[s.ageDays % list.length];
+
 /** The card and the skills row on Leap → Hôm nay. */
 export function leapToday(s: BabyState, today = new Date()) {
   const date = 'HÔM NAY, ' + dateAt(0, today);
@@ -87,9 +94,13 @@ export function leapToday(s: BabyState, today = new Date()) {
       eyebrow: 'GIỮA LEAP ' + ref.n + ' VÀ ' + n + '  ·  ' + date,
       title: 'Bé có thể dễ chịu hơn',
       body:
-        ref.n === 8
-          ? 'Đặt bóng vào hộp, để nắp lệch. Nếu bé đưa hộp cho mẹ, giữ đáy hộp để con tự nhấc nắp.'
-          : tipFor(phaseAt(leapDays(s)).week)[1],
+        ofDay(s, [
+          ref.n === 8
+            ? 'Đặt bóng vào hộp, để nắp lệch. Nếu bé đưa hộp cho mẹ, giữ đáy hộp để con tự nhấc nắp.'
+            : tipFor(phaseAt(leapDays(s)).week)[1],
+          ref.play,
+          leapGuide[ref.n - 1].action,
+        ]),
       button: 'Tìm hiểu Leap ' + n + ' sắp tới',
       article: n,
       skills: ref.n,
@@ -118,6 +129,7 @@ export function leapToday(s: BabyState, today = new Date()) {
   return {
     eyebrow: 'LEAP ' + n + '  ·  ' + date,
     ...words,
+    body: ofDay(s, [words.body, leapGuide[n - 1].action, tipFor(phaseAt(leapDays(s)).week)[1]]),
     button: 'Đọc về Leap ' + n,
     article: n,
     skills: n,

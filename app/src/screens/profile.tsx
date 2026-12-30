@@ -7,7 +7,7 @@ import { ArtRow, Choice, Line, ListCard, MainButton, MonthGrid, Note, PlainPage,
 import { Sheet } from '../components/Sheet';
 import { Art, Heading, Link } from '../components/Wonder';
 import { dateAt, leapDays } from '../data/leapCalendar';
-import { BabyProfile, computeBabyState, formatDobDisplay } from '../data/leapEngine';
+import { BabyProfile, computeBabyState, dueAge, formatDobDisplay } from '../data/leapEngine';
 import { measureUnits } from '../data/measureUnits';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -47,6 +47,7 @@ export function ProfileScreen() {
   const [open, setOpen] = useState<Field | null>(null);
   const [moved, setMoved] = useState(false);
   const units = measureUnits(ctx.imperial);
+  const due = dueAge(baby, state);
   const latest = logs.latestMeasurement;
   const figure = latest && (['weight', 'height', 'head'] as const).find(k => latest[k] != null);
   const edit = (field: Field) => () => {
@@ -63,6 +64,7 @@ export function ProfileScreen() {
           <Txt style={{ fontSize: 16, lineHeight: 23, color: c.muted }}>
             {state.ageWeeks ? state.ageWeeks + ' tuần tuổi' : state.ageLabel}
           </Txt>
+          {due && <Txt style={{ fontSize: 14, lineHeight: 20, color: c.muted }}>{due.full}</Txt>}
         </View>
       </View>
       <ListCard>

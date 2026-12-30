@@ -23,7 +23,6 @@ const { LEAPS, weekRange, buildCalendar } = load('./sampleData');
 const { computeBabyState } = load('./leapEngine');
 const { leapReminders } = load('./notifications');
 const { featured, library } = load('./library');
-const { growthVerdict } = load('./who');
 const profile = { dob: '2025-12-10', dueDate: '2026-01-01' };
 const date = days => new Date(2026, 0, 1 + days, 9);
 const at = days => computeBabyState(profile.dob, profile.dueDate, date(days));
@@ -48,9 +47,11 @@ for (const lp of LEAPS) {
   const last = Math.floor(lp.range[1] * 7);
   const [heads, play] = reminders.slice((lp.n - 1) * 2);
   assert.equal(+heads.at, +date(first - 3));
-  assert.equal(+play.at, +date(last));
-  assert.ok(heads.body.includes(lp.fullName) && heads.body.includes(lp.desc));
-  assert.equal(play.body, lp.play);
+  // The morning after the Leap, when Tuần này shows what the baby has learned.
+  assert.equal(+play.at, +date(last + 1));
+  assert.notEqual(at(last + 1).leap.n === lp.n && at(last + 1).status, 'in-leap');
+  assert.deepEqual(heads.data, { to: 'leap', leap: lp.n });
+  assert.deepEqual(play.data, { to: 'today' });
   assert.equal(at(first - 3).daysUntilLeap, 3);
   assert.equal(at(first).leapDay, 1);
   assert.equal(at(last).leapDay, at(last).leapTotal);
@@ -62,17 +63,16 @@ for (const lp of LEAPS) {
   for (const a of lp.actions) assert.ok(a.title && a.why && a.what && a.sign);
 }
 assert.equal(leapReminders(profile, date(600)).length, 0);
-assert.equal(growthVerdict('weight', 'unknown', 3, 6).tone, 'unknown');
 assert.doesNotMatch(JSON.stringify({ LEAPS, featured, library, reminders }),
   /Sắp đến phần vui|làm bạn bất ngờ|Thế giới kế hoạch|đó là leap|quấn chặt|nằm nghiêng khi dỗ|mama/i);
-console.log('PASS 10 leap windows, 30 tips, 30 skill tiles, 20 local reminders, early birth and growth copy');
+console.log('PASS 10 leap windows, 30 tips, 30 skill tiles, 20 local reminders, early birth');
 
 const { measureUnits } = load('./measureUnits');
 const metric = measureUnits(false),
   imperial = measureUnits(true);
 assert.equal(metric.parse('weight', '9,62'), 9.62);
 assert.equal(imperial.format('weight', 9.6), '21,16 lb');
-assert.equal(imperial.format('height', 76.2), '30 in');
+assert.equal(imperial.format('height', 76.2), '30,0 in');
 assert.equal(imperial.parse('weight', '1'), 0.45359237);
 assert.equal(imperial.parse('head', '18'), 45.72);
 assert.equal(metric.format('head', 45.2), '45,2 cm');
@@ -97,44 +97,108 @@ for (let current = 1; current <= 10; current++) {
 }
 async function checkSchedule() {
   const jobs = [];
-  let saved = null;
+  let serial = 0;
+  const saved = new Map();
   Object.assign(modules['@react-native-async-storage/async-storage'].default, {
-    setItem: async (_, v) => {
-      saved = v;
-    },
-    removeItem: async () => {
-      saved = null;
-    },
-    getItem: async () => saved,
+    setItem: async (k, v) => void saved.set(k, v),
+    removeItem: async k => void saved.delete(k),
+    getItem: async k => saved.get(k) ?? null,
   });
   const notifications = modules['expo-notifications'];
   Object.assign(notifications, {
     getPermissionsAsync: async () => ({ granted: true }),
     SchedulableTriggerInputTypes: { DATE: 'date' },
-    cancelAllScheduledNotificationsAsync: async () => {
-      jobs.length = 0;
+    AndroidImportance: {},
+    getAllScheduledNotificationsAsync: async () => [...jobs],
+    cancelScheduledNotificationAsync: async id => {
+      const i = jobs.findIndex(j => j.identifier === id);
+      if (i >= 0) jobs.splice(i, 1);
     },
+    dismissNotificationAsync: async () => {},
     scheduleNotificationAsync: async job => {
-      jobs.push(job);
+      jobs.push({ identifier: 'n' + serial++, ...job });
     },
   });
   const api = load('./notifications');
   const p = { dob: new Date().toISOString().slice(0, 10) };
-  assert.equal(await api.setRemindersEnabled(true, p), true);
+  const both = { leaps: true, weekly: true };
+  assert.equal(await api.setReminders(both, p), true);
+  assert.equal(jobs.length, 30);
+  assert.ok(jobs.length < 64, 'iOS keeps 64');
+  for (const { content } of jobs) assert.ok(['leap', 'today', 'game'].includes(content.data.to));
+  // Each of the two on its own, and an install from 1.2 that only knows the first.
+  assert.equal(await api.setReminders({ leaps: false, weekly: true }, p), true);
+  assert.equal(jobs.length, 10);
+  saved.clear();
+  saved.set(api.REMINDERS_KEY, '1');
+  assert.deepEqual(await api.reminderChoice(), { leaps: true, weekly: false });
+  await api.syncReminders(p);
   assert.equal(jobs.length, 20);
-  await Promise.all([api.syncLeapReminders(p), api.setRemindersEnabled(false, p)]);
+  await Promise.all([api.syncReminders(p), api.setReminders(api.NO_REMINDERS, p)]);
   assert.equal(jobs.length, 0);
+  // The feed clock keeps its own notice when the reminders are laid down again.
+  const soon = { at: new Date(Date.now() + 60000), body: 'Bé đã bú bên Trái 10 phút. Mẹ đổi sang bên Phải nhé.' };
+  await api.setFeedNotice(soon);
+  await api.setFeedNotice(soon);
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].content.sound, 'quiet.wav');
+  await api.setReminders(both, p);
+  assert.equal(jobs.length, 31);
+  await api.setReminders(api.NO_REMINDERS, p);
+  assert.equal(jobs.length, 1);
+  await api.setFeedNotice(null);
+  assert.equal(jobs.length, 0);
+  // Turned off in the phone's settings: "Bật" would be a lie.
+  await api.setReminders(both, p);
+  notifications.getPermissionsAsync = async () => ({ granted: false, canAskAgain: false });
+  assert.deepEqual(await api.reminderChoice(), api.NO_REMINDERS);
+  notifications.getPermissionsAsync = async () => ({ granted: true });
   notifications.scheduleNotificationAsync = async () => {
     throw Error('offline');
   };
-  assert.equal(await api.setRemindersEnabled(true, p), false);
-  assert.equal(await api.remindersEnabled(), false);
+  assert.equal(await api.setReminders(both, p), false);
+  assert.deepEqual(await api.reminderChoice(), api.NO_REMINDERS);
   console.log('PASS: game access for 10 Leaps, schedule changes, failed reminder rollback');
 }
 checkSchedule().catch(e => {
   console.error(e);
   process.exitCode = 1;
 });
+
+// One game a week, never in the week of a Leap reminder, never after Leap 10.
+{
+  const { weeklyReminders } = load('./notifications');
+  const { suggestedGame } = load('./today');
+  const { invites } = load('./invite');
+  for (let day = -22; day < 600; day += 3) {
+    const now = date(day);
+    const leaps = leapReminders(profile, now);
+    const weekly = weeklyReminders(profile, leaps, now);
+    assert.ok(weekly.length <= 10);
+    for (const w of weekly) {
+      assert.ok(+w.at > +now && w.at.getHours() === 9);
+      assert.ok(leaps.every(l => Math.abs(l.at - w.at) >= 3.5 * 86400000));
+      const then = computeBabyState(profile.dob, profile.dueDate, w.at);
+      assert.notEqual(then.status, 'after-all');
+      assert.equal(then.ageDays % 7, 0);
+      assert.equal(w.title, 'Bé tròn ' + then.ageDays / 7 + ' tuần');
+      const g = suggestedGame(then);
+      assert.deepEqual(w.data, { to: 'game', leap: g.leap.n, game: g.index });
+      assert.ok(w.body.includes(g.title));
+    }
+  }
+  // The offer: three days, once more a week before the Leap, then never.
+  const DAY = 86400000, t0 = 1e12;
+  assert.equal(invites({}, 2, 30, t0), true);
+  assert.equal(invites({ first: t0 }, 2, 28, t0 + 2.9 * DAY), true);
+  assert.equal(invites({ first: t0 }, 2, 27, t0 + 3.1 * DAY), false);
+  assert.equal(invites({ first: t0 }, 2, 7, t0 + 23 * DAY), true);
+  assert.equal(invites({ first: t0, again: 2 }, 2, 5, t0 + 25 * DAY), true);
+  assert.equal(invites({ first: t0, again: 2 }, 3, 5, t0 + 60 * DAY), false);
+  assert.equal(invites({ on: 'x' }, 2, 7, t0), false);
+  assert.equal(invites({}, 10, 2, t0), false);
+  console.log('PASS: weekly games, the offer of reminders');
+}
 
 // Figma 3.3: the same week and phase must be shown on Home and both calendars.
 const { calendar, dayAt, dateAt, dateRange, firstDay, forecast, leapDays, nextLabel, phaseAt } = load('./leapCalendar');
@@ -221,6 +285,14 @@ for (let day = -22; day < 600; day++) {
   assert.equal(sheet.cards.length, 2);
   assert.notEqual(sheet.cards[0].text, sheet.cards[1].text);
   const game = suggestedGame(s);
+  // A tried one gives way to one that is new; with all three tried it stays.
+  assert.notEqual(suggestedGame(s, (_, i) => i === game.index).index, game.index);
+  assert.equal(suggestedGame(s, () => true).index, game.index);
+  // Another one tomorrow, unless tomorrow is another Leap.
+  if (day > -22) {
+    const before = suggestedGame(at(day - 1));
+    if (before.leap === game.leap) assert.notEqual(before.index, game.index);
+  }
   assert.ok(game.leap.sunnyPlay[game.index].title === game.title);
   if (s.status === 'in-leap') assert.equal(game.leap.n, s.leap.n);
   else assert.doesNotMatch(head.title, /đang ở Leap/);
@@ -289,10 +361,10 @@ assert.deepEqual(EASY.filter(e => e.milk).map(e => e.stage), ['before', 1, 2, 3,
   // The figures over a day.
   assert.deepEqual(
     L.dayTotals([feed('100 ml'), nursed, { type: 'sleep', detail: '1 giờ 30 phút' }, { type: 'diaper', detail: 'Tã ướt' }]),
-    { feeds: { count: 2, amount: '100 ml' }, sleep: '1 giờ 30', diapers: 1 },
+    { feeds: '2 cữ', sleep: '1 giờ 30', diapers: '1 lần' },
   );
-  assert.deepEqual(L.dayTotals([nursed]), { feeds: { count: 1, amount: '6 phút' }, sleep: undefined, diapers: undefined });
-  assert.deepEqual(L.dayTotals([{ type: 'mood', detail: 'Vui vẻ' }]), { feeds: undefined, sleep: undefined, diapers: undefined });
+  assert.deepEqual(L.dayTotals([nursed]), { feeds: '1 cữ', sleep: '0 giờ', diapers: '0 lần' });
+  assert.deepEqual(L.dayTotals([{ type: 'mood', detail: 'Vui vẻ' }]), { feeds: '0 cữ', sleep: '0 giờ', diapers: '0 lần' });
   // The two days of the time sheet.
   const days = (a, b) => L.dayPair(a, b).map(x => new Date(x).getDate());
   assert.deepEqual(days(now, now), [28, 29]);

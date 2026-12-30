@@ -608,6 +608,7 @@ function MeasureFlow({ editing, onClose, onSaved }: { editing: Exclude<Editing, 
       open
       onClose={onClose}
       onBack={step === 'form' ? undefined : form}
+      guard={!busy && (moved || Object.values(typed).some(Boolean))}
       title={
         pad ? 'Nhập số đo' : { form: only ? 'Sửa lần đo' : 'Thêm số đo', date: 'Ngày đo', check: 'Mẹ kiểm tra lại nhé', remove: 'Xóa lần đo này?' }[step as 'form']
       }

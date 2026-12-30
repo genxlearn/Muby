@@ -26,7 +26,8 @@
       "package": "com.muby.app",
       "permissions": [
         "android.permission.USE_BIOMETRIC",
-        "android.permission.USE_FINGERPRINT"
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.VIBRATE"
       ]
     },
     "web": {
@@ -73,7 +74,12 @@
       ],
       "expo-iap",
       "./plugins/with-local-notifications",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "sounds": ["./assets/sounds/quiet.wav"]
+        }
+      ]
     ],
     "owner": "genx-studios-team",
     "extra": {

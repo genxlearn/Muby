@@ -1,12 +1,12 @@
 /* Cài đặt: switches work where they are, choices open a sheet, and only the
    long texts are pages of their own. */
 import React, { useState } from 'react';
-import { Linking, Pressable, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { Choice, Line, ListCard, MainButton, PlainPage, Toggle, usePlain } from '../components/Plain';
 import { Sheet } from '../components/Sheet';
 import { Art, Heading, Link } from '../components/Wonder';
 import type { ArtName } from '../data/art';
-import { setRemindersEnabled } from '../data/notifications';
+import { NO_REMINDERS, ReminderChoice, setReminders } from '../data/notifications';
 import { formatVnd, PREMIUM_PRICE, SELLING } from '../data/pricing';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
@@ -14,6 +14,8 @@ import { useLock } from '../state/LockContext';
 import { useLogs } from '../state/LogContext';
 import { purgeAllBabyData } from '../state/migrateToLocal';
 import { useTimers } from '../state/TimerContext';
+import { clearSwitchAfter } from '../state/feedClock';
+import { clearTried } from '../state/tried';
 import { useReminders } from '../state/useReminders';
 import { fontFamily } from '../theme/tokens';
 import { Txt } from '../theme/Txt';
@@ -25,8 +27,12 @@ const REVIEW_URL = 'https://apps.apple.com/vn/app/id6844614621?action=write-revi
 const PRIVACY_URL = 'https://genxlearn.github.io/Muby/privacy/';
 const SUPPORT_EMAIL = 'genx.learn@gmail.com';
 
+/** The same app on Android talks about "máy" and leaves Apple's names out. */
+const ANDROID = Platform.OS === 'android';
+const FACE = ANDROID ? 'vân tay hoặc khuôn mặt' : 'Face ID';
+
 const THEMES = [
-  ['auto', 'Theo iPhone'],
+  ['auto', ANDROID ? 'Theo máy' : 'Theo iPhone'],
   ['light', 'Sáng'],
   ['dark', 'Tối'],
 ] as const;
@@ -51,19 +57,19 @@ export function SettingsScreen() {
   const { state } = useBaby();
   const [sheet, setSheet] = useState<'theme' | 'units' | 'erase' | 'note' | null>(null);
   const close = () => setSheet(null);
-  /* After Leap 10 there is nothing left to remind her of. During it, one
-     reminder may still be waiting, so she can turn it off. */
-  const canRemind = !!state.sunny.nextLeap || (state.status === 'in-leap' && !!reminders.on);
-  const remind = async () => {
-    const on = !reminders.on;
-    if (await reminders.change(on)) ctx.toast(on ? 'Đã bật nhắc trước Leap 3 ngày.' : 'Đã tắt nhắc lịch Leap.');
-    else if (!on) ctx.toast('Chưa tắt được lời nhắc. Mẹ thử lại nhé.');
+  /* After Leap 10 there is nothing left to remind her of. */
+  const canRemind = state.status !== 'after-all';
+  const remind = async (key: keyof ReminderChoice, said: string) => {
+    if (!reminders.on) return;
+    const on = !reminders.on[key];
+    if (await reminders.change({ ...reminders.on, [key]: on })) ctx.toast((on ? 'Đã bật ' : 'Đã tắt ') + said);
+    else ctx.toast(on ? 'Chưa bật được lời nhắc. Mẹ kiểm tra quyền thông báo nhé.' : 'Chưa tắt được lời nhắc. Mẹ thử lại nhé.');
   };
   const faceId = async () => {
     const on = !lock.faceIdEnabled;
-    if (!lock.faceIdSupported) return ctx.toast('Mẹ bật Face ID hoặc vân tay trong Cài đặt của máy trước nhé.');
-    if (await lock.setFaceIdEnabled(on)) ctx.toast(on ? 'Đã bật khóa bằng Face ID.' : 'Đã tắt khóa ứng dụng.');
-    else ctx.toast(on ? 'Chưa bật được Face ID. Mẹ thử lại nhé.' : 'Chưa tắt được khóa. Mẹ thử lại nhé.');
+    if (!lock.faceIdSupported) return ctx.toast(ANDROID ? 'Mẹ cài vân tay hoặc khuôn mặt trong Cài đặt của máy trước nhé.' : 'Mẹ bật Face ID hoặc vân tay trong Cài đặt của máy trước nhé.');
+    if (await lock.setFaceIdEnabled(on)) ctx.toast(on ? `Đã bật khóa bằng ${FACE}.` : 'Đã tắt khóa ứng dụng.');
+    else ctx.toast(on ? (ANDROID ? 'Chưa bật được khóa. Mẹ thử lại nhé.' : 'Chưa bật được Face ID. Mẹ thử lại nhé.') : 'Chưa tắt được khóa. Mẹ thử lại nhé.');
   };
   return (
     <PlainPage title="Cài đặt">
@@ -81,8 +87,8 @@ export function SettingsScreen() {
           <Line
             icon="bell"
             height={reminders.blocked ? 76 : 50}
-            label="Nhắc trước Leap 3 ngày"
-            sub={reminders.blocked ? 'Đang tắt trong Cài đặt iPhone' : undefined}
+            label="Trước và cuối mỗi Leap"
+            sub={reminders.blocked ? ANDROID ? 'Đang tắt trong Cài đặt của máy' : 'Đang tắt trong Cài đặt iPhone' : undefined}
             right={
               reminders.blocked ? (
                 <Pressable
@@ -93,10 +99,19 @@ export function SettingsScreen() {
                   <Txt style={{ fontSize: 14, fontWeight: '600', color: c.violet }}>Mở Cài đặt</Txt>
                 </Pressable>
               ) : (
-                <Toggle label="Nhắc trước Leap 3 ngày" on={!!reminders.on} disabled={reminders.on == null || reminders.busy} onPress={() => void remind()} />
+                <Toggle label="Nhắc trước và cuối mỗi Leap" on={!!reminders.on?.leaps} disabled={reminders.on == null || reminders.busy} onPress={() => void remind('leaps', 'nhắc trước và cuối mỗi Leap.')} />
               )
             }
           />
+          {!reminders.blocked && (
+            <Line
+              icon="play"
+              label="Mỗi tuần một trò chơi"
+              right={
+                <Toggle label="Mỗi tuần một trò chơi" on={!!reminders.on?.weekly} disabled={reminders.on == null || reminders.busy} onPress={() => void remind('weekly', 'gợi ý trò chơi mỗi tuần.')} />
+              }
+            />
+          )}
         </Group>
       )}
       <Group title="Hiển thị">
@@ -106,19 +121,22 @@ export function SettingsScreen() {
       <Group title="Riêng tư">
         <Line
           icon="faceid"
-          label="Khóa bằng Face ID"
-          right={<Toggle label="Khóa bằng Face ID" on={lock.faceIdEnabled} onPress={() => void faceId()} />}
+          label={`Khóa bằng ${FACE}`}
+          right={<Toggle label={`Khóa bằng ${FACE}`} on={lock.faceIdEnabled} onPress={() => void faceId()} />}
         />
         <Line icon="shield" label="Chính sách quyền riêng tư" onPress={() => ctx.go('privacy')} />
         <Line icon="book" label="Điều khoản và dữ liệu" onPress={() => ctx.go('terms')} />
         <Line icon="lock" label="Xóa dữ liệu của bé" color={c.accent} onPress={() => setSheet('erase')} />
       </Group>
       <Group title="Muby">
-        <Line
-          icon="heart"
-          label="Đánh giá trên App Store"
-          onPress={() => void Linking.openURL(REVIEW_URL).catch(() => ctx.toast('Chưa mở được App Store. Mẹ thử lại nhé.'))}
-        />
+        {/* Muby has no page on Google Play yet, so there is nothing to rate. */}
+        {!ANDROID && (
+          <Line
+            icon="heart"
+            label="Đánh giá trên App Store"
+            onPress={() => void Linking.openURL(REVIEW_URL).catch(() => ctx.toast('Chưa mở được App Store. Mẹ thử lại nhé.'))}
+          />
+        )}
         <Line icon="sparkle" label="Góp ý cho Muby" onPress={() => setSheet('note')} />
         <Line icon="me" label="Về Muby" onPress={() => ctx.go('about')} />
       </Group>
@@ -198,7 +216,9 @@ function EraseSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     /* The reminders come last and on their own: a notification hiccup must
        not block the only way she has to erase her baby's diary. */
     try {
-      await setRemindersEnabled(false, baby);
+      await setReminders(NO_REMINDERS, baby);
+      clearTried();
+      clearSwitchAfter();
     } catch {
       /* Nothing left to tell her: the data is gone either way. */
     }
@@ -266,7 +286,7 @@ export function PrivacyScreen() {
       button="Về Cài đặt"
       parts={[
         ['Thông tin của bé', 'Hồ sơ và các lần ghi của bé được lưu trên điện thoại của mẹ.'],
-        ['Quyền truy cập', 'Mẹ có thể bật khóa bằng Face ID trong Cài đặt và đổi quyền thông báo trên iPhone.'],
+        ['Quyền truy cập', `Mẹ có thể bật khóa bằng ${FACE} trong Cài đặt và đổi quyền thông báo trên ${ANDROID ? 'máy' : 'iPhone'}.`],
         ['Xóa dữ liệu', 'Mẹ chọn Cài đặt, rồi chọn Xóa dữ liệu của bé. Sau khi xóa, mẹ không thể khôi phục dữ liệu.'],
       ]}
       link={
@@ -288,7 +308,7 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
   const parts: [string, string][] = [
     [
       'Hồ sơ của bé',
-      'Thông tin bé và các lần ghi được lưu trên điện thoại này. Nếu mẹ sao lưu iPhone, dữ liệu sẽ theo mẹ sang máy mới. Mẹ có thể xóa trong Cài đặt. Muby không bán hoặc chia sẻ nhật ký của bé với bên thứ ba.',
+      `Thông tin bé và các lần ghi được lưu trên điện thoại này. Nếu mẹ sao lưu ${ANDROID ? 'máy' : 'iPhone'}, dữ liệu sẽ theo mẹ sang máy mới. Mẹ có thể xóa trong Cài đặt. Muby không bán hoặc chia sẻ nhật ký của bé với bên thứ ba.`,
     ],
     [
       'Lịch Leap chỉ để tham khảo',
@@ -296,6 +316,7 @@ export function TermsScreen({ onDone }: { onDone?: () => void }) {
     ],
     ['Xóa dữ liệu', 'Mẹ có thể xóa hồ sơ, số đo và nhật ký trong Cài đặt. Sau khi xóa, mẹ không thể khôi phục dữ liệu.'],
   ];
+  parts.push(['Về The Wonder Weeks', 'Muby không liên kết với tác giả hay nhà xuất bản của The Wonder Weeks.']);
   if (SELLING) parts.push(['Muby Premium', `Giá mua một lần là ${ctx.storePrice ?? formatVnd(PREMIUM_PRICE)}. Không tự gia hạn.`]);
   return <TextPage title="Điều khoản và dữ liệu" art="terms" parts={parts} button={onDone ? 'Đã hiểu' : 'Về Cài đặt'} onDone={onDone} />;
 }

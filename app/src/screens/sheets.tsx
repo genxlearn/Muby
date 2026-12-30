@@ -16,6 +16,7 @@ import { daysTo, weekCards } from '../data/today';
 import { tipFor } from '../data/weekTips';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { useTried } from '../state/tried';
 import { Txt } from '../theme/Txt';
 
 /** Which sheet is up over the page. */
@@ -308,6 +309,7 @@ export function GameCards({ leap, place, play }: { leap: Leap; place: keyof type
   const ctx = useApp();
   const { state } = useBaby();
   const k = CARD[place];
+  const tried = useTried();
   return (
     <View style={{ gap: k.gap }}>
       {leap.sunnyPlay.map((g, i) => {
@@ -318,6 +320,7 @@ export function GameCards({ leap, place, play }: { leap: Leap; place: keyof type
           <Pressable
             key={g.title}
             accessibilityRole="button"
+            accessibilityLabel={`${g.title}. ${tag + g.desc}${tried.has(leap.n, i) ? '. Đã thử' : ''}`}
             onPress={() => play(i)}
             style={({ pressed }) => ({
               flexDirection: 'row',
@@ -337,6 +340,11 @@ export function GameCards({ leap, place, play }: { leap: Leap; place: keyof type
               <Txt style={{ fontSize: k.title, lineHeight: 22, fontWeight: '700', color: c.text }}>{g.title}</Txt>
               <Txt style={{ fontSize: k.desc, lineHeight: 20, color: c.muted }}>{tag + g.desc}</Txt>
             </View>
+            {tried.has(leap.n, i) && (
+              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.card }}>
+                <Ic name="check" size={16} color={c.teal} />
+              </View>
+            )}
             <Ic name="chevron" size={17} color={c.text} />
           </Pressable>
         );

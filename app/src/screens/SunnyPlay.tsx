@@ -14,6 +14,7 @@ import { SELLING } from '../data/pricing';
 import { gameAt, isSample, LEAPS } from '../data/sampleData';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
+import { useTried } from '../state/tried';
 import { Txt } from '../theme/Txt';
 import { GameArt } from '../components/GameArt';
 import { GameCards, OtherGames } from './sheets';
@@ -26,15 +27,18 @@ const LIST_SKY = [
 ] as const;
 
 export function SunnyPlayScreen() {
-  const { state } = useBaby();
+  const { state, displayName } = useBaby();
   const ctx = useApp();
   const c = useWonder();
+  const tried = useTried();
   const current = state.sunny.refLeap;
   const l = ctx.route.leapNo ? LEAPS[ctx.route.leapNo - 1] : current;
   const tab = !ctx.route.stack;
   const index = ctx.route.item ?? 0;
   const free = isSample(l.n, index, current.n);
   const game = gameAt(l, index);
+  const done = tried.has(l.n, index);
+  const count = l.sunnyPlay.filter((_, i) => tried.has(l.n, i)).length;
   const { width } = useWindowDimensions();
   const [other, setOther] = useState(false);
   /* Figma draws this one game in peach, the other 29 in mint. */
@@ -104,6 +108,18 @@ export function SunnyPlayScreen() {
         }
         footer={
           <>
+            {/* Two Leap 8 skills open a fourth game that no card shows. */}
+            {(free || ctx.premium) && index < l.sunnyPlay.length && (
+              <SoftButton
+                wide
+                tone="teal"
+                icon={done ? 'check' : undefined}
+                selected={done}
+                onPress={() => void tried.toggle(l.n, index).catch(() => ctx.toast('Chưa lưu được. Mẹ thử lại nhé.'))}
+              >
+                {(done ? displayName + ' đã thử trò này' : 'Đánh dấu đã thử trò này')}
+              </SoftButton>
+            )}
             <Action onPress={() => setOther(true)}>Chọn trò khác</Action>
             {peach ? (
               <Link onPress={() => ctx.go('catalog')}>Xem 30 trò theo Leap</Link>
@@ -196,6 +212,11 @@ export function SunnyPlayScreen() {
         </View>
       }
     >
+      {count > 0 && (
+        <Txt style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', textAlign: 'center', color: c.teal }}>
+          {`${displayName} đã thử ${count}/${l.sunnyPlay.length} trò của Leap ${l.n}`}
+        </Txt>
+      )}
       <GameCards place={tab ? 'tab' : 'page'} leap={l} play={i => play(i)} />
       {tab && (
         <View style={{ paddingTop: 14 }}>

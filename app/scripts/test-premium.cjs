@@ -19,7 +19,8 @@ async function testAudio() {
   const {SoothingPlayer, sounds, isLocked, durations} = load('soothing',{
     Date: {now:()=>now}, setInterval: f=>{ poll=f;return 1; }, clearInterval:()=>{poll=null;}
   });
-  assert.equal(sounds.length,4);
+  assert.equal(sounds.length,6);
+  assert.equal(new Set(sounds.map(s=>s.about)).size,6);
   assert.deepEqual(sounds.filter(s=>!isLocked(s,false)).map(s=>s.id),['shh']);
   assert(sounds.every(s=>!isLocked(s,true)));
   for (const {source} of sounds) {
@@ -93,12 +94,12 @@ async function testAudio() {
   await session.toggle(sounds[0]);now+=10000;poll();assert(state.error && !poll);
   await new SoothingPlayer(null,s=>{state=s;}).toggle(sounds[0]);assert(state.error && !state.playback);
   assert.equal(modes.at(-1).shouldPlayInBackground,false);
-  console.log('PASS: four PCM loops, access, switches, pause and resume, volume, background, deadlines, cleanup, errors');
+  console.log('PASS: six PCM loops, access, switches, pause and resume, volume, background, deadlines, cleanup, errors');
 }
 testAudio().catch(e=>{console.error(e);process.exitCode=1;});
 function testContent() {
   const {LEAPS} = load('sampleData');
-  const {library,featured,readArticle,topics} = load('library');
+  const {library,featured} = load('library');
   const {leapArt,restArt} = load('leapArt');
   const {computeBabyState} = load('leapEngine');
   assert.equal(LEAPS.length,10);
@@ -123,13 +124,9 @@ function testContent() {
   assert.equal(new Set(all.map(a=>a.title)).size,15);
   assert.equal(new Set(all.flatMap(a=>a.paragraphs)).size,45);
   assert.equal(library.filter(a=>a.premium).length,2);
-  for(const t of topics) assert(library.some(a=>a.topic===t));
   for(const a of all) {
-    const texts=premium=>readArticle(a,premium).parts.map(p=>p.text);
-    assert.deepEqual(texts(true),a.headings?a.paragraphs.slice(1):a.paragraphs);
-    if(a.headings) assert.deepEqual(readArticle(a,true).parts.map(p=>p.heading),a.headings);
-    assert.equal(readArticle(a,false).locked,a.premium);
-    assert.deepEqual(texts(false),a.premium?[a.paragraphs[0]]:texts(true));
+    assert(a.paragraphs.length===3 && a.paragraphs.every(p=>p.trim()));
+    if(a.headings) assert(a.headings.length===3 && a.headings.every(h=>h.trim()));
   }
   /* Every drawing a page asks for is on file. */
   const drawn=name=>assert(fs.existsSync(path.join(__dirname,'../assets/wonder/art',name+'.png')),name);
@@ -142,6 +139,6 @@ function testContent() {
     assert(leap.sunnyPlay[skillsTop] && leap.sunnyPlay[easyTop]);
     for(const i of [1,2,3]) assert(fs.existsSync(path.join(__dirname,`../assets/wonder/games/${leap.n}-${i}.png`)));
   }
-  console.log('PASS: 10 leaps, 30 games, 90 steps, due date, between leaps, 15 distinct articles, previews');
+  console.log('PASS: 10 leaps, 30 games, 90 steps, due date, between leaps, 15 distinct articles');
 }
 testContent();

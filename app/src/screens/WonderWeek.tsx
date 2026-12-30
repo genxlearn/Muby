@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import {
   Action,
@@ -19,16 +19,20 @@ import {
 import { Ic } from '../components';
 import { MubyMark } from '../components/Brand';
 import { GameArt } from '../components/GameArt';
-import { useMiniPlayerSpace } from '../components/MiniPlayer';
+import { useMiniPlayerSpace, useQuickSound } from '../components/MiniPlayer';
+import { ReminderInvite, useInvite } from '../components/ReminderInvite';
 import { useApp } from '../navigation/AppContext';
 import { useBaby } from '../state/BabyContext';
-import { clockOf, elapsedMs, useTick, useTimers } from '../state/TimerContext';
+import { lastCares, useLogs } from '../state/LogContext';
+import { useTimers } from '../state/TimerContext';
+import { useTodayGame } from '../state/tried';
 import { Txt } from '../theme/Txt';
 import { useTheme } from '../theme/ThemeContext';
 import { leapArt } from '../data/leapArt';
 import { isSample, Leap, LEAPS, skillGame, weekRange } from '../data/sampleData';
 import { dateAt, firstDay, fullDateAt, leapDays, thisWeek, WeekDay } from '../data/leapCalendar';
-import { suggestedGame, todayLabel, weekHeading } from '../data/today';
+import { dueAge } from '../data/leapEngine';
+import { todayLabel, weekHeading } from '../data/today';
 import { Open, PageSheets } from './sheets';
 
 /** One of the three tiles under the question on Tuần này. */
@@ -74,8 +78,10 @@ function BabyHeader() {
   const c = useWonder();
   const ctx = useApp();
   const { baby, state } = useBaby();
+  const due = dueAge(baby, state);
+  const quick = useQuickSound();
   return (
-    /* 05D: the M sits between the baby's profile and the two buttons.
+    /* 05D: the M sits between the baby's profile and the buttons.
        Both sides take an equal share so the M stays centred whatever the
        name's length; a long name truncates before it reaches the M. */
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 49 }}>
@@ -96,10 +102,12 @@ function BabyHeader() {
           <Txt style={{ fontSize: 13, color: c.brown }}>
             {state.ageWeeks ? state.ageWeeks + ' tuần tuổi' : state.ageLabel}
           </Txt>
+          {due && <Txt style={{ fontSize: 12, lineHeight: 16, color: c.brown }}>{due.short}</Txt>}
         </View>
       </Pressable>
       <MubyMark size={49} />
-      <View style={{ flex: 1, flexBasis: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+      <View style={{ flex: 1, flexBasis: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 6 }}>
+        <CircleButton label={quick.name} icon={quick.playing ? 'pause' : 'music'} color={c.violet} onPress={quick.press} />
         <CircleButton label="Cài đặt" icon="settings" onPress={() => ctx.go('settings')} />
         <CircleButton label="Tin của bé" icon="bell" bg={c.dark ? c.tile : 'rgba(245,245,245,0.8)'} onPress={() => ctx.go('notifications')} />
       </View>
@@ -107,18 +115,50 @@ function BabyHeader() {
   );
 }
 
-export function ActiveTimer() {
-  const { timer } = useTimers();
+/** How long ago she last logged a feed, a sleep and a nappy, if any of it was
+ *  within a day. It leads to where the next one is logged. */
+function LastCares({ words }: { words: string[] }) {
+  const c = useWonder();
   const ctx = useApp();
-  useTick(!!timer);
-  if (!timer) return null;
-  const sleep = timer.kind === 'sleep';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={words.join(', ') + '. Mở Tiện ích'}
+      onPress={() => ctx.setTab('tools')}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        minHeight: 50,
+        borderRadius: 20,
+        paddingLeft: 14,
+        paddingRight: 12,
+        paddingVertical: 8,
+        backgroundColor: c.tile,
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <Ic name="timer" size={19} color={c.violet} />
+      <Txt style={{ flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '600', color: c.text }}>{words.map(w => w.replace(/ /g, '\u00a0')).join(' · ')}</Txt>
+      <Ic name="chevron" size={17} color={c.muted} />
+    </Pressable>
+  );
+}
+
+/** In the last three days before a Leap the game steps aside for it. */
+function LeapSoon({ leap }: { leap: Leap }) {
+  const c = useWonder();
+  const ctx = useApp();
   return (
     <Row
-      icon="timer"
-      title={(sleep ? 'Bé đang ngủ · ' : 'Bé đang bú · ') + clockOf(elapsedMs(timer))}
-      sub={sleep ? 'Bấm khi bé đã dậy' : 'Bấm khi bé bú xong'}
-      onPress={() => ctx.openLog(sleep ? 'woke' : 'fed')}
+      tint={c.lilac}
+      iconBg={c.card}
+      subColor={c.violet}
+      chevron={c.violet}
+      icon="leap"
+      title={`Leap ${leap.n} sắp tới`}
+      sub="Xem 3 điều mẹ có thể thấy"
+      onPress={() => ctx.go('article', leap.n)}
     />
   );
 }
@@ -127,8 +167,7 @@ export function ActiveTimer() {
 export function GameTip({ home = false }: { home?: boolean }) {
   const c = useWonder();
   const ctx = useApp();
-  const { state } = useBaby();
-  const { leap, index, title } = suggestedGame(state);
+  const { leap, index, title, tried } = useTodayGame();
   const open = () => ctx.go('game', leap.n, index);
   return (
     <Pressable
@@ -151,19 +190,19 @@ export function GameTip({ home = false }: { home?: boolean }) {
     >
       <GameArt leap={leap.n} index={index} width={66} height={44} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Txt style={{ color: c.dark ? c.brown : '#874F23', fontSize: 13.5, fontWeight: '600' }}>Mẹ thử hôm nay</Txt>
+        <Txt style={{ color: c.dark ? c.brown : '#874F23', fontSize: 13.5, fontWeight: '600' }}>{tried ? 'Mẹ thử hôm nay · Đã thử' : 'Mẹ thử hôm nay'}</Txt>
         <Txt style={{ fontSize: 16.5, lineHeight: 22, fontWeight: '700', color: c.text }}>
           {home && leap.n === 8 && !index ? 'Cho bé tự mở hộp lấy bóng' : title}
         </Txt>
       </View>
-      <Ic name="chevron" size={18} color={c.dark ? c.brown : '#874F23'} />
+      <Ic name={tried ? 'check' : 'chevron'} size={18} color={tried ? c.teal : c.dark ? c.brown : '#874F23'} />
     </Pressable>
   );
 }
 
 /** Monday to Sunday, today filled in. The days open what this week is about,
  *  the line under them opens today in the Leap tab. */
-function WeekCard({ onWeek }: { onWeek: () => void }) {
+function WeekCard({ onWeek, invite }: { onWeek: () => void; invite: ReturnType<typeof useInvite> }) {
   const { state: s } = useBaby();
   const ctx = useApp();
   const c = useWonder();
@@ -233,9 +272,16 @@ function WeekCard({ onWeek }: { onWeek: () => void }) {
         <Txt style={{ flex: 1, color: c.accent, fontSize: 15, fontWeight: '600' }}>Xem chi tiết ngày đó</Txt>
         <Ic name="chevron" size={17} color={c.accent} />
       </Pressable>
+      {invite && <ReminderInvite {...invite} />}
     </View>
   );
 }
+
+const QUICK = [
+  ['feed', 'Bú'],
+  ['sleep', 'Ngủ'],
+  ['diaper', 'Thay tã'],
+] as const;
 
 const SKY = {
   'in-leap': ['#FFD9CB', '#FFF3E3'],
@@ -250,19 +296,29 @@ export function WeekHome() {
   const ctx = useApp();
   const { height } = useWindowDimensions();
   const [sheet, setSheet] = useState<Open>(null);
-  const playing = useMiniPlayerSpace() > 0;
+  const bars = useMiniPlayerSpace();
+  const playing = bars > 0;
   const { leap: l, status } = s;
   const now = status === 'in-leap',
     finished = status === 'after-all',
     first = status === 'before-first';
   const ref = s.sunny.refLeap;
   const { title, sub, pill } = weekHeading(s);
-  /* The three tiles have to be on the first screen. The picture gives way,
-     more so while the sound bar is up. */
-  /* The player bar and a running timer both take their room from the picture,
-     so the page still fits without scrolling. */
-  const running = !!useTimers().timer;
-  const size = Math.min(152, Math.max(72, height - 706 - (playing ? 56 : 0) - (running ? 78 : 0)));
+  /* The three tiles have to be on the first screen, so the picture gives way
+     to the bars of a sound and a clock, to the offer of reminders and to what
+     was last logged. */
+  const invite = useInvite(playing);
+  /* "2 giờ trước" moves on while the page is open. */
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick(n => n + 1), 30000);
+    return () => clearInterval(id);
+  }, []);
+  const { timer } = useTimers();
+  const { logs } = useLogs();
+  const cares = lastCares(logs, timer?.kind);
+  const size = Math.min(152, Math.max(72, height - 706 - Math.max(0, bars - 10) - (invite ? 66 : 0) - (cares.length ? 54 : 0)));
+  const soon = !now && !finished && s.daysUntilLeap <= 3;
   const ink = now ? c.accent : first ? c.violet : c.teal;
   const pillBg = c.dark
     ? 'rgba(33,28,39,0.35)'
@@ -337,9 +393,18 @@ export function WeekHome() {
         </>
       ) : (
         <>
-          <WeekCard onWeek={() => setSheet({ kind: 'week' })} />
+          <WeekCard invite={invite} onWeek={() => setSheet({ kind: 'week' })} />
+          {soon ? <LeapSoon leap={l} /> : <GameTip home />}
           {first ? (
             <>
+              <View style={{ gap: 9, paddingTop: 2 }}>
+                <Heading size={21} color={c.brown}>Mẹ ghi nhanh cho bé</Heading>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {QUICK.map(([kind, label], i) => (
+                    <WeekTile key={kind} i={i} label={label} art={<Picture toy index={i} size={43} />} onPress={() => ctx.openLog(kind)} />
+                  ))}
+                </View>
+              </View>
               <View style={{ paddingTop: 6, paddingBottom: 4, paddingHorizontal: 10 }}>
                 <Copy center>
                   Khi bé nhìn mẹ, mẹ cười rồi nhắc lại âm con vừa ê a. Nếu bé quay đi, mẹ ngừng nói cho con nghỉ.
@@ -350,7 +415,6 @@ export function WeekHome() {
             </>
           ) : (
             <>
-              <GameTip home />
               <View style={{ gap: 9, paddingTop: 2 }}>
                 <Heading size={21} color={c.brown}>{now ? 'Mẹ làm gì khi bé…' : 'Bé vừa học được gì?'}</Heading>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -379,7 +443,7 @@ export function WeekHome() {
           )}
         </>
       )}
-      <ActiveTimer />
+      {cares.length > 0 && <LastCares words={cares} />}
       <PageSheets open={sheet} onClose={() => setSheet(null)} />
     </WonderPage>
   );

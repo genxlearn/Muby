@@ -6,6 +6,7 @@
    a success toast and dropped the input on the floor.
    ============================================================ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { minutesFrom } from '../data/logText';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 export type LogType = 'feed' | 'sleep' | 'diaper' | 'mood' | 'soothe' | 'milestone';
@@ -64,6 +65,18 @@ export function agoOf(at: number, now = Date.now()): string {
   if (hrs < 24) return `${hrs} giờ trước`;
   const days = Math.floor(hrs / 24);
   return days === 1 ? 'Hôm qua' : `${days} ngày trước`;
+}
+
+/** "Bú 2 giờ trước", "Ngủ dậy 40 phút trước", "Tã vừa xong": the last of each
+ *  within a day, for the line on Tuần này. The kind a clock is counting is left
+ *  out: "Ngủ dậy 2 giờ trước" is wrong while the baby sleeps. */
+export function lastCares(newestFirst: readonly LogEntry[], counting?: 'feed' | 'sleep', now = Date.now()): string[] {
+  return ([['feed', 'Bú'], ['sleep', 'Ngủ dậy'], ['diaper', 'Tã']] as const).flatMap(([type, label]) => {
+    const e = newestFirst.find(l => l.type === type);
+    if (!e || type === counting) return [];
+    const at = e.at + (type === 'sleep' ? (e.minutes ?? minutesFrom(e.detail) ?? 0) * 60000 : 0);
+    return now - at < 86400000 - 60000 ? [label + ' ' + agoOf(at, now).toLowerCase()] : [];
+  });
 }
 
 /** 'Hôm nay · T4' / 'Hôm qua · T3' / '20/06 · T6'. */

@@ -94,6 +94,15 @@ export function feedText(kind: string, minutes: number, side: BreastSide | null,
   return [kind, side && sideName(side), durationText(minutes)].filter(Boolean).join(' · ');
 }
 
+/** "Trái 8 phút · Phải 6 phút", "Trái 8 phút", "8 phút". */
+export function sidesText(e: Feed): string {
+  const both = e.detail.match(/bên trái (\d+)p · bên phải (\d+)p/);
+  if (both) return `Trái ${both[1]} phút · Phải ${both[2]} phút`;
+  const minutes = e.minutes ?? minutesFrom(e.detail);
+  const side = sideOf(e);
+  return [side && (side === 'both' ? 'Cả hai bên' : sideName(side)), minutes && durationText(minutes)].filter(Boolean).join(' ');
+}
+
 /** "Bú mẹ" out of either of the two above. Older entries could also be
  *  "Bú bình · 20 phút" or "Ăn dặm · 15 phút". */
 export const feedKind = (detail: string): string => detail.match(/^([^·]+?) · /)?.[1] ?? 'Bú mẹ';
@@ -153,8 +162,18 @@ export function savedName(e: Entry): string {
   return e.type === 'mood' ? 'tâm trạng ' + e.detail.toLowerCase() : 'lần ghi này';
 }
 
-/** "1 giờ 30": a tile has no room for the last word. */
-const shortDuration = (minutes: number) => durationText(minutes).replace(/( giờ \d+) phút$/, '$1');
+/** What has just been written, for the line that says so: "giấc ngủ 3 giờ
+ *  (12:25 đến 15:25)", "cữ bú bình 100 ml lúc 17:25". */
+export function savedText(e: Entry): string {
+  const minutes = e.minutes ?? minutesFrom(e.detail);
+  if (e.type === 'sleep' && minutes) return `giấc ngủ ${durationText(minutes)} (${timeAndDay(e.at)} đến ${timeAndDay(e.at + minutes * MIN)})`;
+  const much = e.type !== 'feed' ? '' : mlOf(e.detail) != null ? ' ' + e.detail : feedKind(e.detail) === 'Bú mẹ' ? ' ' + sidesText(e).toLowerCase() : '';
+  return `${savedName(e)}${much} lúc ${timeAndDay(e.at)}`;
+}
+
+/** "1 giờ 30": a tile has no room for the last word. "5 giờ 2" says nothing
+ *  without it. */
+const shortDuration = (minutes: number) => durationText(minutes).replace(/( giờ \d\d) phút$/, '$1');
 
 /** "18:30", "18:30 hôm qua", "18:30 ngày 17/12". */
 export function timeAndDay(at: number, now = Date.now()): string {
@@ -204,5 +223,16 @@ export function timeOn(day: number, hour: number, minute: number, min: number, m
   return Math.max(low, Math.min(high, at));
 }
 
-/** Past this a sleep is more likely a forgotten clock. */
+/* Past these, in minutes, a clock was most likely forgotten. Every question
+   about it reads them here. */
+export const LONG_FEED = 60;
 export const LONG_SLEEP = 14 * 60;
+/** For a sleep that began between 6 and 18 o'clock. */
+export const LONG_NAP = 4 * 60;
+/** Between the two times as she reads them: loose seconds must not add a
+ *  minute. */
+export const sleepMinutes = (start: number, end: number) => Math.max(1, Math.floor(end / MIN) - Math.floor(start / MIN));
+export const sleepLimit = (startedAt: number) => {
+  const hour = new Date(startedAt).getHours();
+  return hour >= 6 && hour < 18 ? LONG_NAP : LONG_SLEEP;
+};
