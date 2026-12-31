@@ -14,6 +14,7 @@ import { Paywall } from './src/screens/premium';
 import { SoundProvider } from './src/state/SoundContext';
 import { BabyProvider, useBaby } from './src/state/BabyContext';
 import { LockProvider, useLock } from './src/state/LockContext';
+import { useAskReview } from './src/state/askReview';
 import { migrateToLocal } from './src/state/migrateToLocal';
 import { syncReminders } from './src/data/notifications';
 import { LogProvider } from './src/state/LogContext';
@@ -79,6 +80,7 @@ function ReminderTap() {
 function Shell() {
   const { colors } = useTheme();
   const ctx = useApp();
+  useAskReview();
   return (
     <SoundProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgCanvas }}>

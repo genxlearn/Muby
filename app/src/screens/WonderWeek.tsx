@@ -307,7 +307,7 @@ export function WeekHome() {
   /* The three tiles have to be on the first screen, so the picture gives way
      to the bars of a sound and a clock, to the offer of reminders and to what
      was last logged. */
-  const invite = useInvite(playing);
+  const invite = useInvite();
   /* "2 giờ trước" moves on while the page is open. */
   const [, tick] = useState(0);
   useEffect(() => {

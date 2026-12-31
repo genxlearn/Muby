@@ -1,7 +1,7 @@
 /* Nhật ký: one day at a time. The week she is looking at, a filter, and what
    was logged that day. */
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Ic } from '../components';
 import { MainButton, MonthGrid, monthName, Pill, PlainPage, usePlain } from '../components/Plain';
 import { Sheet } from '../components/Sheet';
@@ -63,6 +63,8 @@ export function HistoryScreen() {
   const ctx = useApp();
   const c = usePlain();
   const { logs, error, reload } = useLogs();
+  /* The five fit between the margins of a small phone too. */
+  const pad = useWindowDimensions().width < 400 ? 11 : 16;
   /* null is today, and moves on with it at midnight. */
   const [picked, setDay] = useKept<number | null>('day', null);
   const [filter, setFilter] = useKept<Filter>('filter', 'all');
@@ -125,7 +127,7 @@ export function HistoryScreen() {
         contentContainerStyle={{ gap: 5, paddingHorizontal: 16 }}
       >
         {FILTERS.map(([key, label]) => (
-          <Pill key={key} label={label} on={key === filter} onPress={() => setFilter(key)} />
+          <Pill key={key} pad={pad} label={label} on={key === filter} onPress={() => setFilter(key)} />
         ))}
       </ScrollView>
       {error ? (

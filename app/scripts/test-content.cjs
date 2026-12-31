@@ -189,6 +189,9 @@ checkSchedule().catch(e => {
   }
   // The offer: three days, once more a week before the Leap, then never.
   const DAY = 86400000, t0 = 1e12;
+  const { mayAsk } = load('./review');
+  assert.deepEqual([{}, { first: t0 - 6.9 * DAY }, { first: t0 - 7 * DAY }, { first: t0 - 9 * DAY, asked: '1.3.0' }, { first: t0 - 9 * DAY, asked: '1.2.0' }].map(r => mayAsk(r, '1.3.0', t0)),
+    [false, false, true, false, true]);
   assert.equal(invites({}, 2, 30, t0), true);
   assert.equal(invites({ first: t0 }, 2, 28, t0 + 2.9 * DAY), true);
   assert.equal(invites({ first: t0 }, 2, 27, t0 + 3.1 * DAY), false);

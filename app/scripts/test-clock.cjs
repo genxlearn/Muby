@@ -37,8 +37,21 @@ assert.equal(t.sidesText({ detail, minutes: 14, side: 'both' }), 'Trái 8 phút 
 // The two sides add up to the total, however they round.
 c = countFeed(feed('right', 6.4, 8.4, 0), now);
 assert.equal(c.minutes, 14);
+// A side that ran is never lost, however short, and the last one is known.
+c = countFeed(feed('right', 24 / 60, 38 / 60, 0), now);
+assert.deepEqual([c.side, c.lastSide, c.minutes, c.short], ['both', 'right', 1, false]);
+let kept = { detail: t.feedText('Bú mẹ', c.minutes, c.side, c.split), minutes: 1, side: 'both', lastSide: 'right' };
+assert.equal(t.amountOf({ type: 'feed', label: '', at: 0, ...kept }), '1 phút (bên trái dưới 1 phút · bên phải dưới 1 phút)');
+assert.equal(t.sidesText(kept), 'Trái dưới 1 phút · Phải dưới 1 phút');
+assert.equal(t.lastFeedText(kept), 'Trái dưới 1 phút rồi Phải dưới 1 phút');
+assert.equal(t.minutesFrom(kept.detail), 1);
 c = countFeed(feed('left', 0.3, 0, 9), now);
-assert.deepEqual([c.side, c.split, c.minutes], ['right', undefined, 9]);
+kept = { detail: t.feedText('Bú mẹ', c.minutes, c.side, c.split), lastSide: c.lastSide };
+assert.equal(t.lastFeedText(kept), 'Phải 9 phút rồi Trái dưới 1 phút');
+assert.equal(t.lastFeedText({ ...kept, lastSide: undefined }), 'Trái dưới 1 phút · Phải 9 phút');
+// A tap on the wrong side, put right at once, is not a feed on it.
+c = countFeed(feed('left', 3 / 60, 0, 9), now);
+assert.deepEqual([c.side, c.split, c.minutes, c.lastSide], ['right', undefined, 9, 'right']);
 assert.equal(countFeed(feed('left', 0.1, 0, 0), now).short, true);
 assert.equal(countFeed(feed('left', 0.99, 0, 0), now).short, true);
 assert.equal(countFeed(feed('left', 1, 0, 0), now).short, false);
@@ -66,6 +79,10 @@ assert.equal(t.savedText({ type: 'feed', label: '', detail: '100 ml', at: +at })
 assert.equal(t.savedText({ type: 'diaper', label: '', detail: 'Tã ướt', at: +at }), 'tã ướt lúc 0:05');
 const slept = n => t.dayTotals([{ type: 'sleep', label: '', detail: '', minutes: n, at: 0 }]).sleep;
 assert.deepEqual([slept(302), slept(315), slept(300)], ['5 giờ 2 phút', '5 giờ 15', '5 giờ']);
+assert.deepEqual([4 * 60 + 1, 14 * 60 + 59, 26 * 60, 72 * 60 + 5].map(t.overText), ['4 giờ', '14 giờ', '1 ngày', '3 ngày']);
+const fed = detail => ({ type: 'feed', label: '', detail, at: 0 });
+assert.equal(t.dayTotals(['Bú mẹ · Trái · 6 phút', '140 ml', 'Ăn dặm · Vừa', 'Ăn dặm · 15 phút'].map(fed)).feeds, '2 cữ');
+assert.deepEqual(['140 ml', 'Bú bình · 20 phút', 'Ăn dặm · Ít'].map(d => t.entryArt(fed(d))), [0, 0, 'hungry']);
 const limit = h => t.sleepLimit(new Date(2026, 11, 30, h, 30).getTime()) / 60;
 assert.deepEqual([5, 6, 17, 18].map(limit), [14, 4, 4, 14]);
 console.log('PASS: feed clock, one reminder a side, what is said after saving, sleep limits');

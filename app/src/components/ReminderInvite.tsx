@@ -15,9 +15,8 @@ import { useWonder } from '../theme/useWonder';
 /* Goes with the baby's data: another baby is asked about afresh. */
 const KEY = 'bww.invite.v1.local';
 
-/** null when there is nothing to offer. `quiet`: a clock or a sound is on, and
- *  its bar needs the room; the offer waits. */
-export function useInvite(quiet: boolean) {
+/** null when there is nothing to offer. */
+export function useInvite() {
   const ctx = useApp();
   const { state: s } = useBaby();
   const reminders = useReminders();
@@ -26,7 +25,7 @@ export function useInvite(quiet: boolean) {
   const days = s.sunny.daysToNext;
   const today = new Date().toDateString();
   const on = !!reminders.on?.leaps;
-  const asks = !quiet && !!seen && !!next && days != null && !!reminders.on && !on && !reminders.blocked && invites(seen, next.n, days);
+  const asks = !!seen && !!next && days != null && !!reminders.on && !on && !reminders.blocked && invites(seen, next.n, days);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -45,7 +44,7 @@ export function useInvite(quiet: boolean) {
   if (!next || days == null) return null;
   const soon = days <= 3;
   const done = on && seen?.on === today;
-  if (quiet || (!asks && !done)) return null;
+  if (!asks && !done) return null;
 
   const turnOn = async () => {
     if (await reminders.change({ leaps: true, weekly: true })) {

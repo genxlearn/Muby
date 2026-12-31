@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '../theme/Txt';
 import { useWonder } from '../theme/useWonder';
 import { Ic } from './Icon';
+import { SheetBar } from './MiniPlayer';
 
 /** Puts the sheet away, then runs what comes next. Opening a page while the
  *  sheet is still up would leave it hanging over that page. */
@@ -34,6 +35,7 @@ export function Sheet({
   onBack,
   plain = false,
   guard = false,
+  ownClock,
   children,
 }: {
   open: boolean;
@@ -49,6 +51,8 @@ export function Sheet({
   /** She has filled something in: closing asks before it is lost. What is in
    *  the sheet can still close it without the question, after saving. */
   guard?: boolean;
+  /** It shows the clock that is running itself. */
+  ownClock?: boolean;
   children: React.ReactNode | ((close: CloseSheet) => React.ReactNode);
 }) {
   const c = useWonder();
@@ -137,8 +141,11 @@ export function Sheet({
         >
           <Pressable accessibilityRole="button" accessibilityLabel="Đóng" style={{ flex: 1 }} onPress={dismiss} />
         </Animated.View>
+        {/* While it asks, only the question is there for VoiceOver. */}
         <Animated.View
-          accessibilityViewIsModal
+          accessibilityViewIsModal={!asking}
+          accessibilityElementsHidden={asking}
+          importantForAccessibility={asking ? 'no-hide-descendants' : 'auto'}
           style={{
             maxHeight: height - insets.top - 24 - keyboard,
             marginBottom: keyboard,
@@ -175,6 +182,7 @@ export function Sheet({
               <View style={{ height: 36 }} />
             )}
           </View>
+          <SheetBar ownClock={ownClock} />
           <ScrollView
             style={{ flexGrow: 0, flexShrink: 1 }}
             bounces={false}
@@ -251,14 +259,14 @@ export function Dialog({
   if (!open) return null;
   const line = c.dark ? '#5A4852' : '#EADFDB';
   const body = (
-      <View style={[inside ? StyleSheet.absoluteFill : { flex: 1 }, { alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+      <View accessibilityViewIsModal={inside} style={[inside ? StyleSheet.absoluteFill : { flex: 1 }, { alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
         <Pressable
           accessible={false}
           onPress={onKeep}
           style={[StyleSheet.absoluteFill, { backgroundColor: c.dark ? 'rgba(10,6,12,0.6)' : BACKDROP }]}
         />
         <View
-          accessibilityViewIsModal
+          accessibilityViewIsModal={!inside}
           style={{ width: '100%', maxWidth: 322, borderRadius: 28, overflow: 'hidden', backgroundColor: c.dark ? c.card : c.paper }}
         >
           <View style={{ paddingTop: 25, paddingBottom: 24, paddingHorizontal: 22, gap: 10 }}>

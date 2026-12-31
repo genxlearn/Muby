@@ -94,10 +94,28 @@ export function feedText(kind: string, minutes: number, side: BreastSide | null,
   return [kind, side && sideName(side), durationText(minutes)].filter(Boolean).join(' · ');
 }
 
+/** The clock's two sides, for `feedText`. */
+export const splitText = (leftMs: number, rightMs: number) => {
+  const p = (ms: number) => (ms < MIN ? 'dưới 1 phút' : Math.round(ms / MIN) + 'p');
+  return `bên trái ${p(leftMs)} · bên phải ${p(rightMs)}`;
+};
+function splitOf(detail: string): [left: string, right: string] | null {
+  const both = detail.match(/bên trái (\d+p|dưới 1 phút) · bên phải (\d+p|dưới 1 phút)/);
+  return both && ['Trái ' + both[1].replace(/p$/, ' phút'), 'Phải ' + both[2].replace(/p$/, ' phút')];
+}
+
+/** "Trái 8 phút rồi Phải 6 phút": in the order the baby drank, when the clock
+ *  knows it, so she sees which side to begin with. */
+export function lastFeedText(e: Feed): string {
+  const both = splitOf(e.detail);
+  if (!both || !e.lastSide) return sidesText(e);
+  return (e.lastSide === 'left' ? [both[1], both[0]] : both).join(' rồi ');
+}
+
 /** "Trái 8 phút · Phải 6 phút", "Trái 8 phút", "8 phút". */
 export function sidesText(e: Feed): string {
-  const both = e.detail.match(/bên trái (\d+)p · bên phải (\d+)p/);
-  if (both) return `Trái ${both[1]} phút · Phải ${both[2]} phút`;
+  const both = splitOf(e.detail);
+  if (both) return both.join(' · ');
   const minutes = e.minutes ?? minutesFrom(e.detail);
   const side = sideOf(e);
   return [side && (side === 'both' ? 'Cả hai bên' : sideName(side)), minutes && durationText(minutes)].filter(Boolean).join(' ');
@@ -111,6 +129,9 @@ export const MEALS = ['Ít', 'Vừa', 'Nhiều'] as const;
 /** "Ăn dặm · Vừa". Older meals were timed: "Ăn dặm · 15 phút". */
 export const mealOf = (detail: string): (typeof MEALS)[number] | null =>
   MEALS.find(m => detail === 'Ăn dặm · ' + m) ?? null;
+
+/** Solids are kept beside the feeds, but they are not a "cữ bú". */
+export const isMeal = (e: { type: string; detail: string }) => e.type === 'feed' && feedKind(e.detail) === 'Ăn dặm';
 
 /** An entry as the diary shows it. */
 interface Entry extends Feed {
@@ -148,8 +169,9 @@ export function entryLines(e: Entry): [title: string, sub: string] {
 }
 
 /** A toy by its number, or a drawing by its name. */
-export function entryArt(e: Entry): number | 'smile' | 'listen' | 'frown' | 'nursing' {
+export function entryArt(e: Entry): number | 'smile' | 'listen' | 'frown' | 'nursing' | 'hungry' {
   if (e.type === 'mood') return ({ 'Vui vẻ': 'smile', 'Bình thường': 'listen', 'Khó chịu': 'frown' } as const)[moodOf(e.detail)];
+  if (isMeal(e)) return 'hungry';
   if (e.type === 'feed') return mlOf(e.detail) == null && feedKind(e.detail) === 'Bú mẹ' ? 'nursing' : 0;
   return ({ sleep: 1, diaper: 2, soothe: 3 } as Record<string, number>)[e.type] ?? 8;
 }
@@ -188,7 +210,7 @@ export function timeAndDay(at: number, now = Date.now()): string {
 export function dayTotals(items: readonly Entry[]): { feeds: string; sleep: string; diapers: string } {
   const slept = items.filter(e => e.type === 'sleep').reduce((n, e) => n + (e.minutes ?? minutesFrom(e.detail) ?? 0), 0);
   return {
-    feeds: items.filter(e => e.type === 'feed').length + ' cữ',
+    feeds: items.filter(e => e.type === 'feed' && !isMeal(e)).length + ' cữ',
     sleep: slept ? shortDuration(slept) : '0 giờ',
     diapers: items.filter(e => e.type === 'diaper').length + ' lần',
   };
@@ -232,6 +254,8 @@ export const LONG_NAP = 4 * 60;
 /** Between the two times as she reads them: loose seconds must not add a
  *  minute. */
 export const sleepMinutes = (start: number, end: number) => Math.max(1, Math.floor(end / MIN) - Math.floor(start / MIN));
+/** "4 giờ", "26 giờ" as "1 ngày": what comes after "hơn". */
+export const overText = (minutes: number) => (minutes < 24 * 60 ? Math.floor(minutes / 60) + ' giờ' : Math.floor(minutes / 1440) + ' ngày');
 export const sleepLimit = (startedAt: number) => {
   const hour = new Date(startedAt).getHours();
   return hour >= 6 && hour < 18 ? LONG_NAP : LONG_SLEEP;

@@ -26,13 +26,16 @@ const TICKS: Record<BodyMetric, [number[], number[]]> = {
   head: [[30, 35, 40, 45, 50, 55], [12, 14, 16, 18, 20, 22]],
 };
 
+const MOST = 9;
 /** The usual ticks, with more of the same above or below when a reading
- *  would otherwise fall off the chart. */
-function ticksFor(metric: BodyMetric, imperial: boolean, values: number[]) {
+ *  would otherwise fall off the chart. One that is still off it, most likely
+ *  mistyped, does not stretch the scale: it is drawn at the edge. */
+function ticksFor(metric: BodyMetric, imperial: boolean, all: number[]) {
   const ticks = [...TICKS[metric][imperial ? 1 : 0]];
   const step = ticks[1] - ticks[0];
-  while (values.some(v => v > ticks[ticks.length - 1]) && ticks.length < 9) ticks.push(ticks[ticks.length - 1] + step);
-  while (values.some(v => v < ticks[0]) && ticks[0] >= step && ticks.length < 9) ticks.unshift(ticks[0] - step);
+  const values = all.filter(v => v <= ticks[0] + step * (MOST - 1));
+  while (values.some(v => v > ticks[ticks.length - 1]) && ticks.length < MOST) ticks.push(ticks[ticks.length - 1] + step);
+  while (values.some(v => v < ticks[0]) && ticks[0] >= step && ticks.length < MOST) ticks.unshift(ticks[0] - step);
   return ticks;
 }
 
@@ -61,7 +64,9 @@ export function GrowthChart({
   const span = ticks[ticks.length - 1] - bottom;
   const plot = width - PLOT.left - PLOT.right;
   const x = (months: number) => PLOT.left + (months / WHO_MAX_MONTH) * plot;
-  const y = (value: number) => PLOT.top + PLOT.height * (1 - (shown(value) - bottom) / span);
+  const y = (value: number) => PLOT.top + PLOT.height * (1 - Math.max(0, Math.min(1, (shown(value) - bottom) / span)));
+  /** -1 below the scale, 1 above it, 0 on it. */
+  const off = (value: number) => (shown(value) > bottom + span ? 1 : shown(value) < bottom ? -1 : 0);
   const pt = (months: number, value: number) => `${x(months).toFixed(1)} ${y(value).toFixed(1)}`;
 
   const ages = Array.from({ length: WHO_MAX_MONTH + 1 }, (_, i) => i);
@@ -115,6 +120,11 @@ export function GrowthChart({
               />
             )}
             {spot && <Line x1={x(spot.months)} x2={x(spot.months)} y1={50} y2={y(spot.value)} stroke={c.muted} strokeWidth={1} />}
+            {readings.filter(r => off(r.value)).map(r => {
+              const [cx, up] = [x(r.months), off(r.value)];
+              const tip = y(r.value) - up * 19;
+              return <Path key={'off' + r.id} d={`M${cx - 6} ${tip + up * 8}L${cx} ${tip}L${cx + 6} ${tip + up * 8}Z`} fill={c.accent} stroke={c.accent} strokeWidth={2} strokeLinejoin="round" />;
+            })}
             {readings.map(r => (
               <Circle
                 key={r.id}

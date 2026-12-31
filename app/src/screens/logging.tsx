@@ -25,6 +25,7 @@ import {
   feedKind,
   feedText,
   LONG_FEED,
+  lastFeedText,
   LONG_SLEEP,
   MEALS,
   mealOf,
@@ -32,6 +33,7 @@ import {
   mlOf,
   moodOf,
   MOODS,
+  overText,
   savedName,
   savedText,
   shortDay,
@@ -45,7 +47,7 @@ import {
   timeAndDay,
 } from '../data/logText';
 import { useApp } from '../navigation/AppContext';
-import { LogEntry, timeOf, useLogs } from '../state/LogContext';
+import { agoOf, LogEntry, timeOf, useLogs } from '../state/LogContext';
 import { ensurePermission } from '../data/notifications';
 import { bothDone, countFeed, refreshSwitchAfter, setSwitchAfter, SWITCH_AFTER, switchAt, useFinishFeed, useSwitchAfter } from '../state/feedClock';
 import { clockOf, elapsedMs, FeedTimer, RunningTimer, Side, sideMs, SleepTimer, useTick, useTimers } from '../state/TimerContext';
@@ -56,7 +58,7 @@ const MIN = 60 * 1000;
 const DAY = 24 * 60 * MIN;
 
 /* ---------- the one sheet ---------- */
-const Head = createContext<{ show: (title: string, step: boolean, dirty: boolean) => void; back: React.RefObject<(() => void) | undefined> } | null>(null);
+const Head = createContext<{ show: (title: string, step: boolean, dirty: boolean) => void; own: (clock: boolean) => void; back: React.RefObject<(() => void) | undefined> } | null>(null);
 
 /** The title over what is in the sheet now. `back` makes the corner button go
  *  a step back instead of closing; `dirty` makes closing ask first. */
@@ -69,6 +71,15 @@ function useHead(title: string, back?: () => void, dirty = false) {
   useLayoutEffect(() => head.show(title, step, dirty), [head, title, step, dirty]);
 }
 
+/** What is in the sheet now is the clock itself: no need to name it above. */
+function useOwnClock(on = true) {
+  const head = useContext(Head)!;
+  useLayoutEffect(() => {
+    head.own(on);
+    return () => head.own(false);
+  }, [head, on]);
+}
+
 export function LogSheets() {
   const ctx = useApp();
   const { logSheet } = ctx;
@@ -77,6 +88,7 @@ export function LogSheets() {
   const [title, setTitle] = useState('');
   const [step, setStep] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [own, setOwn] = useState(false);
   const back = useRef<(() => void) | undefined>(undefined);
   const [head] = useState(() => ({
     show: (t: string, s: boolean, d: boolean) => {
@@ -84,6 +96,7 @@ export function LogSheets() {
       setStep(s);
       setDirty(d);
     },
+    own: setOwn,
     back,
   }));
   const entry = logSheet?.logId ? logs.find(l => l.id === logSheet.logId) : undefined;
@@ -117,6 +130,7 @@ export function LogSheets() {
       plain
       open={!!logSheet}
       guard={dirty}
+      ownClock={own}
       onClose={ctx.closeLog}
       title={title}
       onBack={step ? () => back.current?.() : undefined}
@@ -278,9 +292,7 @@ function FeedForm({ close, editing }: { close: CloseSheet; editing?: LogEntry })
             ? 'Sửa cữ bú'
             : byMinutes
               ? 'Nhập số phút'
-              : tab === 'breast' && timer?.kind === 'feed'
-                ? 'Đếm giờ bú mẹ'
-                : 'Ghi cữ bú',
+              : 'Ghi cữ bú',
     step ? () => setStep(step === 'time' ? from : null) : undefined,
     at !== (editing?.at ?? null) ||
       (tab === 'breast'
@@ -406,7 +418,7 @@ function FeedForm({ close, editing }: { close: CloseSheet; editing?: LogEntry })
         />
       ) : tab === 'bottle' ? (
         <>
-          <Hint>{editing || lastMl == null ? 'Lượng sữa' : 'Lượng sữa lần trước'}</Hint>
+          <Hint>{editing || lastMl == null || ml !== ml0 ? 'Lượng sữa' : 'Lượng sữa lần trước'}</Hint>
           <Stepper
             value={ml + ' ml'}
             less="Giảm 10 ml"
@@ -517,7 +529,7 @@ function MealNote({ value, onUse }: { value: string; onUse: (note: string) => vo
 
 const other = (s: Side): Side => (s === 'left' ? 'right' : 'left');
 
-/** Đếm giờ bú mẹ. A tap on a side counts it, a tap on the other changes over,
+/** The clock for "Bú mẹ". A tap on a side counts it, a tap on the other changes over,
  *  a tap on the same one pauses, and "Bé bú xong" writes it down. */
 function NursingClock({
   close,
@@ -542,6 +554,7 @@ function NursingClock({
   const [ended, setEnded] = useState<FeedTimer | null>(null);
   const feed = ended ?? (timer?.kind === 'feed' ? timer : null);
   useTick(!!feed?.side && !ended);
+  useOwnClock(!!feed);
   const [last] = useState(() => logs.find(l => l.type === 'feed' && l.detail.startsWith('Bú mẹ')));
   const at = feed && switchAt(feed, after.minutes);
   const due = at != null && at <= Date.now();
@@ -616,7 +629,7 @@ function NursingClock({
           );
         })}
       </View>
-      {!feed && last && <Hint>{`Lần trước: ${sidesText(last)} · ${whenText(last.at)}`}</Hint>}
+      {!feed && last && <Hint>{`Lần trước: ${lastFeedText(last)} · ${agoOf(last.at).toLowerCase()}`}</Hint>}
       {feed && (
         <>
           <Gap />
@@ -706,7 +719,7 @@ function AskAwake({
     <>
       <Txt style={{ fontSize: 16, lineHeight: 23, color: c.text }}>
         {long
-          ? `Đồng hồ ngủ đã chạy hơn ${limit / 60} giờ. Mẹ chọn giờ bé dậy trước nhé.`
+          ? `Đồng hồ ngủ đã chạy hơn ${overText(minutes)}. Mẹ chọn giờ bé dậy trước nhé.`
           : sleep.endedAt != null && !sleep.picked
             ? `Giấc ngủ ${durationText(minutes)} chưa lưu. Lưu và bắt đầu cữ bú?`
             : `Bé dậy lúc ${timeAndDay(end)}. Lưu giấc ngủ và bắt đầu cữ bú?`}
@@ -746,26 +759,31 @@ function SleepForm({ close, editing }: { close: CloseSheet; editing?: LogEntry }
   const [fed, setFed] = useState<FeedTimer | null>(null);
   const [now] = useState(() => Date.now());
   const [past, setPast] = useState(!!editing);
+  /* Kept here, so a step back does not lose the times she has set. */
+  const [times, setTimes] = useState(() => {
+    const start = editing?.at ?? now - 60 * MIN;
+    return { start, end: start + (editing ? (editing.minutes ?? minutesFrom(editing.detail) ?? 60) : 60) * MIN };
+  });
+  const [times0] = useState(times);
+  const dirty = times.start !== times0.start || times.end !== times0.end;
   /** This sheet has just started it, and is on its way out. */
   const [started, setStarted] = useState(false);
-  if (past) {
-    const minutes = editing ? (editing.minutes ?? minutesFrom(editing.detail) ?? 60) : 60;
-    const start = editing?.at ?? now - 60 * MIN;
+  if (past)
     return (
       <SleepTimes
         title={editing ? 'Sửa giấc ngủ' : 'Giấc ngủ đã qua'}
-        start={start}
-        end={start + minutes * MIN}
+        times={times}
+        dirty={dirty}
+        onChange={setTimes}
         editing={editing}
         onBack={editing ? undefined : () => setPast(false)}
         close={close}
       />
     );
-  }
   if (fed) return <AskFed close={close} feed={fed} />;
-  if (timer?.kind === 'sleep' && !started) return <Asleep sleep={timer} onPast={() => setPast(true)} />;
+  if (timer?.kind === 'sleep' && !started) return <Asleep sleep={timer} dirty={dirty} onPast={() => setPast(true)} />;
   return (
-    <SleepChoice>
+    <SleepChoice dirty={dirty} started={started}>
       <ArtRow
         height={76}
         tint={c.lilac}
@@ -814,12 +832,13 @@ function AskFed({ close, feed }: { close: CloseSheet; feed: FeedTimer }) {
 }
 
 /** The sleep clock, while it runs. */
-function Asleep({ sleep, onPast }: { sleep: SleepTimer; onPast: () => void }) {
+function Asleep({ sleep, dirty, onPast }: { sleep: SleepTimer; dirty: boolean; onPast: () => void }) {
   const c = usePlain();
   const ctx = useApp();
   const held = sleep.endedAt != null;
   useTick(!held);
-  useHead(held ? 'Giấc ngủ chưa lưu' : 'Bé đang ngủ');
+  useHead(held ? 'Giấc ngủ chưa lưu' : 'Bé đang ngủ', undefined, dirty);
+  useOwnClock();
   const limit = sleepLimit(sleep.startedAt);
   return (
     <>
@@ -828,63 +847,59 @@ function Asleep({ sleep, onPast }: { sleep: SleepTimer; onPast: () => void }) {
         figure={held ? durationText(sleepMinutes(sleep.startedAt, sleep.endedAt!)) : clockOf(elapsedMs(sleep))}
         sub={'Bắt đầu ngủ ' + timeAndDay(sleep.startedAt)}
       />
-      {!held && elapsedMs(sleep) > limit * MIN && <Note tint={c.yellow}>{`Đồng hồ đã chạy hơn ${limit / 60} giờ. Bé dậy chưa?`}</Note>}
+      {!held && elapsedMs(sleep) > limit * MIN && <Note tint={c.yellow}>{`Đồng hồ đã chạy hơn ${overText(elapsedMs(sleep) / MIN)}. Bé dậy chưa?`}</Note>}
       <MainButton onPress={() => ctx.openLog('woke')}>{held ? 'Xem và lưu' : 'Bé đã dậy'}</MainButton>
       <Link onPress={onPast}>Ghi giấc ngủ đã qua</Link>
     </>
   );
 }
 
-function SleepChoice({ children }: { children: React.ReactNode }) {
-  useHead('Ghi giấc ngủ');
+function SleepChoice({ dirty, started, children }: { dirty: boolean; started: boolean; children: React.ReactNode }) {
+  useHead('Ghi giấc ngủ', undefined, dirty && !started);
+  useOwnClock(started);
   return <>{children}</>;
 }
 
-/** The two ends of a sleep: one she types in, one she corrects, or one the
- *  clock has counted. */
+/** The two ends of a sleep: one she types in, or one she corrects. */
 function SleepTimes({
   title,
-  start: start0,
-  end: end0,
+  times: { start, end },
+  dirty,
+  onChange,
   editing,
-  counted,
   onBack,
   close,
 }: {
   title: string;
-  start: number;
-  end: number;
+  times: { start: number; end: number };
+  dirty: boolean;
+  onChange: (times: { start: number; end: number }) => void;
   editing?: LogEntry;
-  /** What she changes stays with this clock while it waits to be saved. */
-  counted?: SleepTimer;
   onBack?: () => void;
   close: CloseSheet;
 }) {
-  const { cancel, adjustSleep } = useTimers();
   const { save, saving, problem } = useSave(close);
-  const [start, setStart] = useState(start0);
-  const [end, setEnd] = useState(end0);
   const [picking, setPicking] = useState<'start' | 'end' | null>(null);
   const long = end - start > DAY;
   useHead(
     picking ? (long ? 'Bé dậy lúc nào?' : 'Đổi giờ') : title,
     picking ? () => setPicking(null) : onBack,
-    !counted && (start !== start0 || end !== end0),
+    dirty,
   );
   if (picking === 'start')
-    return <TimeBody key="start" value={start} max={end - MIN} onUse={at => (setStart(at), setPicking(null), counted && void adjustSleep({ startedAt: at }))} />;
+    return <TimeBody key="start" value={start} max={end - MIN} onUse={at => (onChange({ start: at, end }), setPicking(null))} />;
   if (picking === 'end')
-    return <TimeBody key="end" value={end} from={start} min={start + MIN} must={long} onUse={at => (setEnd(at), setPicking(null), counted && void adjustSleep({ endedAt: at }))} />;
+    return <TimeBody key="end" value={end} from={start} min={start + MIN} must={long} onUse={at => (onChange({ start, end: at }), setPicking(null))} />;
   const entry = sleepEntry(start, end);
   return (
     <>
       <TimeRow label="Bắt đầu ngủ" value={whenText(start)} onPress={() => setPicking('start')} />
       <TimeRow label="Bé dậy" value={whenText(end)} onPress={() => setPicking('end')} />
-      {entry.minutes! > LONG_SLEEP && <LongSleep counted={!!counted} day={long} />}
+      {entry.minutes! > LONG_SLEEP && <LongSleep minutes={entry.minutes!} />}
       <Gap />
       <MainButton
         disabled={saving || long}
-        onPress={() => void save(entry, { editing, counted: counted && { ...counted, startedAt: start, endedAt: end }, after: counted ? cancel : undefined })}
+        onPress={() => void save(entry, { editing })}
       >
         Lưu giấc ngủ
       </MainButton>
@@ -894,11 +909,11 @@ function SleepTimes({
 }
 
 /** Longer than a day is never one sleep: it cannot be saved as it is. */
-const LongSleep = ({ counted, day }: { counted: boolean; day?: boolean }) => {
+const LongSleep = ({ minutes, counted }: { minutes: number; counted?: boolean }) => {
   const c = usePlain();
   return (
     <Note tint={c.yellow}>
-      {day ? (counted ? 'Đồng hồ đã chạy hơn 24 giờ.' : 'Giấc này dài hơn 24 giờ.') + ' Mẹ chọn lại giờ bé dậy rồi lưu nhé.' : (counted ? 'Đồng hồ đã chạy hơn 14 giờ.' : 'Giấc này dài hơn 14 giờ.') + ' Nếu bé đã dậy sớm hơn, mẹ đổi lại giờ bé dậy nhé.'}
+      {(counted ? 'Đồng hồ đã chạy hơn ' : 'Giấc này dài hơn ') + overText(minutes) + (minutes > DAY / MIN ? '. Mẹ chọn lại giờ bé dậy rồi lưu nhé.' : '. Nếu bé đã dậy sớm hơn, mẹ đổi lại giờ bé dậy nhé.')}
     </Note>
   );
 };
@@ -909,13 +924,11 @@ function Counted({
   figure,
   sub,
   subColor,
-  children,
 }: {
   art: 'moon' | 'nursing';
   figure: string;
   sub: string;
   subColor?: string;
-  children?: React.ReactNode;
 }) {
   const c = usePlain();
   return (
@@ -924,7 +937,6 @@ function Counted({
       <View style={{ flex: 1, gap: 5 }}>
         <Txt style={{ fontSize: 24, lineHeight: 32, fontWeight: '700', color: c.text }}>{figure}</Txt>
         <Txt style={{ fontSize: subColor ? 16 : 15, lineHeight: 22, fontWeight: subColor ? '600' : '400', color: subColor ?? c.muted }}>{sub}</Txt>
-        {children}
       </View>
     </View>
   );
@@ -963,11 +975,12 @@ function Woke({ close, sleep }: { close: CloseSheet; sleep: SleepTimer }) {
   const start = sleep.startedAt;
   const end = Math.max(sleep.endedAt ?? said, start + MIN);
   const day = end - start > DAY;
-  const [step, setStep] = useState<'edit' | 'wake' | null>(null);
+  const [step, setStep] = useState<'start' | 'wake' | null>(null);
   useHead(
-    step === 'wake' ? 'Bé dậy lúc nào?' : 'Bé đã dậy',
+    step === 'wake' ? 'Bé dậy lúc nào?' : step ? 'Đổi giờ' : 'Bé đã dậy',
     step ? () => setStep(null) : undefined,
   );
+  useOwnClock();
   if (step === 'wake')
     return (
       <WakeTime
@@ -978,7 +991,7 @@ function Woke({ close, sleep }: { close: CloseSheet; sleep: SleepTimer }) {
         }}
       />
     );
-  if (step === 'edit') return <SleepTimes title="Đổi giờ ngủ" start={start} end={end} counted={sleep} onBack={() => setStep(null)} close={close} />;
+  if (step === 'start') return <TimeBody value={start} max={end - MIN} onUse={at => (void adjustSleep({ startedAt: at }), setStep(null))} />;
   const entry = sleepEntry(start, end);
   const limit = sleepLimit(start);
   /* "30 phút trước" is only true for a moment. */
@@ -986,13 +999,11 @@ function Woke({ close, sleep }: { close: CloseSheet; sleep: SleepTimer }) {
   const near = ago.find(([n]) => Math.abs(said - n * MIN - end) < 1000)?.[0];
   return (
     <>
-      <Counted art="moon" figure={entry.detail} sub={timeAndDay(start) + ' đến ' + timeAndDay(end)}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Sửa giờ ngủ" hitSlop={12} onPress={() => setStep(day ? 'wake' : 'edit')} style={{ alignSelf: 'flex-start' }}>
-          <Txt style={{ fontSize: 15, lineHeight: 22, fontWeight: '600', color: c.violet }}>Sửa giờ</Txt>
-        </Pressable>
-      </Counted>
+      <Counted art="moon" figure={entry.detail} sub={timeAndDay(start) + ' đến ' + timeAndDay(end)} />
+      <TimeRow label="Bắt đầu ngủ" value={whenText(start)} onPress={() => setStep('start')} />
+      <TimeRow label="Bé dậy" value={whenText(end)} onPress={() => setStep('wake')} />
       {entry.minutes! > LONG_SLEEP ? (
-        <LongSleep counted day={day} />
+        <LongSleep counted minutes={entry.minutes!} />
       ) : (
         entry.minutes! > limit &&
         !sleep.picked && <Note tint={c.yellow}>{`Bé ngủ ${durationText(Math.floor(entry.minutes! / 60) * 60)} liền? Nếu bé dậy sớm hơn, mẹ chọn giờ dậy.`}</Note>
@@ -1002,7 +1013,6 @@ function Woke({ close, sleep }: { close: CloseSheet; sleep: SleepTimer }) {
           {ago.map(([n, label]) => (
             <Pill key={n} tone="violet" label={label} on={n === near} onPress={() => void adjustSleep({ endedAt: said - n * MIN })} />
           ))}
-          <Pill tone="violet" label="Chọn giờ" on={near === undefined} onPress={() => setStep('wake')} />
         </View>
       )}
       {day ? (
@@ -1032,6 +1042,7 @@ function Fed({ close, feed, next }: { close: CloseSheet; feed: FeedTimer; next?:
   const counted = countFeed(feed, now);
   const [draft, setDraft] = useState<{ minutes: number; side: BreastSide } | null>(null);
   useHead(draft ? 'Sửa số phút' : 'Mẹ quên bấm dừng?', draft ? () => setDraft(null) : undefined);
+  useOwnClock();
   const done = (how: { sure?: boolean; fixed?: { minutes: number; side: BreastSide } }) =>
     void finish(feed, { now, sleep: next === 'sleep', ...how }).then(r => r !== 'failed' && close());
   if (draft)
@@ -1048,7 +1059,7 @@ function Fed({ close, feed, next }: { close: CloseSheet; feed: FeedTimer; next?:
   return (
     <>
       <Txt style={{ fontSize: 16, lineHeight: 23, color: c.text }}>
-        {`Đồng hồ bú đã chạy hơn ${LONG_FEED} phút. Mẹ sửa lại số phút nhé.`}
+        {`Đồng hồ bú đã chạy hơn ${LONG_FEED} phút. Mẹ xem lại số phút trước khi lưu nhé.`}
       </Txt>
       <Counted
         art="nursing"
@@ -1057,7 +1068,7 @@ function Fed({ close, feed, next }: { close: CloseSheet; feed: FeedTimer; next?:
         subColor={counted.side === 'right' ? c.violet : c.rust}
       />
       <MainButton onPress={() => setDraft({ minutes: counted.minutes, side: counted.side })}>Sửa số phút</MainButton>
-      <Link onPress={() => done({ sure: true })}>Giờ này đúng, tiếp tục</Link>
+      <Link onPress={() => close()}>Bé vẫn đang bú</Link>
     </>
   );
 }

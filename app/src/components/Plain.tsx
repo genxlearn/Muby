@@ -95,7 +95,8 @@ export function PlainPage({
           gap,
           paddingTop: 8,
           paddingHorizontal: 16,
-          paddingBottom: tab ? nav + 8 : footer ? 16 : bottom,
+          /* Over a footer the last line needs air, or it reads as cut off. */
+          paddingBottom: tab ? nav + 8 : footer ? 32 : bottom,
         }}
       >
         {children}
@@ -203,6 +204,7 @@ export function Pill({
   tone = 'red',
   flex,
   height = 44,
+  pad = 16,
   accessibilityLabel,
   onPress,
 }: {
@@ -212,6 +214,7 @@ export function Pill({
   /** Shares the row with the others instead of hugging its label. */
   flex?: boolean;
   height?: number;
+  pad?: number;
   accessibilityLabel?: string;
   onPress: () => void;
 }) {
@@ -229,7 +232,7 @@ export function Pill({
         flex: flex ? 1 : undefined,
         minHeight: height,
         borderRadius: height / 2,
-        paddingHorizontal: flex ? 4 : 16,
+        paddingHorizontal: flex ? 4 : pad,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: bg,

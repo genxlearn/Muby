@@ -8,7 +8,7 @@ import { soundWords, useQuickSound } from '../components/MiniPlayer';
 import { ArtRow, PlainPage, usePlain } from '../components/Plain';
 import { Art, Heading, Picture } from '../components/Wonder';
 import { EASY } from '../data/easy';
-import { dayTotals, minutesFrom } from '../data/logText';
+import { dayTotals, isMeal, minutesFrom } from '../data/logText';
 import { measureUnits } from '../data/measureUnits';
 import { easyStage } from '../data/today';
 import { useApp } from '../navigation/AppContext';
@@ -35,7 +35,7 @@ export function ToolsScreen() {
 
   const ago = (type: LogType) => {
     if (timer?.kind === type) return timer.kind === 'sleep' && timer.endedAt != null ? 'Chưa lưu' : 'Đang đếm';
-    const e = logs.find(l => l.type === type);
+    const e = logs.find(l => l.type === type && !isMeal(l));
     if (!e) return 'Chưa ghi';
     /* A sleep is as long ago as the moment the baby woke up. */
     return agoOf(e.at + (type === 'sleep' ? (e.minutes ?? minutesFrom(e.detail) ?? 0) * 60000 : 0));

@@ -6,7 +6,7 @@
    never suggests a number. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import { BreastSide, feedText, LONG_FEED, sidesText } from '../data/logText';
+import { BreastSide, feedText, LONG_FEED, sidesText, splitText } from '../data/logText';
 import { useApp } from '../navigation/AppContext';
 import { LogEntry, useLogs } from './LogContext';
 import { FeedTimer, Side, sideMs, useTimers } from './TimerContext';
@@ -84,21 +84,23 @@ export interface Counted {
   lastSide?: Side;
 }
 
+/** The wrong side, put right at once. Anything longer is kept: the side the
+ *  baby finished on is what she looks for next time. */
+const SLIP = 5000;
+
 /** What the clock comes to, in whole minutes. */
 export function countFeed(t: FeedTimer, now = Date.now()): Counted {
   const left = sideMs(t, 'left', now);
   const right = sideMs(t, 'right', now);
-  /* A few seconds on the wrong side do not make it both. */
-  const both = left >= MIN / 2 && right >= MIN / 2;
-  const [l, r] = [left, right].map(ms => Math.max(1, Math.round(ms / MIN)));
+  const both = left >= SLIP && right >= SLIP;
   const side: BreastSide = both ? 'both' : left >= right ? 'left' : 'right';
   return {
     short: left + right < MIN,
     long: left + right > LONG_FEED * MIN,
-    /* The two she reads add up to the one that is kept. */
-    minutes: both ? l + r : Math.max(1, Math.round((left + right) / MIN)),
+    /* Two whole figures add up to the one that is kept. */
+    minutes: left >= MIN && right >= MIN ? Math.round(left / MIN) + Math.round(right / MIN) : Math.max(1, Math.round((left + right) / MIN)),
     side,
-    split: both ? `bên trái ${l}p · bên phải ${r}p` : undefined,
+    split: both ? splitText(left, right) : undefined,
     lastSide: both ? (t.side ?? t.held ?? t.last) : (side as Side),
   };
 }
