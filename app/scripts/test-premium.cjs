@@ -40,8 +40,10 @@ async function testAudio() {
   let state;
   const audio={
     async setAudioModeAsync(m){ modes.push(m); },
-    createAudioPlayer(source){
-      const p={source, play(){this.playing=true;},pause(){this.playing=false;},remove(){this.removed=true;},
+    createAudioPlayer(source,options){
+      // Without this a pause switches the phone's sound off under the next one.
+      assert.equal(options.keepAudioSessionActive,true);
+      const p={source, plays:0, play(){this.plays++;if(this.refuse)throw Error('call');this.playing=!this.dead;},pause(){this.playing=false;},remove(){this.removed=true;},
         addListener(type,fn){ assert.equal(type,'playbackStatusUpdate'); status=fn; return {remove(){}}; }};
       players.push(p);return p;
     }
@@ -80,7 +82,7 @@ async function testAudio() {
   await session.toggle(sounds[0]);
   assert(!state.playback.paused && held.playing && players.at(-1)===held);
   // A late status from before that must not pause it again.
-  now+=500;status({timeControlStatus:'paused',playing:false});assert(!state.playback.paused);
+  now+=500;held.playing=false;status({timeControlStatus:'paused',playing:false});assert(!state.playback.paused);held.playing=true;
   now+=59500;poll();assert.equal(state.playback.seconds,29*60);
   await session.toggle(sounds[0]);await session.toggle(sounds[1]);
   assert(held.removed && !state.playback.paused && state.playback.sound===sounds[1]);
@@ -90,8 +92,27 @@ async function testAudio() {
   status({playbackState:'readyToPlay',error:'Item failed'});assert(state.error && !poll);
   await session.toggle(sounds[2]);status({timeControlStatus:'paused'});assert(state.playback.loading);
   status({playing:true});status({timeControlStatus:'paused',isBuffering:true});assert(state.playback);
-  now+=2000;status({timeControlStatus:'paused',playing:false});assert(state.playback.paused && !players.at(-1).removed);session.stop();assert(!poll && players.at(-1).removed);
-  await session.toggle(sounds[0]);now+=10000;poll();assert(state.error && !poll);
+  now+=2000;
+  // A stale word that it stopped, while it plays, changes nothing.
+  status({timeControlStatus:'paused',playing:false});assert(!state.playback.paused);
+  // A call stops it; when iOS hands it back the words and the timer go on too.
+  const called=players.at(-1), left=state.playback.seconds;
+  called.playing=false;status({timeControlStatus:'paused',playing:false});assert(state.playback.paused && !called.removed);
+  now+=300000;poll();assert.equal(state.playback.seconds,left);
+  called.playing=true;status({playing:true});assert(!state.playback.paused);
+  now+=1000;poll();assert.equal(state.playback.seconds,left-1);
+  // Her own pause is never undone by a late word.
+  await session.toggle(sounds[2]);status({playing:true});assert(state.playback.paused);
+  // Refused during a call: still paused, she is told, the next tap works.
+  called.refuse=true;await session.toggle(sounds[2]);assert(state.playback.paused && state.error);
+  called.refuse=false;await session.toggle(sounds[2]);assert(!state.playback.paused && !state.error && called.playing);
+  // It went silent without a word: asked again, and that brings it back.
+  called.playing=false;const asked=called.plays;poll();poll();
+  assert.equal(called.plays,asked+1);assert(called.playing);poll();assert(!state.playback.paused);
+  // It stays silent: never "Đang phát" over silence.
+  called.playing=false;called.dead=true;for(let i=0;i<6;i++)poll();assert(state.playback.paused);
+  session.stop();assert(!poll && called.removed);
+  await session.toggle(sounds[0]);players.at(-1).playing=false;players.at(-1).dead=true;now+=10000;poll();assert(state.error && !poll);
   await new SoothingPlayer(null,s=>{state=s;}).toggle(sounds[0]);assert(state.error && !state.playback);
   assert.equal(modes.at(-1).shouldPlayInBackground,false);
   console.log('PASS: six PCM loops, access, switches, pause and resume, volume, background, deadlines, cleanup, errors');

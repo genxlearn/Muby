@@ -4,6 +4,25 @@ const path = require('node:path');
 const rate = 24000, length = 16 * rate, tau = 2 * Math.PI;
 let seed = 161226;
 const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 2 ** 32);
+/* An iPhone's own speaker gives next to nothing under 400 Hz, and a heartbeat
+   is all under it: on the phone it was silence. This is the soft "thup" over
+   the beat, in the band the speaker can play. It has its own dice, so the
+   other sounds stay the same to the byte. */
+let dice = 5021;
+const soft = () => ((dice = (1664525 * dice + 1013904223) >>> 0) / 2 ** 32) * 2 - 1;
+const band = (from, to) => {
+  let a = 0, b = 0, c = 0, d = 0;
+  const lo = 1-Math.exp(-tau*from/rate), hi = 1-Math.exp(-tau*to/rate);
+  return () => { a += hi*(soft()-a); b += hi*(a-b); c += lo*(b-c); d += lo*(b-c-d); return b-c-d; };
+};
+const thup = (out, start, seconds, level) => {
+  const n = band(420, 1000);
+  for (let j=0; j<rate*0.05; j++) n();
+  for (let j=0; j<rate*seconds; j++) {
+    const t=j/rate;
+    out[(start+j)%length] += level*Math.sin(Math.PI*t/seconds)**2*Math.exp(-14*t)*n();
+  }
+};
 // A second of silence: iOS only buzzes for a notice that has a sound, and
 // "đổi bên" must not ring over a sleeping baby.
 {
@@ -74,6 +93,7 @@ for (let beat=0;beat<20;beat++) {
       heart[start+j] += level*Math.sin(Math.PI*t/0.23)**2*Math.exp(-22*t)*
         (Math.sin(phase) + 0.52*Math.sin(phase*2) + 0.23*Math.sin(phase*3));
     }
+    thup(heart, start, 0.2, 4.2*level);
   }
 }
 save('heartbeat', heart, 0.10);
@@ -115,8 +135,8 @@ const lowpass = (cut, poles) => {
    gurgles of her stomach, all as if heard through water. */
 {
   const rush = new Float64Array(length+rate);
-  const lp = lowpass(330,3), rumble = lowpass(45,1);
-  for (let i=0; i<rush.length; i++) { const x = lp(random()*2-1); rush[i] = 9*(x-rumble(x)); }
+  const lp = lowpass(330,3), rumble = lowpass(45,1), upper = band(420,1000);
+  for (let i=0; i<rush.length; i++) { const x = lp(random()*2-1); rush[i] = 9*(x-rumble(x)) + 3.4*upper(); }
   const out = joined(rush).map((x,i) => {
     const p = ((i/rate) % 0.8)/0.8;
     return x*(0.42+0.58*Math.exp(-((p-0.22)**2)/0.022));
@@ -129,6 +149,7 @@ const lowpass = (cut, poles) => {
         out[(start+j)%length] += 1.5*level*Math.sin(Math.PI*t/0.24)**2*Math.exp(-15*t)*
           (Math.sin(phase)+0.6*Math.sin(phase*2)+0.35*Math.sin(phase*3));
       }
+      thup(out, start, 0.22, 9*level);
     }
   for (let g=0; g<5; g++) {
     // A gurgle is a run of slow, low bubbles.

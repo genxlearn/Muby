@@ -35,6 +35,10 @@ export class SoothingPlayer {
   private session = 0;
   /** When it last went on again. A status from before that still says paused. */
   private resumed = 0;
+  /** Stopped by the phone, not by her: it may come back by itself. */
+  private cut = false;
+  /** Seconds in a row without sound while there should be some. */
+  private silent = 0;
   private playback: Playback | null = null;
   private volume = 30;
   private minutes = 15;
@@ -59,6 +63,8 @@ export class SoothingPlayer {
     this.player?.remove();
     this.player = undefined;
     this.playback = null;
+    this.cut = false;
+    this.silent = 0;
     this.notify({ playback: null, error });
   }
 
@@ -100,16 +106,57 @@ export class SoothingPlayer {
     if (!this.playback || this.playback.paused || this.playback.loading) return;
     this.tick();
     if (!this.playback) return;
+    this.cut = false;
     this.show({ paused: true });
     this.player?.pause();
   }
 
+  /** A phone call or another app took the sound. The player is left alone, so
+   *  that iOS can hand the sound back when the call is over. */
+  private hold() {
+    this.tick();
+    if (!this.playback) return;
+    this.cut = true;
+    this.show({ paused: true });
+  }
+
+  /** The time left counts again from now. */
+  private goOn(seconds: number) {
+    this.end = Date.now() + seconds * 1000;
+    this.resumed = Date.now();
+    this.cut = false;
+    this.silent = 0;
+    this.show({ paused: false });
+  }
+
+  /** The words must never say "Đang phát" over silence: ask once more for a
+   *  sound that did not start, and if it stays silent show it as paused. */
+  private watch() {
+    if (!this.playback || !this.player || this.playback.paused) return;
+    if (this.player.playing) {
+      this.silent = 0;
+      if (this.playback.loading) this.show({ loading: false });
+      return;
+    }
+    this.silent++;
+    if (this.silent === 2 || this.silent === 4) {
+      try {
+        this.player.play();
+      } catch {
+        /* The next round decides. */
+      }
+    } else if (this.silent >= 6 && !this.playback.loading) this.hold();
+  }
+
   resume() {
     if (!this.playback?.paused) return;
-    this.end = Date.now() + this.playback.seconds * 1000;
-    this.resumed = Date.now();
-    this.show({ paused: false });
-    this.player?.play();
+    try {
+      this.player?.play();
+      this.goOn(this.playback.seconds);
+    } catch {
+      /* During a call iOS refuses. It stays paused, with the time kept. */
+      this.notify({ playback: this.playback, error: failed });
+    }
   }
 
   private tick() {
@@ -133,13 +180,19 @@ export class SoothingPlayer {
     this.playback = { sound, seconds: this.minutes * 60, loading: true, paused: false };
     this.notify({ playback: this.playback });
     this.interval = setInterval(() => {
+      this.watch();
       if (this.playback?.loading && Date.now() - start >= 10000) this.stop(failed);
       else this.tick();
     }, 1000);
     try {
       await this.configure();
       if (id !== this.session) return;
-      const player = this.audio.createAudioPlayer(sound.source, { updateInterval: 500 });
+      const player = this.audio.createAudioPlayer(sound.source, {
+        updateInterval: 500,
+        /* Without it every pause makes iOS switch the sound off 0.1 s later,
+           and a sound started in between went silent with it. */
+        keepAudioSessionActive: true,
+      });
       this.player = player;
       player.loop = true;
       player.volume = this.volume / 100;
@@ -147,10 +200,14 @@ export class SoothingPlayer {
         if (id !== this.session || !this.playback) return;
         // iOS can report a failed item while the player itself is still ready.
         if (status.error || status.playbackState === 'failed' || status.playbackState === 'error') return this.stop(failed);
+        if (this.playback.paused) {
+          if (this.cut && status.playing && player.playing) this.goOn(this.playback.seconds);
+          return;
+        }
         /* Something outside Muby stopped it, a phone call for one. */
-        if (!this.playback.loading && !this.playback.paused && Date.now() - this.resumed > 1500
+        if (!this.playback.loading && !player.playing && Date.now() - this.resumed > 1500
           && status.timeControlStatus === 'paused'
-          && !status.playing && !status.isBuffering && !status.didJustFinish) return this.pause();
+          && !status.playing && !status.isBuffering && !status.didJustFinish) return this.hold();
         if (status.playing && this.playback.loading) this.show({ loading: false });
         this.tick();
       });
